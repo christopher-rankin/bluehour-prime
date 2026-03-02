@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Image Library{% endblock %}
+{% block content %}
+<section>
+  <h1>Image Library</h1>
+  {% if not images %}
+    <p>No images uploaded yet.</p>
+  {% else %}
+    <div class="thumb-grid">
+      {% for image in images %}
+        <article class="thumb-card">
+          <img src="{{ url_for('main.library_thumb', image_id=image.id) }}" alt="{{ image.original_filename }}">
+          <p>{{ image.original_filename }}</p>
+          <p class="meta">{{ image.width }}x{{ image.height }}</p>
+          <a class="btn-link" href="{{ url_for('main.manage_image_galleries', image_id=image.id) }}">Manage Galleries</a>
+        </article>
+      {% endfor %}
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

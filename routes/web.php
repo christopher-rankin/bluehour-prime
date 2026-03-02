@@ -1,0 +1,66 @@
+<?php
+
+use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AccountController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\GalleryController;
+use App\Http\Controllers\ImageController;
+use App\Http\Controllers\LibraryController;
+use App\Http\Controllers\UploadController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', [GalleryController::class, 'index'])->name('home');
+
+Route::middleware('guest')->group(function (): void {
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
+    Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+    Route::post('/register', [AuthController::class, 'register'])->name('register.submit');
+});
+
+Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
+
+Route::get('/g/{gallery:slug}', [GalleryController::class, 'show'])->name('galleries.show');
+Route::get('/g/{gallery:slug}/image/{image}/{variant}', [ImageController::class, 'variant'])
+    ->whereIn('variant', ['thumb', 'display'])
+    ->name('images.variant');
+Route::get('/users/{user}/avatar', [AccountController::class, 'avatar'])->name('users.avatar');
+Route::get('/g/{gallery:slug}/image/{image}/download', [ImageController::class, 'download'])->name('images.download');
+Route::get('/g/{gallery:slug}/image/{image}', [ImageController::class, 'show'])->name('images.show');
+Route::post('/g/{gallery:slug}/image/{image}/vote', [ImageController::class, 'vote'])->name('images.vote');
+
+Route::middleware('auth')->group(function (): void {
+    Route::get('/account', [AccountController::class, 'edit'])->name('account.edit');
+    Route::put('/account', [AccountController::class, 'update'])->name('account.update');
+    Route::put('/account/theme', [AccountController::class, 'updateTheme'])->name('account.theme');
+
+    Route::get('/galleries/create', [GalleryController::class, 'create'])->name('galleries.create');
+    Route::post('/galleries', [GalleryController::class, 'store'])->name('galleries.store');
+    Route::get('/galleries/{gallery}/edit', [GalleryController::class, 'edit'])->name('galleries.edit');
+    Route::put('/galleries/{gallery}', [GalleryController::class, 'update'])->name('galleries.update');
+
+    Route::get('/upload', [UploadController::class, 'create'])->name('upload.create');
+    Route::post('/upload', [UploadController::class, 'store'])->name('upload.store');
+
+    Route::get('/library', [LibraryController::class, 'index'])->name('library.index');
+    Route::get('/library/images/{image}/thumb', [LibraryController::class, 'thumb'])->name('library.images.thumb');
+    Route::get('/library/images/{image}/galleries', [LibraryController::class, 'editGalleries'])->name('library.images.galleries.edit');
+    Route::post('/library/images/{image}/galleries', [LibraryController::class, 'updateGalleries'])->name('library.images.galleries.update');
+
+    Route::post('/g/{gallery:slug}/image/{image}/comments', [ImageController::class, 'comment'])->name('images.comment');
+    Route::post('/g/{gallery:slug}/image/{image}/star', [ImageController::class, 'star'])->name('images.star');
+});
+
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(function (): void {
+    Route::get('/', [AdminController::class, 'dashboard'])->name('dashboard');
+    Route::get('/users', [AdminController::class, 'users'])->name('users');
+    Route::get('/users/create', [AdminController::class, 'createUser'])->name('users.create');
+    Route::post('/users', [AdminController::class, 'storeUser'])->name('users.store');
+    Route::get('/users/{user}/edit', [AdminController::class, 'editUser'])->name('users.edit');
+    Route::put('/users/{user}', [AdminController::class, 'updateUser'])->name('users.update');
+    Route::post('/users/{user}/deactivate', [AdminController::class, 'deactivateUser'])->name('users.deactivate');
+
+    Route::get('/galleries', [AdminController::class, 'galleries'])->name('galleries');
+    Route::get('/galleries/{gallery}/metadata', [AdminController::class, 'editGalleryMetadata'])->name('galleries.metadata.edit');
+    Route::post('/galleries/{gallery}/metadata', [AdminController::class, 'updateGalleryMetadata'])->name('galleries.metadata.update');
+});

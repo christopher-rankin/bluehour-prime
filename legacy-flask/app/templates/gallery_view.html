@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ gallery.title }}{% endblock %}
+{% block content %}
+<section>
+  <div class="section-head">
+    <div>
+      <h1>{{ gallery.title }}</h1>
+      <p>{{ gallery.description or "" }}</p>
+    </div>
+    <div class="actions">
+      {% if can_manage_gallery %}
+        <a class="btn-link" href="{{ url_for('main.edit_gallery', gallery_id=gallery.id) }}">Edit Gallery</a>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if not gallery_images %}
+    <p>No images in this gallery.</p>
+  {% else %}
+    <div class="thumb-grid">
+      {% for item in gallery_images %}
+        {% set image = item.image %}
+        <article class="thumb-card">
+          <a href="#"
+             class="lightbox-trigger"
+             data-full-url="{{ url_for('main.image_variant', slug=gallery.slug, image_id=image.id, variant_type='display') }}"
+             data-download-url="{{ url_for('main.download_original', slug=gallery.slug, image_id=image.id) }}"
+             data-title="{{ image.original_filename }}"
+             data-meta="{% for label, value in metadata_map.get(image.id, []) %}{{ label }}: {{ value }}{% if not loop.last %} | {% endif %}{% endfor %}">
+            <img src="{{ url_for('main.image_variant', slug=gallery.slug, image_id=image.id, variant_type='thumb') }}" alt="{{ image.original_filename }}">
+          </a>
+          <div class="thumb-foot">
+            <a href="{{ url_for('main.image_detail', slug=gallery.slug, image_id=image.id) }}">Open details</a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% endif %}
+</section>
+
+<div id="lightbox" class="lightbox hidden" aria-hidden="true">
+  <button id="lightbox-close" class="lightbox-close" type="button">Close</button>
+  <img id="lightbox-image" src="" alt="">
+  <div class="lightbox-meta">
+    <h3 id="lightbox-title"></h3>
+    <p id="lightbox-caption"></p>
+    <a id="lightbox-download" class="btn-link" href="#">Download Full Resolution</a>
+  </div>
+</div>
+{% endblock %}

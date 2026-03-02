@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Admin{% endblock %}
+{% block content %}
+<section>
+  <h1>Admin</h1>
+  <div class="gallery-grid">
+    <article class="card">
+      <h3><a href="{{ url_for('admin.users') }}">User Accounts</a></h3>
+      <p>Add, edit, and deactivate users.</p>
+    </article>
+    <article class="card">
+      <h3><a href="{{ url_for('admin.galleries') }}">Gallery Metadata Display</a></h3>
+      <p>Choose metadata fields shown per gallery.</p>
+    </article>
+  </div>
+</section>
+{% endblock %}

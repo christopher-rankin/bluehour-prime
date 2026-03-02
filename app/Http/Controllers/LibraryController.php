@@ -1,0 +1,114 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Gallery;
+use App\Models\GalleryImage;
+use App\Models\Image;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+
+class LibraryController extends Controller
+{
+    public function index(Request $request)
+    {
+        $user = $request->user();
+
+        $query = Image::with(['variants', 'galleryImages.gallery'])->latest();
+        if (! $user->isAdmin()) {
+            $query->where('owner_user_id', $user->id);
+        }
+
+        $images = $query->limit(500)->get();
+
+        return view('library.index', ['images' => $images]);
+    }
+
+    public function thumb(Request $request, Image $image)
+    {
+        if (! $image->isManageableBy($request->user())) {
+            abort(403);
+        }
+
+        $variant = $image->variant('thumb');
+        if (! $variant) {
+            abort(404);
+        }
+
+        $path = Storage::disk('local')->path('thumb/'.$variant->stored_filename);
+
+        return response()->file($path);
+    }
+
+    public function editGalleries(Request $request, Image $image)
+    {
+        if (! $image->isManageableBy($request->user())) {
+            abort(403);
+        }
+
+        $galleries = $this->manageableGalleries($request);
+        $selectedGalleryIds = GalleryImage::where('image_id', $image->id)->pluck('gallery_id')->all();
+
+        return view('library.image-galleries', [
+            'image' => $image,
+            'galleries' => $galleries,
+            'selectedGalleryIds' => $selectedGalleryIds,
+        ]);
+    }
+
+    public function updateGalleries(Request $request, Image $image)
+    {
+        if (! $image->isManageableBy($request->user())) {
+            abort(403);
+        }
+
+        $request->validate([
+            'gallery_ids' => ['array'],
+            'gallery_ids.*' => ['integer'],
+        ]);
+
+        $manageableIds = $this->manageableGalleries($request)->pluck('id')->all();
+        $selectedIds = collect($request->input('gallery_ids', []))
+            ->map(fn ($id) => (int) $id)
+            ->intersect($manageableIds)
+            ->values();
+
+        $existingLinks = GalleryImage::where('image_id', $image->id)
+            ->whereIn('gallery_id', $manageableIds)
+            ->get();
+
+        $existingByGallery = $existingLinks->keyBy('gallery_id');
+
+        foreach ($existingByGallery as $galleryId => $link) {
+            if (! $selectedIds->contains((int) $galleryId)) {
+                $link->delete();
+            }
+        }
+
+        foreach ($selectedIds as $galleryId) {
+            if ($existingByGallery->has($galleryId)) {
+                continue;
+            }
+
+            $maxOrder = (int) GalleryImage::where('gallery_id', $galleryId)->max('sort_order');
+            GalleryImage::create([
+                'gallery_id' => $galleryId,
+                'image_id' => $image->id,
+                'sort_order' => $maxOrder + 1,
+            ]);
+        }
+
+        return redirect()->route('library.index')->with('status', 'Gallery assignments updated.');
+    }
+
+    private function manageableGalleries(Request $request)
+    {
+        $user = $request->user();
+
+        if ($user->isAdmin()) {
+            return Gallery::orderBy('title')->get();
+        }
+
+        return Gallery::where('owner_user_id', $user->id)->orderBy('title')->get();
+    }
+}

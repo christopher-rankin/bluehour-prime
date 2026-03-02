@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{% if gallery %}Edit Gallery{% else %}New Gallery{% endif %}{% endblock %}
+{% block content %}
+<section class="form-shell">
+  <h1>{% if gallery %}Edit Gallery{% else %}Create Gallery{% endif %}</h1>
+  <form method="post" class="stack-form">
+    <label>Title
+      <input type="text" name="title" value="{{ gallery.title if gallery else '' }}" required>
+    </label>
+    <label>Slug
+      <input type="text" name="slug" value="{{ gallery.slug if gallery else '' }}">
+    </label>
+    <label>Description
+      <textarea name="description" rows="3">{{ gallery.description if gallery else '' }}</textarea>
+    </label>
+    <label>Visibility
+      <select name="visibility">
+        <option value="public" {% if gallery and gallery.visibility == 'public' %}selected{% endif %}>Public</option>
+        <option value="restricted" {% if gallery and gallery.visibility == 'restricted' %}selected{% endif %}>Restricted</option>
+      </select>
+    </label>
+
+    <fieldset>
+      <legend>Allowed Users (for restricted galleries)</legend>
+      <div class="checkbox-grid">
+        {% set permitted = gallery.permissions | map(attribute='user_id') | list if gallery else [] %}
+        {% for user in users %}
+          {% if not gallery or user.id != gallery.owner_user_id %}
+            <label>
+              <input type="checkbox" name="permitted_user_ids" value="{{ user.id }}" {% if user.id in permitted %}checked{% endif %}>
+              {{ user.display_name }} ({{ user.email }})
+            </label>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <button type="submit">Save Gallery</button>
+  </form>
+</section>
+{% endblock %}

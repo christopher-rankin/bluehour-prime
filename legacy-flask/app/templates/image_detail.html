@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}{{ image.original_filename }}{% endblock %}
+{% block content %}
+<section>
+  <p><a href="{{ url_for('main.gallery_view', slug=gallery.slug) }}">Back to {{ gallery.title }}</a></p>
+  <h1>{{ image.original_filename }}</h1>
+
+  <img class="detail-image" src="{{ url_for('main.image_variant', slug=gallery.slug, image_id=image.id, variant_type='display') }}" alt="{{ image.original_filename }}">
+  <p><a class="btn-link" href="{{ url_for('main.download_original', slug=gallery.slug, image_id=image.id) }}">Download Full Resolution</a></p>
+
+  <section class="panel">
+    <h2>Metadata</h2>
+    {% if metadata_items %}
+      <dl class="meta-list">
+        {% for label, value in metadata_items %}
+          <dt>{{ label }}</dt>
+          <dd>{{ value }}</dd>
+        {% endfor %}
+      </dl>
+    {% else %}
+      <p>No metadata fields are configured for this gallery.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h2>Ratings</h2>
+    {% if current_user.is_authenticated %}
+      <form method="post" action="{{ url_for('main.set_star_rating', slug=gallery.slug, image_id=image.id) }}" class="inline-form">
+        <label>1-5 Stars
+          <select name="rating">
+            {% for n in [1,2,3,4,5] %}
+              <option value="{{ n }}" {% if user_rating == n %}selected{% endif %}>{{ n }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <button type="submit">Save Rating</button>
+      </form>
+      <p>Average: {{ avg_rating if avg_rating is not none else 'n/a' }} ({{ star_count }} votes)</p>
+    {% else %}
+      <form method="post" action="{{ url_for('main.set_anon_vote', slug=gallery.slug, image_id=image.id) }}" class="inline-form">
+        <input type="hidden" name="vote" value="up">
+        <button type="submit">Thumbs Up</button>
+      </form>
+      <form method="post" action="{{ url_for('main.set_anon_vote', slug=gallery.slug, image_id=image.id) }}" class="inline-form">
+        <input type="hidden" name="vote" value="down">
+        <button type="submit">Thumbs Down</button>
+      </form>
+      <p>Anonymous votes: 👍 {{ up_count }} / 👎 {{ down_count }}</p>
+      <p>Login to use 1-5 star ratings.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h2>Comments</h2>
+    {% if current_user.is_authenticated %}
+      <form method="post" action="{{ url_for('main.add_comment', slug=gallery.slug, image_id=image.id) }}" class="stack-form">
+        <textarea name="body" rows="3" required></textarea>
+        <button type="submit">Add Comment</button>
+      </form>
+    {% else %}
+      <p><a href="{{ url_for('auth.login', next=request.path) }}">Login</a> to comment.</p>
+    {% endif %}
+
+    {% if comments %}
+      <ul class="comment-list">
+        {% for comment in comments %}
+          <li>
+            <p><strong>{{ comment.user.display_name }}</strong> <span class="meta">{{ comment.created_at.strftime('%Y-%m-%d %H:%M') }}</span></p>
+            <p>{{ comment.body }}</p>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>No comments yet.</p>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}

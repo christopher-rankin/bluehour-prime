@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Metadata Config{% endblock %}
+{% block content %}
+<section>
+  <h1>Metadata Display for {{ gallery.title }}</h1>
+  <form method="post" class="stack-form">
+    <table>
+      <thead>
+        <tr>
+          <th>Enabled</th>
+          <th>Field Key</th>
+          <th>Label</th>
+          <th>Sort</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for key, default_label in field_choices %}
+          {% set row = existing_by_key.get(key) %}
+          <tr>
+            <td>
+              <input type="checkbox" name="enabled__{{ key }}" {% if row and row.is_enabled %}checked{% endif %}>
+            </td>
+            <td>
+              {{ key }}
+              <input type="hidden" name="field_keys" value="{{ key }}">
+            </td>
+            <td><input type="text" name="label__{{ key }}" value="{{ row.display_label if row else default_label }}"></td>
+            <td><input type="number" name="sort__{{ key }}" value="{{ row.sort_order if row else 0 }}"></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <fieldset>
+      <legend>Add custom metadata field</legend>
+      <label>Field key
+        <input type="text" name="new_field_key">
+      </label>
+      <label>Display label
+        <input type="text" name="new_field_label">
+      </label>
+    </fieldset>
+
+    <button type="submit">Save Metadata Settings</button>
+  </form>
+</section>
+{% endblock %}

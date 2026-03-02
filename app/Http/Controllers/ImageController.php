@@ -1,0 +1,194 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\AnonVote;
+use App\Models\Comment;
+use App\Models\Gallery;
+use App\Models\GalleryImage;
+use App\Models\Image;
+use App\Models\StarRating;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+class ImageController extends Controller
+{
+    public function variant(Request $request, Gallery $gallery, Image $image, string $variant)
+    {
+        $this->guardGalleryAccess($request, $gallery);
+        $this->ensureImageInGallery($gallery, $image);
+
+        if (! in_array($variant, ['thumb', 'display'], true)) {
+            abort(404);
+        }
+
+        $row = $image->variant($variant);
+        if (! $row) {
+            abort(404);
+        }
+
+        $path = Storage::disk('local')->path($variant.'/'.$row->stored_filename);
+
+        return response()->file($path);
+    }
+
+    public function download(Request $request, Gallery $gallery, Image $image)
+    {
+        $this->guardGalleryAccess($request, $gallery);
+        $this->ensureImageInGallery($gallery, $image);
+
+        $path = Storage::disk('local')->path('original/'.$image->stored_filename);
+
+        return response()->download($path, $image->original_filename);
+    }
+
+    public function show(Request $request, Gallery $gallery, Image $image)
+    {
+        $this->guardGalleryAccess($request, $gallery);
+        $this->ensureImageInGallery($gallery, $image);
+
+        $comments = Comment::with('user')
+            ->where('image_id', $image->id)
+            ->where('is_deleted', false)
+            ->latest()
+            ->get();
+
+        $summary = StarRating::where('image_id', $image->id)
+            ->selectRaw('AVG(rating) as avg_rating, COUNT(*) as count_rating')
+            ->first();
+
+        $userRating = null;
+        if ($request->user()) {
+            $userRating = StarRating::where('image_id', $image->id)
+                ->where('user_id', $request->user()->id)
+                ->value('rating');
+        }
+
+        $upCount = AnonVote::where('image_id', $image->id)->where('vote', 'up')->count();
+        $downCount = AnonVote::where('image_id', $image->id)->where('vote', 'down')->count();
+
+        return view('images.show', [
+            'gallery' => $gallery->load('metadataConfigs'),
+            'image' => $image->load('variants'),
+            'comments' => $comments,
+            'avgRating' => $summary && $summary->count_rating ? round((float) $summary->avg_rating, 2) : null,
+            'starCount' => (int) ($summary->count_rating ?? 0),
+            'upCount' => $upCount,
+            'downCount' => $downCount,
+            'userRating' => $userRating,
+            'metadataItems' => $this->metadataItemsForGallery($image, $gallery),
+        ]);
+    }
+
+    public function comment(Request $request, Gallery $gallery, Image $image)
+    {
+        $this->guardGalleryAccess($request, $gallery);
+        $this->ensureImageInGallery($gallery, $image);
+
+        $data = $request->validate([
+            'body' => ['required', 'string', 'max:5000'],
+        ]);
+
+        Comment::create([
+            'image_id' => $image->id,
+            'user_id' => $request->user()->id,
+            'body' => $data['body'],
+            'is_deleted' => false,
+        ]);
+
+        return redirect()->route('images.show', [$gallery, $image])->with('status', 'Comment added.');
+    }
+
+    public function star(Request $request, Gallery $gallery, Image $image)
+    {
+        $this->guardGalleryAccess($request, $gallery);
+        $this->ensureImageInGallery($gallery, $image);
+
+        $data = $request->validate([
+            'rating' => ['required', 'integer', 'min:1', 'max:5'],
+        ]);
+
+        StarRating::updateOrCreate(
+            ['image_id' => $image->id, 'user_id' => $request->user()->id],
+            ['rating' => $data['rating']]
+        );
+
+        return redirect()->route('images.show', [$gallery, $image])->with('status', 'Star rating saved.');
+    }
+
+    public function vote(Request $request, Gallery $gallery, Image $image)
+    {
+        $this->guardGalleryAccess($request, $gallery);
+        $this->ensureImageInGallery($gallery, $image);
+
+        if ($request->user()) {
+            return redirect()->route('images.show', [$gallery, $image])->with('status', 'Use the 1-5 star rating when logged in.');
+        }
+
+        $data = $request->validate([
+            'vote' => ['required', 'in:up,down'],
+        ]);
+
+        $anonId = $request->cookie('anon_voter_id') ?: (string) Str::uuid();
+        $fingerprintHash = hash('sha256', $anonId);
+        $ipHash = $request->ip() ? hash('sha256', $request->ip()) : null;
+
+        AnonVote::updateOrCreate(
+            ['image_id' => $image->id, 'fingerprint_hash' => $fingerprintHash],
+            ['vote' => $data['vote'], 'ip_hash' => $ipHash]
+        );
+
+        $response = redirect()->route('images.show', [$gallery, $image])->with('status', 'Vote saved.');
+
+        if (! $request->cookie('anon_voter_id')) {
+            $response->cookie('anon_voter_id', $anonId, 60 * 24 * 365, null, null, false, true, false, 'Lax');
+        }
+
+        return $response;
+    }
+
+    private function guardGalleryAccess(Request $request, Gallery $gallery): void
+    {
+        if ($gallery->isViewableBy($request->user())) {
+            return;
+        }
+
+        if (! $request->user()) {
+            abort(403);
+        }
+
+        abort(403);
+    }
+
+    private function ensureImageInGallery(Gallery $gallery, Image $image): void
+    {
+        $exists = GalleryImage::where('gallery_id', $gallery->id)
+            ->where('image_id', $image->id)
+            ->exists();
+
+        if (! $exists) {
+            abort(404);
+        }
+    }
+
+    private function metadataItemsForGallery(Image $image, Gallery $gallery): array
+    {
+        $payload = is_array($image->metadata_json) ? $image->metadata_json : [];
+        $configs = $gallery->metadataConfigs->where('is_enabled', true)->sortBy('sort_order');
+
+        $items = [];
+        foreach ($configs as $config) {
+            $value = $payload[$config->field_key] ?? null;
+            if ($value === null || $value === '') {
+                continue;
+            }
+            $items[] = [
+                'label' => $config->display_label,
+                'value' => is_scalar($value) ? (string) $value : json_encode($value),
+            ];
+        }
+
+        return $items;
+    }
+}

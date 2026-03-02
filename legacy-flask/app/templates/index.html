@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Galleries - Crankin Gallery{% endblock %}
+{% block content %}
+<section>
+  <h1>Galleries</h1>
+  {% if not galleries %}
+    <p>No galleries yet.</p>
+  {% else %}
+    <div class="gallery-grid">
+      {% for gallery in galleries %}
+        <article class="card">
+          <h3><a href="{{ url_for('main.gallery_view', slug=gallery.slug) }}">{{ gallery.title }}</a></h3>
+          <p>{{ gallery.description or "No description" }}</p>
+          <p class="meta">{{ gallery.visibility|capitalize }}</p>
+        </article>
+      {% endfor %}
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

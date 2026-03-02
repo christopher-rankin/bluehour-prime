@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{% if user %}Edit User{% else %}New User{% endif %}{% endblock %}
+{% block content %}
+<section class="form-shell">
+  <h1>{% if user %}Edit User{% else %}Create User{% endif %}</h1>
+  <form method="post" class="stack-form">
+    <label>Display Name
+      <input type="text" name="display_name" value="{{ user.display_name if user else '' }}" required>
+    </label>
+    <label>Email
+      <input type="email" name="email" value="{{ user.email if user else '' }}" required>
+    </label>
+    <label>Role
+      <select name="role">
+        <option value="user" {% if user and user.role == 'user' %}selected{% endif %}>user</option>
+        <option value="admin" {% if user and user.role == 'admin' %}selected{% endif %}>admin</option>
+      </select>
+    </label>
+    <label>Password {% if user %}(leave blank to keep current password){% endif %}
+      <input type="password" name="password" {% if not user %}required{% endif %}>
+    </label>
+    {% if user %}
+      <label>
+        <input type="checkbox" name="is_active" {% if user.is_active %}checked{% endif %}>
+        Active
+      </label>
+    {% endif %}
+    <button type="submit">Save</button>
+  </form>
+</section>
+{% endblock %}

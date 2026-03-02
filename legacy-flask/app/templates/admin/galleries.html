@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Admin Galleries{% endblock %}
+{% block content %}
+<section>
+  <h1>Gallery Metadata Configuration</h1>
+  {% if not galleries %}
+    <p>No galleries found.</p>
+  {% else %}
+    <table>
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Visibility</th>
+          <th>Owner</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for gallery in galleries %}
+          <tr>
+            <td>{{ gallery.title }}</td>
+            <td>{{ gallery.visibility }}</td>
+            <td>{{ gallery.owner.display_name if gallery.owner else '-' }}</td>
+            <td><a href="{{ url_for('admin.gallery_metadata', gallery_id=gallery.id) }}">Configure Metadata</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+</section>
+{% endblock %}

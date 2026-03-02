@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Upload Images{% endblock %}
+{% block content %}
+<section class="form-shell">
+  <h1>Upload Images</h1>
+  <form method="post" enctype="multipart/form-data" class="stack-form">
+    <label>Image files
+      <input type="file" name="images" multiple required>
+    </label>
+
+    <fieldset>
+      <legend>Add uploaded files to galleries</legend>
+      <div class="checkbox-grid">
+        {% for gallery in galleries %}
+          <label>
+            <input type="checkbox" name="gallery_ids" value="{{ gallery.id }}">
+            {{ gallery.title }}
+          </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <button type="submit">Upload</button>
+  </form>
+</section>
+{% endblock %}

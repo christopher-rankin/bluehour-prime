@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Admin Users{% endblock %}
+{% block content %}
+<section>
+  <div class="section-head">
+    <h1>User Accounts</h1>
+    <a class="btn-link" href="{{ url_for('admin.user_new') }}">Add User</a>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Role</th>
+        <th>Active</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for user in users %}
+        <tr>
+          <td>{{ user.display_name }}</td>
+          <td>{{ user.email }}</td>
+          <td>{{ user.role }}</td>
+          <td>{{ 'Yes' if user.is_active else 'No' }}</td>
+          <td>
+            <a href="{{ url_for('admin.user_edit', user_id=user.id) }}">Edit</a>
+            {% if user.id != current_user.id %}
+              <form method="post" action="{{ url_for('admin.user_remove', user_id=user.id) }}" class="inline-form">
+                <button type="submit">Deactivate</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

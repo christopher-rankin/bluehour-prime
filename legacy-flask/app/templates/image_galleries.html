@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Assign Galleries{% endblock %}
+{% block content %}
+<section class="form-shell">
+  <h1>Assign Galleries</h1>
+  <p><strong>{{ image.original_filename }}</strong></p>
+  <form method="post" class="stack-form">
+    <fieldset>
+      <legend>Galleries</legend>
+      <div class="checkbox-grid">
+        {% for gallery in galleries %}
+          <label>
+            <input type="checkbox" name="gallery_ids" value="{{ gallery.id }}" {% if gallery.id in selected_gallery_ids %}checked{% endif %}>
+            {{ gallery.title }}
+          </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <button type="submit">Save Assignments</button>
+  </form>
+</section>
+{% endblock %}
