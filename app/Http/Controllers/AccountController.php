@@ -24,6 +24,7 @@ class AccountController extends Controller
             'user' => $user,
             'gravatarEmail' => $gravatarEmail,
             'gravatarCandidates' => $gravatarCandidates,
+            'themeOptions' => $this->themeOptions(),
         ]);
     }
 
@@ -33,7 +34,7 @@ class AccountController extends Controller
 
         $data = $request->validate([
             'display_name' => ['required', 'string', 'max:255'],
-            'theme_preference' => ['required', Rule::in(['light', 'dark'])],
+            'theme_preference' => ['required', Rule::in($this->themeKeys())],
             'avatar_source' => ['required', Rule::in(['none', 'upload', 'gravatar'])],
             'avatar_upload' => ['nullable', 'file', 'image', 'max:8192'],
             'gravatar_email' => ['nullable', 'email', 'max:255'],
@@ -108,7 +109,7 @@ class AccountController extends Controller
     public function updateTheme(Request $request)
     {
         $data = $request->validate([
-            'theme_preference' => ['required', Rule::in(['light', 'dark'])],
+            'theme_preference' => ['required', Rule::in($this->themeKeys())],
         ]);
 
         $request->user()->update([
@@ -116,6 +117,27 @@ class AccountController extends Controller
         ]);
 
         return back()->with('status', 'Theme updated.');
+    }
+
+    private function themeOptions(): array
+    {
+        $themeOptions = config('themes.presets', []);
+
+        if (count($themeOptions) > 0) {
+            return $themeOptions;
+        }
+
+        return [
+            'light' => [
+                'label' => 'Light',
+                'tokens' => [],
+            ],
+        ];
+    }
+
+    private function themeKeys(): array
+    {
+        return array_keys($this->themeOptions());
     }
 
     public function avatar(User $user)

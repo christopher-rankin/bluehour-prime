@@ -1,0 +1,35 @@
+<?php
+
+return [
+    'default' => 'light',
+    'presets' => [
+        'light' => [
+            'label' => 'Light',
+            'tokens' => [
+                'bg' => '#f1f2ef',
+                'card' => '#ffffff',
+                'ink' => '#192522',
+                'muted' => '#4f625e',
+                'accent' => '#13684f',
+                'border' => '#ced8d4',
+                'header-bg' => '#fcfcfc',
+                'bg-glow' => '#e7efeb',
+                'button-ink' => '#ffffff',
+            ],
+        ],
+        'dark' => [
+            'label' => 'Dark',
+            'tokens' => [
+                'bg' => '#101614',
+                'card' => '#16201d',
+                'ink' => '#e8f3ef',
+                'muted' => '#a8c1ba',
+                'accent' => '#4fc4a0',
+                'border' => '#2b413b',
+                'header-bg' => '#121a18',
+                'bg-glow' => '#1b2b27',
+                'button-ink' => '#07100d',
+            ],
+        ],
+    ],
+];

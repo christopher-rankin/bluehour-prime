@@ -20,8 +20,11 @@
 
         <label>Theme Preference
             <select name="theme_preference">
-                <option value="light" @selected(old('theme_preference', $user->preferredTheme()) === 'light')>Light</option>
-                <option value="dark" @selected(old('theme_preference', $user->preferredTheme()) === 'dark')>Dark</option>
+                @foreach ($themeOptions as $themeKey => $theme)
+                    <option value="{{ $themeKey }}" @selected(old('theme_preference', $user->preferredTheme()) === $themeKey)>
+                        {{ $theme['label'] ?? \Illuminate\Support\Str::headline($themeKey) }}
+                    </option>
+                @endforeach
             </select>
         </label>
 

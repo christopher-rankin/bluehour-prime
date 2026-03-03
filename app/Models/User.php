@@ -84,8 +84,15 @@ class User extends Authenticatable
 
     public function preferredTheme(): string
     {
-        return in_array($this->theme_preference, ['light', 'dark'], true)
+        $defaultTheme = (string) config('themes.default', 'light');
+        $allowedThemes = array_keys(config('themes.presets', []));
+
+        if (count($allowedThemes) === 0) {
+            $allowedThemes = [$defaultTheme];
+        }
+
+        return in_array($this->theme_preference, $allowedThemes, true)
             ? $this->theme_preference
-            : 'light';
+            : $defaultTheme;
     }
 }
