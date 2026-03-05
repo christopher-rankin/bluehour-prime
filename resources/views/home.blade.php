@@ -219,5 +219,5 @@
 @endsection
 
 @section('scripts')
-    <script src="{{ asset('js/home-dashboard.js') }}"></script>
+    <script src="{{ asset('js/home-dashboard.js') }}?v={{ filemtime(public_path('js/home-dashboard.js')) }}"></script>
 @endsection

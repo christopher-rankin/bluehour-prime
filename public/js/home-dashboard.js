@@ -16,6 +16,7 @@
     const initialLayoutRaw = grid.dataset.initialLayout || '';
     const layoutSaveUrl = grid.dataset.layoutSaveUrl || '';
     const csrfToken = grid.dataset.csrfToken || '';
+    const fallbackMarkup = grid.innerHTML;
 
     const widgetMeta = {
         archive_stats: {
@@ -51,6 +52,7 @@
     let interaction = null;
     let isEditMode = false;
     let saveInFlight = false;
+    let isRenderRecovery = false;
 
     applyEditMode();
     render();
@@ -120,88 +122,101 @@
     }
 
     function render() {
-        grid.innerHTML = '';
+        try {
+            grid.innerHTML = '';
 
-        const ordered = cloneLayout(layout).sort(function (a, b) {
-            if (a.y !== b.y) {
-                return a.y - b.y;
-            }
-            return a.x - b.x;
-        });
-
-        ordered.forEach(function (widget) {
-            const meta = widgetMeta[widget.type];
-            if (!meta) {
-                return;
-            }
-
-            const widgetElement = document.createElement('article');
-            widgetElement.className = 'dash-widget';
-            widgetElement.style.gridColumn = String(widget.x + 1) + ' / span ' + String(widget.w);
-            widgetElement.style.gridRow = String(widget.y + 1) + ' / span ' + String(widget.h);
-            widgetElement.dataset.widgetId = widget.id;
-
-            const header = document.createElement('header');
-            header.className = 'dash-widget-header';
-
-            const title = document.createElement('h3');
-            title.className = 'dash-widget-title';
-            title.textContent = meta.title;
-
-            const controls = document.createElement('div');
-            controls.className = 'dash-widget-controls';
-
-            const moveHandle = document.createElement('button');
-            moveHandle.type = 'button';
-            moveHandle.className = 'dash-widget-move';
-            moveHandle.textContent = 'Move';
-            moveHandle.addEventListener('pointerdown', function (event) {
-                if (!isEditMode) {
-                    return;
+            const ordered = cloneLayout(layout).sort(function (a, b) {
+                if (a.y !== b.y) {
+                    return a.y - b.y;
                 }
-                beginInteraction(event, widget.id, 'move');
+                return a.x - b.x;
             });
 
-            const removeButton = document.createElement('button');
-            removeButton.type = 'button';
-            removeButton.className = 'dash-widget-remove';
-            removeButton.textContent = 'Remove';
-            removeButton.addEventListener('click', function () {
-                if (!isEditMode) {
+            ordered.forEach(function (widget) {
+                const meta = widgetMeta[widget.type];
+                if (!meta) {
                     return;
                 }
 
-                layout = layout.filter(function (item) {
-                    return item.id !== widget.id;
+                const widgetElement = document.createElement('article');
+                widgetElement.className = 'dash-widget';
+                widgetElement.style.gridColumn = String(widget.x + 1) + ' / span ' + String(widget.w);
+                widgetElement.style.gridRow = String(widget.y + 1) + ' / span ' + String(widget.h);
+                widgetElement.dataset.widgetId = widget.id;
+
+                const header = document.createElement('header');
+                header.className = 'dash-widget-header';
+
+                const title = document.createElement('h3');
+                title.className = 'dash-widget-title';
+                title.textContent = meta.title;
+
+                const controls = document.createElement('div');
+                controls.className = 'dash-widget-controls';
+
+                const moveHandle = document.createElement('button');
+                moveHandle.type = 'button';
+                moveHandle.className = 'dash-widget-move';
+                moveHandle.textContent = 'Move';
+                moveHandle.addEventListener('pointerdown', function (event) {
+                    if (!isEditMode) {
+                        return;
+                    }
+                    beginInteraction(event, widget.id, 'move');
                 });
-                render();
-            });
 
-            controls.append(moveHandle, removeButton);
-            header.append(title, controls);
+                const removeButton = document.createElement('button');
+                removeButton.type = 'button';
+                removeButton.className = 'dash-widget-remove';
+                removeButton.textContent = 'Remove';
+                removeButton.addEventListener('click', function () {
+                    if (!isEditMode) {
+                        return;
+                    }
 
-            const body = document.createElement('div');
-            body.className = 'dash-widget-body';
+                    layout = layout.filter(function (item) {
+                        return item.id !== widget.id;
+                    });
+                    render();
+                });
 
-            const template = document.getElementById('widget-template-' + widget.type);
-            if (template && template.content) {
-                body.appendChild(template.content.cloneNode(true));
-            }
+                controls.append(moveHandle, removeButton);
+                header.append(title, controls);
 
-            const resizeHandle = document.createElement('button');
-            resizeHandle.type = 'button';
-            resizeHandle.className = 'dash-widget-resize';
-            resizeHandle.setAttribute('aria-label', 'Resize widget');
-            resizeHandle.addEventListener('pointerdown', function (event) {
-                if (!isEditMode) {
-                    return;
+                const body = document.createElement('div');
+                body.className = 'dash-widget-body';
+
+                const template = document.getElementById('widget-template-' + widget.type);
+                if (template && template.content) {
+                    body.appendChild(template.content.cloneNode(true));
                 }
-                beginInteraction(event, widget.id, 'resize');
-            });
 
-            widgetElement.append(header, body, resizeHandle);
-            grid.appendChild(widgetElement);
-        });
+                const resizeHandle = document.createElement('button');
+                resizeHandle.type = 'button';
+                resizeHandle.className = 'dash-widget-resize';
+                resizeHandle.setAttribute('aria-label', 'Resize widget');
+                resizeHandle.addEventListener('pointerdown', function (event) {
+                    if (!isEditMode) {
+                        return;
+                    }
+                    beginInteraction(event, widget.id, 'resize');
+                });
+
+                widgetElement.append(header, body, resizeHandle);
+                grid.appendChild(widgetElement);
+            });
+        } catch (_error) {
+            restoreFallbackMarkup();
+            return;
+        }
+
+        if (grid.childElementCount === 0 && !isRenderRecovery) {
+            isRenderRecovery = true;
+            layout = cloneLayout(defaultLayout);
+            settleLayout(layout[0].id);
+            render();
+            isRenderRecovery = false;
+        }
     }
 
     function beginInteraction(event, widgetId, mode) {
@@ -465,6 +480,13 @@
                 h: item.h,
             };
         });
+    }
+
+    function restoreFallbackMarkup() {
+        if (typeof fallbackMarkup !== 'string' || fallbackMarkup.trim() === '') {
+            return;
+        }
+        grid.innerHTML = fallbackMarkup;
     }
 
     function clamp(value, min, max) {

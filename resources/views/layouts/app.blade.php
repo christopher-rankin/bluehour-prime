@@ -79,7 +79,7 @@
     <style>
         @include('layouts.theme-vars')
     </style>
-    <link rel="stylesheet" href="{{ asset('css/site.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/site.css') }}?v={{ filemtime(public_path('css/site.css')) }}">
 </head>
 <body>
 <header class="site-header">
@@ -178,8 +178,8 @@
     </div>
 </footer>
 
-<script src="{{ asset('js/lightbox.js') }}"></script>
-<script src="{{ asset('js/header-menu.js') }}"></script>
+<script src="{{ asset('js/lightbox.js') }}?v={{ filemtime(public_path('js/lightbox.js')) }}"></script>
+<script src="{{ asset('js/header-menu.js') }}?v={{ filemtime(public_path('js/header-menu.js')) }}"></script>
 @yield('scripts')
 </body>
 </html>

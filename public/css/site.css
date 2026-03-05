@@ -5,10 +5,14 @@
 :root {
     --content-width: max(80vw, min(90vw, 1500px));
     --header-logo-size: 240px;
+    --header-logo-left: calc(
+        ((100vw - var(--content-width)) / 2) - (var(--header-logo-size) * 0.5) - 50px
+    );
     --header-logo-gap: 1rem;
     --header-logo-top: -32px;
     --header-nav-offset: 133px;
     --header-stack-shift: 10px;
+    --breadcrumb-band-height: 2.5rem;
     --header-content-offset: 40px;
     --content-left-offset: calc((var(--header-logo-size) * 0.5) + 10px);
 }
@@ -50,7 +54,7 @@ a:hover {
 .site-header::after {
     content: "";
     position: absolute;
-    left: 0;
+    left: max(0px, calc(var(--header-logo-left) + 18px));
     right: 0;
     bottom: 0;
     height: 3px;
@@ -69,9 +73,7 @@ a:hover {
 .header-logo-link {
     position: absolute;
     top: var(--header-logo-top);
-    left: calc(
-        ((100vw - var(--content-width)) / 2) - (var(--header-logo-size) * 0.5) - 50px
-    );
+    left: var(--header-logo-left);
     width: var(--header-logo-size);
     height: var(--header-logo-size);
     display: block;
@@ -233,11 +235,11 @@ a:hover {
     border-top: 0;
     display: flex;
     align-items: center;
-    min-height: 2.25rem;
+    min-height: var(--breadcrumb-band-height);
     padding: 0;
     padding-left: var(--header-nav-offset);
     position: relative;
-    top: var(--header-stack-shift);
+    top: calc(var(--header-stack-shift) - 8px);
     z-index: 2;
 }
 
@@ -801,10 +803,14 @@ td {
     :root {
         --content-width: min(94vw, 900px);
         --header-logo-size: 190px;
+        --header-logo-left: calc(
+            ((100vw - var(--content-width)) / 2) - (var(--header-logo-size) * 0.5) - 50px
+        );
         --header-logo-gap: 0.75rem;
         --header-logo-top: -32px;
         --header-nav-offset: 114px;
         --header-stack-shift: 10px;
+        --breadcrumb-band-height: 2.35rem;
         --header-content-offset: 40px;
         --content-left-offset: calc((var(--header-logo-size) * 0.5) + 2px);
     }
@@ -864,9 +870,15 @@ td {
 @media (max-width: 700px) {
     :root {
         --header-logo-size: 94px;
+        --header-logo-left: 0px;
         --header-logo-top: 0px;
         --header-stack-shift: 0px;
+        --breadcrumb-band-height: auto;
         --content-left-offset: 0px;
+    }
+
+    .site-header::after {
+        left: 0;
     }
 
     .nav-row {
