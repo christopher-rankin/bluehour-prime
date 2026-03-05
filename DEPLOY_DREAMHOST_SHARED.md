@@ -111,14 +111,6 @@ After `.env` is configured:
 ./deploy/dreamhost/scripts/deploy.sh
 ```
 
-From your local repo, you can also deploy in one command over SSH:
-```bash
-DREAMHOST_SSH_USER="your_ssh_user" \
-DREAMHOST_SSH_HOST="your-domain-or-host" \
-DREAMHOST_APP_DIR="~/example.com" \
-./scripts/deploy-dreamhost.sh
-```
-
 ## 12. Promote first admin user
 After registering in the UI:
 ```bash
