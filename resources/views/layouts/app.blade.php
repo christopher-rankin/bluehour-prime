@@ -97,14 +97,14 @@
                 <nav class="primary-nav" aria-label="Primary">
                     <span class="menu-item"><a href="{{ route('home') }}">Home</a></span>
                     <span class="menu-item has-submenu">
-                        <a href="{{ route('galleries.index') }}">Galleries</a>
+                        <button class="menu-trigger" type="button" aria-haspopup="true">Galleries</button>
                         <span class="submenu" role="menu" aria-label="Galleries">
                             <a role="menuitem" href="{{ route('galleries.index') }}">My Galleries</a>
                             <a role="menuitem" href="{{ route('galleries.create') }}">New Gallery</a>
                         </span>
                     </span>
                     <span class="menu-item has-submenu">
-                        <a href="{{ route('library.index') }}">Images</a>
+                        <button class="menu-trigger" type="button" aria-haspopup="true">Images</button>
                         <span class="submenu" role="menu" aria-label="Images">
                             <a role="menuitem" href="{{ route('library.index') }}">My Library</a>
                             <a role="menuitem" href="{{ route('upload.create') }}">Upload Image</a>

@@ -6,9 +6,10 @@
     --content-width: max(80vw, min(90vw, 1500px));
     --header-logo-size: 220px;
     --header-logo-gap: 1rem;
-    --header-logo-top: -12px;
+    --header-logo-top: -22px;
     --header-nav-offset: 133px;
     --header-content-offset: 50px;
+    --content-left-offset: calc((var(--header-logo-size) * 0.5) + 20px);
 }
 
 body {
@@ -61,7 +62,7 @@ a:hover {
     box-shadow:
         0 1px 0 rgba(255, 255, 255, 0.25),
         0 2px 6px rgba(7, 4, 18, 0.65);
-    z-index: 2;
+    z-index: 1;
 }
 
 .header-logo-link {
@@ -73,7 +74,7 @@ a:hover {
     width: var(--header-logo-size);
     height: var(--header-logo-size);
     display: block;
-    z-index: 3;
+    z-index: 9;
 }
 
 .header-logo-image {
@@ -85,7 +86,7 @@ a:hover {
 
 .nav-row {
     display: flex;
-    justify-content: space-between;
+    justify-content: flex-end;
     align-items: flex-end;
     gap: 1.2rem;
     padding: 0.8rem 0 0.45rem;
@@ -101,8 +102,10 @@ a:hover {
 
 .top-nav-row {
     display: flex;
+    justify-content: flex-end;
     align-items: flex-end;
     gap: 1rem;
+    width: 100%;
 }
 
 .primary-nav {
@@ -131,9 +134,31 @@ a:hover {
     text-decoration: underline;
 }
 
-.menu-item.has-submenu > a::after {
+.menu-item.has-submenu > a::after,
+.menu-item.has-submenu > .menu-trigger::after {
     content: " ▾";
     font-size: 0.75em;
+}
+
+.menu-trigger {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    font: inherit;
+    line-height: 1.1;
+    padding: 0;
+}
+
+.menu-trigger:hover {
+    color: var(--accent);
+    text-decoration: underline;
+}
+
+.menu-trigger:focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: 3px;
 }
 
 .submenu {
@@ -198,15 +223,17 @@ a:hover {
     padding: 0.45rem 0 0.6rem;
     padding-left: var(--header-nav-offset);
     position: relative;
-    z-index: 3;
+    z-index: 2;
 }
 
 .breadcrumbs {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: flex-end;
     gap: 0.35rem;
     font-size: 0.9rem;
+    width: 100%;
 }
 
 .breadcrumb-link {
@@ -251,6 +278,38 @@ section {
 .content-shell {
     flex: 1;
     padding-top: var(--header-content-offset);
+    padding-left: var(--content-left-offset);
+}
+
+.archive-stats {
+    margin-bottom: 1.2rem;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 0.75rem;
+}
+
+.stats-card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--card);
+    padding: 0.7rem 0.8rem;
+}
+
+.stats-card h3 {
+    margin: 0 0 0.25rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+}
+
+.stats-card p {
+    margin: 0;
+    font-size: 1rem;
+    color: var(--ink);
 }
 
 h1,
@@ -609,9 +668,10 @@ td {
         --content-width: min(94vw, 900px);
         --header-logo-size: 170px;
         --header-logo-gap: 0.75rem;
-        --header-logo-top: -12px;
+        --header-logo-top: -22px;
         --header-nav-offset: 114px;
         --header-content-offset: 50px;
+        --content-left-offset: calc((var(--header-logo-size) * 0.5) + 12px);
     }
 }
 
@@ -669,11 +729,13 @@ td {
 @media (max-width: 700px) {
     :root {
         --header-logo-size: 94px;
+        --header-logo-top: 0px;
+        --content-left-offset: 0px;
     }
 
     .nav-row {
         flex-direction: column;
-        align-items: flex-start;
+        align-items: flex-end;
         gap: 0.5rem;
         padding-bottom: 0.55rem;
         padding-left: 0;
@@ -685,12 +747,12 @@ td {
     }
 
     .nav-shell {
-        align-items: flex-start;
+        align-items: flex-end;
         width: 100%;
     }
 
     .top-nav-row {
-        align-items: flex-start;
+        align-items: flex-end;
         flex-direction: column;
         gap: 0.55rem;
     }
@@ -699,6 +761,7 @@ td {
         margin-top: 0;
         display: grid;
         gap: 0.45rem;
+        justify-items: end;
     }
 
     .submenu {
@@ -719,6 +782,10 @@ td {
 
     .breadcrumb-row {
         padding-top: 0.35rem;
+        padding-left: 0;
+    }
+
+    .content-shell {
         padding-left: 0;
     }
 

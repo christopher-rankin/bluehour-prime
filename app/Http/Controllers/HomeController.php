@@ -34,11 +34,19 @@ class HomeController extends Controller
             ->get();
 
         $recentUploads = $this->recentUploadLinks($user);
+        $galleryCount = $this->accessibleGalleryCount($user);
+        $imageCount = $this->accessibleImageCount($user);
+        $lastLoginText = $this->lastLoginText($user);
 
         return view('home', [
             'galleryUpdates' => $galleryUpdates,
             'recentUploads' => $recentUploads,
             'isPersonalUploads' => (bool) $user,
+            'archiveStats' => [
+                'last_login_text' => $lastLoginText,
+                'accessible_gallery_count' => $galleryCount,
+                'accessible_image_count' => $imageCount,
+            ],
         ]);
     }
 
@@ -123,5 +131,33 @@ class HomeController extends Controller
         }
 
         return asset('images/bluehour_archive_icon/bluehour_archive_icon_transparent_128.png');
+    }
+
+    private function accessibleGalleryCount(?User $user): int
+    {
+        return (int) $this->viewableGalleriesQuery($user)->count();
+    }
+
+    private function accessibleImageCount(?User $user): int
+    {
+        $accessibleGalleryIds = $this->viewableGalleriesQuery($user)->select('galleries.id');
+
+        return (int) GalleryImage::query()
+            ->whereIn('gallery_id', $accessibleGalleryIds)
+            ->distinct('image_id')
+            ->count('image_id');
+    }
+
+    private function lastLoginText(?User $user): string
+    {
+        if (! $user) {
+            return 'Not signed in';
+        }
+
+        if (! $user->last_login_at) {
+            return 'No login recorded yet';
+        }
+
+        return $user->last_login_at->diffForHumans();
     }
 }

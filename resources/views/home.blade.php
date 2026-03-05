@@ -3,6 +3,24 @@
 @section('title', 'Home')
 
 @section('content')
+<section class="archive-stats">
+    <h2>Bluehour Archive Stats</h2>
+    <div class="stats-grid">
+        <article class="stats-card">
+            <h3>Last Login</h3>
+            <p>{{ $archiveStats['last_login_text'] }}</p>
+        </article>
+        <article class="stats-card">
+            <h3>Accessible Galleries</h3>
+            <p>{{ number_format($archiveStats['accessible_gallery_count']) }}</p>
+        </article>
+        <article class="stats-card">
+            <h3>Accessible Images</h3>
+            <p>{{ number_format($archiveStats['accessible_image_count']) }}</p>
+        </article>
+    </div>
+</section>
+
 <section>
     <h2>Gallery Updates</h2>
     @if ($galleryUpdates->isEmpty())
