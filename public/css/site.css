@@ -11,9 +11,9 @@
     --header-logo-gap: 1rem;
     --header-logo-top: -32px;
     --header-nav-offset: 133px;
-    --header-stack-shift: 10px;
+    --header-stack-shift: 20px;
     --breadcrumb-band-height: 2.5rem;
-    --header-content-offset: 40px;
+    --header-content-offset: 50px;
     --content-left-offset: calc((var(--header-logo-size) * 0.5) + 10px);
 }
 
@@ -54,7 +54,7 @@ a:hover {
 .site-header::after {
     content: "";
     position: absolute;
-    left: max(0px, calc(var(--header-logo-left) + 18px));
+    left: max(0px, calc(var(--header-logo-left) + (var(--header-logo-size) * 0.5)));
     right: 0;
     bottom: 0;
     height: 3px;
@@ -809,9 +809,9 @@ td {
         --header-logo-gap: 0.75rem;
         --header-logo-top: -32px;
         --header-nav-offset: 114px;
-        --header-stack-shift: 10px;
+        --header-stack-shift: 20px;
         --breadcrumb-band-height: 2.35rem;
-        --header-content-offset: 40px;
+        --header-content-offset: 50px;
         --content-left-offset: calc((var(--header-logo-size) * 0.5) + 2px);
     }
 }
@@ -874,6 +874,7 @@ td {
         --header-logo-top: 0px;
         --header-stack-shift: 0px;
         --breadcrumb-band-height: auto;
+        --header-content-offset: 40px;
         --content-left-offset: 0px;
     }
 
