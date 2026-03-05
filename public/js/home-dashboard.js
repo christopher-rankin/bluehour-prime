@@ -13,7 +13,9 @@
     const columns = Number.parseInt(grid.dataset.columns || '12', 10);
     const rowHeight = Number.parseInt(grid.dataset.rowHeight || '56', 10);
     const gap = Number.parseInt(grid.dataset.gridGap || '12', 10);
-    const storageKey = grid.dataset.storageKey || 'bluehour-dashboard';
+    const initialLayoutRaw = grid.dataset.initialLayout || '';
+    const layoutSaveUrl = grid.dataset.layoutSaveUrl || '';
+    const csrfToken = grid.dataset.csrfToken || '';
 
     const widgetMeta = {
         archive_stats: {
@@ -48,17 +50,24 @@
     let layout = sanitizeLayout(loadLayout());
     let interaction = null;
     let isEditMode = false;
+    let saveInFlight = false;
 
     applyEditMode();
     render();
 
     editToggleButton?.addEventListener('click', function () {
-        isEditMode = !isEditMode;
-        if (!isEditMode && interaction) {
-            endInteraction();
+        if (saveInFlight) {
+            return;
         }
-        applyEditMode();
-        render();
+
+        if (!isEditMode) {
+            isEditMode = true;
+            applyEditMode();
+            render();
+            return;
+        }
+
+        saveLayoutToProfile();
     });
 
     addButton?.addEventListener('click', function () {
@@ -74,7 +83,6 @@
         const model = createWidget(type);
         layout.push(model);
         settleLayout(model.id);
-        persistLayout();
         render();
     });
 
@@ -84,7 +92,6 @@
         }
 
         layout = cloneLayout(defaultLayout);
-        persistLayout();
         render();
     });
 
@@ -160,7 +167,6 @@
                 layout = layout.filter(function (item) {
                     return item.id !== widget.id;
                 });
-                persistLayout();
                 render();
             });
 
@@ -262,7 +268,6 @@
         document.body.classList.remove('is-dash-interacting');
         window.removeEventListener('pointermove', handlePointerMove);
         window.removeEventListener('pointerup', endInteraction);
-        persistLayout();
     }
 
     function settleLayout(anchorId) {
@@ -329,7 +334,7 @@
                     id: String(item.id || item.type + '-' + Date.now()),
                     type: item.type,
                     x: clamp(Number.parseInt(item.x, 10) || 0, 0, columns - meta.minW),
-                    y: Math.max(0, Number.parseInt(item.y, 10) || 0),
+                    y: clamp(Number.parseInt(item.y, 10) || 0, 0, 120),
                     w: clamp(Number.parseInt(item.w, 10) || meta.defaultW, meta.minW, columns),
                     h: clamp(Number.parseInt(item.h, 10) || meta.defaultH, meta.minH, 24),
                 };
@@ -347,22 +352,73 @@
 
     function loadLayout() {
         try {
-            const raw = localStorage.getItem(storageKey);
-            if (!raw) {
+            if (!initialLayoutRaw) {
                 return null;
             }
-            return JSON.parse(raw);
+            const parsed = JSON.parse(initialLayoutRaw);
+            return Array.isArray(parsed) ? parsed : null;
         } catch (_error) {
             return null;
         }
     }
 
-    function persistLayout() {
-        try {
-            localStorage.setItem(storageKey, JSON.stringify(layout));
-        } catch (_error) {
-            // no-op when storage is unavailable
+    function layoutForSave() {
+        return cloneLayout(layout).map(function (item) {
+            return {
+                id: item.id,
+                type: item.type,
+                x: item.x,
+                y: item.y,
+                w: item.w,
+                h: item.h,
+            };
+        });
+    }
+
+    function saveLayoutToProfile() {
+        if (!layoutSaveUrl) {
+            isEditMode = false;
+            applyEditMode();
+            render();
+            return;
         }
+
+        saveInFlight = true;
+        if (editToggleButton) {
+            editToggleButton.disabled = true;
+            editToggleButton.textContent = 'Saving...';
+        }
+
+        fetch(layoutSaveUrl, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+            },
+            body: JSON.stringify({ layout: layoutForSave() }),
+        })
+            .then(function (response) {
+                if (!response.ok) {
+                    throw new Error('Unable to save layout');
+                }
+                return response.json();
+            })
+            .then(function () {
+                isEditMode = false;
+                applyEditMode();
+                render();
+            })
+            .catch(function () {
+                window.alert('Could not save homepage layout. Please try again.');
+                applyEditMode();
+            })
+            .finally(function () {
+                saveInFlight = false;
+                if (editToggleButton) {
+                    editToggleButton.disabled = false;
+                }
+            });
     }
 
     function cloneLayout(source) {
@@ -391,8 +447,8 @@
         shell.classList.toggle('is-view-mode', !isEditMode);
 
         if (editToggleButton) {
-            const viewLabel = editToggleButton.dataset.labelView || 'Edit Widgets';
-            const editLabel = editToggleButton.dataset.labelEdit || 'Done Editing';
+            const viewLabel = editToggleButton.dataset.labelView || 'Edit Homepage';
+            const editLabel = editToggleButton.dataset.labelEdit || 'Save Changes';
             editToggleButton.textContent = isEditMode ? editLabel : viewLabel;
             editToggleButton.setAttribute('aria-pressed', isEditMode ? 'true' : 'false');
         }

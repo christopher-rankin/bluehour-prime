@@ -22,6 +22,9 @@
         data-row-height="56"
         data-grid-gap="12"
         data-storage-key="bluehour-dashboard-{{ auth()->id() ?? 'guest' }}"
+        data-initial-layout='@json($dashboardLayout)'
+        data-layout-save-url="{{ auth()->check() ? route('home.layout.update') : '' }}"
+        data-csrf-token="{{ csrf_token() }}"
     ></div>
 </section>
 

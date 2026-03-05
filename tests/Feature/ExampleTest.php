@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -24,5 +25,26 @@ class ExampleTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Galleries');
+    }
+
+    public function test_authenticated_user_can_save_homepage_widget_layout(): void
+    {
+        $user = User::factory()->create();
+
+        $payload = [
+            'layout' => [
+                ['id' => 'archive_stats-1', 'type' => 'archive_stats', 'x' => 0, 'y' => 0, 'w' => 4, 'h' => 3],
+                ['id' => 'gallery_updates-1', 'type' => 'gallery_updates', 'x' => 4, 'y' => 0, 'w' => 8, 'h' => 6],
+            ],
+        ];
+
+        $response = $this->actingAs($user)
+            ->putJson(route('home.layout.update'), $payload);
+
+        $response->assertOk();
+        $response->assertJson(['saved' => true]);
+
+        $user->refresh();
+        $this->assertSame($payload['layout'], $user->homepage_widget_layout);
     }
 }

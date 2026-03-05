@@ -24,6 +24,7 @@ class User extends Authenticatable
         'gravatar_email',
         'gravatar_url',
         'theme_preference',
+        'homepage_widget_layout',
     ];
 
     protected $hidden = [
@@ -38,6 +39,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_active' => 'boolean',
             'last_login_at' => 'datetime',
+            'homepage_widget_layout' => 'array',
         ];
     }
 

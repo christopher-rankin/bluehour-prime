@@ -33,6 +33,8 @@ Route::get('/g/{gallery:slug}/image/{image}', [ImageController::class, 'show'])-
 Route::post('/g/{gallery:slug}/image/{image}/vote', [ImageController::class, 'vote'])->name('images.vote');
 
 Route::middleware('auth')->group(function (): void {
+    Route::put('/home/layout', [HomeController::class, 'updateLayout'])->name('home.layout.update');
+
     Route::get('/account', [AccountController::class, 'edit'])->name('account.edit');
     Route::put('/account', [AccountController::class, 'update'])->name('account.update');
     Route::put('/account/theme', [AccountController::class, 'updateTheme'])->name('account.theme');

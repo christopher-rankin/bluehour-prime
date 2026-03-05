@@ -42,11 +42,38 @@ class HomeController extends Controller
             'galleryUpdates' => $galleryUpdates,
             'recentUploads' => $recentUploads,
             'isPersonalUploads' => (bool) $user,
+            'dashboardLayout' => $user?->homepage_widget_layout,
             'archiveStats' => [
                 'last_login_text' => $lastLoginText,
                 'accessible_gallery_count' => $galleryCount,
                 'accessible_image_count' => $imageCount,
             ],
+        ]);
+    }
+
+    public function updateLayout(Request $request)
+    {
+        $validated = $request->validate([
+            'layout' => ['required', 'array', 'min:1', 'max:24'],
+            'layout.*.id' => ['required', 'string', 'max:120'],
+            'layout.*.type' => ['required', 'string', 'in:archive_stats,gallery_updates,recent_uploads'],
+            'layout.*.x' => ['required', 'integer', 'min:0', 'max:11'],
+            'layout.*.y' => ['required', 'integer', 'min:0', 'max:200'],
+            'layout.*.w' => ['required', 'integer', 'min:1', 'max:12'],
+            'layout.*.h' => ['required', 'integer', 'min:1', 'max:24'],
+        ]);
+
+        $user = $request->user();
+        if (! $user) {
+            abort(401);
+        }
+
+        $user->homepage_widget_layout = array_values($validated['layout']);
+        $user->save();
+
+        return response()->json([
+            'saved' => true,
+            'updated_at' => $user->updated_at?->toIso8601String(),
         ]);
     }
 
