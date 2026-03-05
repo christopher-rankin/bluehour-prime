@@ -8,12 +8,13 @@
     --header-logo-left: calc(
         ((100vw - var(--content-width)) / 2) - (var(--header-logo-size) * 0.5) - 50px
     );
+    --header-divider-left: calc(var(--header-logo-left) + (var(--header-logo-size) * 0.72));
     --header-logo-gap: 1rem;
     --header-logo-top: -32px;
     --header-nav-offset: 133px;
-    --header-stack-shift: 20px;
+    --header-stack-shift: 35px;
     --breadcrumb-band-height: 2.5rem;
-    --header-content-offset: 50px;
+    --header-content-offset: 65px;
     --content-left-offset: calc((var(--header-logo-size) * 0.5) + 10px);
 }
 
@@ -54,7 +55,7 @@ a:hover {
 .site-header::after {
     content: "";
     position: absolute;
-    left: max(0px, calc(var(--header-logo-left) + (var(--header-logo-size) * 0.5)));
+    left: var(--header-divider-left);
     right: 0;
     bottom: 0;
     height: 3px;
@@ -806,12 +807,13 @@ td {
         --header-logo-left: calc(
             ((100vw - var(--content-width)) / 2) - (var(--header-logo-size) * 0.5) - 50px
         );
+        --header-divider-left: calc(var(--header-logo-left) + (var(--header-logo-size) * 0.72));
         --header-logo-gap: 0.75rem;
         --header-logo-top: -32px;
         --header-nav-offset: 114px;
-        --header-stack-shift: 20px;
+        --header-stack-shift: 35px;
         --breadcrumb-band-height: 2.35rem;
-        --header-content-offset: 50px;
+        --header-content-offset: 65px;
         --content-left-offset: calc((var(--header-logo-size) * 0.5) + 2px);
     }
 }
@@ -874,6 +876,7 @@ td {
         --header-logo-top: 0px;
         --header-stack-shift: 0px;
         --breadcrumb-band-height: auto;
+        --header-divider-left: 0px;
         --header-content-offset: 40px;
         --content-left-offset: 0px;
     }
