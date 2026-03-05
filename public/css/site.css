@@ -4,8 +4,11 @@
 
 :root {
     --content-width: max(80vw, min(90vw, 1500px));
-    --header-logo-size: 176px;
+    --header-logo-size: 220px;
     --header-logo-gap: 1rem;
+    --header-logo-lift: calc(var(--header-logo-size) * 0.25);
+    --header-nav-offset: 133px;
+    --header-content-offset: 50px;
 }
 
 body {
@@ -48,9 +51,9 @@ body {
 
 .header-logo-link {
     position: absolute;
-    top: 0.3rem;
+    top: calc(0.3rem - var(--header-logo-lift));
     left: calc(
-        ((100vw - var(--content-width)) / 2) - (var(--header-logo-size) * 0.25)
+        ((100vw - var(--content-width)) / 2) - (var(--header-logo-size) * 0.5)
     );
     width: var(--header-logo-size);
     height: var(--header-logo-size);
@@ -71,7 +74,7 @@ body {
     align-items: flex-end;
     gap: 1.2rem;
     padding: 0.8rem 0 0.45rem;
-    padding-left: calc((var(--header-logo-size) * 0.75) + var(--header-logo-gap));
+    padding-left: var(--header-nav-offset);
 }
 
 .brand {
@@ -143,7 +146,7 @@ body {
 .breadcrumb-row {
     border-top: 1px solid var(--border);
     padding: 0.45rem 0 0.6rem;
-    padding-left: calc((var(--header-logo-size) * 0.75) + var(--header-logo-gap));
+    padding-left: var(--header-nav-offset);
     position: relative;
     z-index: 3;
 }
@@ -179,7 +182,7 @@ section {
 }
 
 .content-shell {
-    padding-top: calc(var(--header-logo-size) * 0.28);
+    padding-top: var(--header-content-offset);
 }
 
 h1,
@@ -402,6 +405,43 @@ td {
     gap: 0.7rem;
 }
 
+.gallery-select-shell {
+    max-width: none;
+}
+
+.gallery-select-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 0.85rem;
+}
+
+.gallery-select-card {
+    display: grid;
+    gap: 0.45rem;
+    align-content: start;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--card);
+    padding: 0.55rem;
+}
+
+.gallery-select-card input {
+    width: auto;
+}
+
+.gallery-select-thumb {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: rgba(0, 0, 0, 0.15);
+}
+
+.gallery-select-title {
+    font-weight: 700;
+}
+
 .recent-upload-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
@@ -448,8 +488,10 @@ td {
 @media (max-width: 900px) {
     :root {
         --content-width: min(94vw, 900px);
-        --header-logo-size: 136px;
+        --header-logo-size: 170px;
         --header-logo-gap: 0.75rem;
+        --header-nav-offset: 114px;
+        --header-content-offset: 50px;
     }
 }
 

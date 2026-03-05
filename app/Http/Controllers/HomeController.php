@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Gallery;
 use App\Models\GalleryImage;
+use App\Models\Image;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 
 class HomeController extends Controller
 {
@@ -66,8 +68,9 @@ class HomeController extends Controller
     {
         $query = GalleryImage::query()
             ->with([
-                'gallery:id,title,slug,visibility,owner_user_id',
+                'gallery:id,title,slug,visibility,owner_user_id,preview_image_mime_type,preview_image_size_bytes',
                 'image:id,owner_user_id,original_filename,created_at',
+                'image.variants:id,image_id,variant_type,stored_filename',
             ])
             ->orderByDesc('created_at')
             ->limit(80);
@@ -93,6 +96,30 @@ class HomeController extends Controller
             })
             ->unique('image_id')
             ->take(12)
+            ->map(function (GalleryImage $galleryImage): array {
+                $gallery = $galleryImage->gallery;
+                $image = $galleryImage->image;
+
+                return [
+                    'gallery' => $gallery,
+                    'image' => $image,
+                    'thumb_url' => $this->resolveRecentUploadThumbUrl($gallery, $image),
+                ];
+            })
             ->values();
+    }
+
+    private function resolveRecentUploadThumbUrl(Gallery $gallery, Image $image): string
+    {
+        $thumbVariant = $image->variants->firstWhere('variant_type', 'thumb');
+        if ($thumbVariant && Storage::disk('local')->exists('thumb/'.$thumbVariant->stored_filename)) {
+            return route('images.variant', [$gallery, $image, 'thumb']);
+        }
+
+        if ($gallery->hasPreviewImage()) {
+            return route('galleries.preview', $gallery);
+        }
+
+        return asset('images/bluehour_archive_icon/bluehour_archive_icon_transparent_128.png');
     }
 }

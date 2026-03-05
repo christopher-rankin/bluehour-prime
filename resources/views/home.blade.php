@@ -32,14 +32,14 @@
         <div class="recent-upload-grid">
             @foreach ($recentUploads as $link)
                 @php
-                    $gallery = $link->gallery;
-                    $image = $link->image;
+                    $gallery = $link['gallery'];
+                    $image = $link['image'];
                 @endphp
                 <article class="recent-upload-card">
                     <a class="recent-upload-thumb-link" href="{{ route('images.show', [$gallery, $image]) }}">
                         <img
                             class="recent-upload-thumb"
-                            src="{{ route('images.variant', [$gallery, $image, 'thumb']) }}"
+                            src="{{ $link['thumb_url'] }}"
                             alt="{{ $image->original_filename }}"
                         >
                     </a>

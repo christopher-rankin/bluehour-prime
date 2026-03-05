@@ -115,11 +115,27 @@ class UploadController extends Controller
     private function manageableGalleries(Request $request)
     {
         $user = $request->user();
+        $columns = [
+            'id',
+            'title',
+            'slug',
+            'visibility',
+            'owner_user_id',
+            'preview_image_mime_type',
+            'preview_image_size_bytes',
+        ];
 
         if ($user->isAdmin()) {
-            return Gallery::orderBy('title')->get();
+            return Gallery::select($columns)
+                ->with('owner:id,display_name')
+                ->orderBy('title')
+                ->get();
         }
 
-        return Gallery::where('owner_user_id', $user->id)->orderBy('title')->get();
+        return Gallery::select($columns)
+            ->with('owner:id,display_name')
+            ->where('owner_user_id', $user->id)
+            ->orderBy('title')
+            ->get();
     }
 }
