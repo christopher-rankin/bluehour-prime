@@ -3,22 +3,22 @@
 @section('title', 'Home')
 
 @section('content')
-<section class="archive-stats">
+<section class="archive-stats-widget">
     <h2>Bluehour Archive Stats</h2>
-    <div class="stats-grid">
-        <article class="stats-card">
-            <h3>Last Login</h3>
-            <p>{{ $archiveStats['last_login_text'] }}</p>
-        </article>
-        <article class="stats-card">
-            <h3>Accessible Galleries</h3>
-            <p>{{ number_format($archiveStats['accessible_gallery_count']) }}</p>
-        </article>
-        <article class="stats-card">
-            <h3>Accessible Images</h3>
-            <p>{{ number_format($archiveStats['accessible_image_count']) }}</p>
-        </article>
-    </div>
+    <ul class="stats-list">
+        <li>
+            <span class="stats-key">Last Login</span>
+            <span class="stats-value">{{ $archiveStats['last_login_text'] }}</span>
+        </li>
+        <li>
+            <span class="stats-key">Galleries</span>
+            <span class="stats-value">{{ number_format($archiveStats['accessible_gallery_count']) }}</span>
+        </li>
+        <li>
+            <span class="stats-key">Images</span>
+            <span class="stats-value">{{ number_format($archiveStats['accessible_image_count']) }}</span>
+        </li>
+    </ul>
 </section>
 
 <section>
