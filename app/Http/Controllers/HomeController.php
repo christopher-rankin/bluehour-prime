@@ -24,6 +24,8 @@ class HomeController extends Controller
                 'slug',
                 'visibility',
                 'owner_user_id',
+                'preview_image_mime_type',
+                'preview_image_size_bytes',
                 'updated_at',
             ])
             ->with(['owner:id,display_name'])

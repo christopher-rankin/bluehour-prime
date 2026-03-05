@@ -18,6 +18,8 @@ return [
                 'header-bg' => '#fcfcfc',
                 'bg-glow' => '#e7efeb',
                 'button-ink' => '#ffffff',
+                'link' => '#1a4aa8',
+                'link-visited' => '#9b5ea8',
             ],
         ],
         'dark' => [
@@ -32,6 +34,8 @@ return [
                 'header-bg' => '#121a18',
                 'bg-glow' => '#1b2b27',
                 'button-ink' => '#07100d',
+                'link' => '#8ddbc3',
+                'link-visited' => '#c8dd9f',
             ],
         ],
     ],

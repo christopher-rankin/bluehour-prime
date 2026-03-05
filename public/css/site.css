@@ -6,7 +6,7 @@
     --content-width: max(80vw, min(90vw, 1500px));
     --header-logo-size: 220px;
     --header-logo-gap: 1rem;
-    --header-logo-lift: calc(var(--header-logo-size) * 0.25);
+    --header-logo-top: 8px;
     --header-nav-offset: 133px;
     --header-content-offset: 50px;
 }
@@ -16,6 +16,18 @@ body {
     font-family: "Avenir Next", "Segoe UI", sans-serif;
     color: var(--ink);
     background: radial-gradient(circle at top right, var(--bg-glow) 0, var(--bg) 52%);
+}
+
+a {
+    color: var(--link, #dacdff);
+}
+
+a:visited {
+    color: var(--link-visited, #f2c6a8);
+}
+
+a:hover {
+    color: var(--accent);
 }
 
 .container {
@@ -51,7 +63,7 @@ body {
 
 .header-logo-link {
     position: absolute;
-    top: calc(0.3rem - var(--header-logo-lift));
+    top: var(--header-logo-top);
     left: calc(
         ((100vw - var(--content-width)) / 2) - (var(--header-logo-size) * 0.5)
     );
@@ -87,6 +99,10 @@ body {
     margin-left: 0;
 }
 
+.brand:visited {
+    color: var(--ink);
+}
+
 .nav-shell {
     display: flex;
     flex-direction: column;
@@ -112,6 +128,10 @@ body {
     color: var(--ink);
     text-decoration: none;
     line-height: 1.1;
+}
+
+.primary-nav a:visited {
+    color: var(--ink);
 }
 
 .primary-nav a:hover {
@@ -162,6 +182,10 @@ body {
 .breadcrumb-link {
     color: var(--muted);
     text-decoration: none;
+}
+
+.breadcrumb-link:visited {
+    color: var(--muted);
 }
 
 .breadcrumb-link:hover {
@@ -287,6 +311,10 @@ button,
     cursor: pointer;
 }
 
+.btn-link:visited {
+    color: var(--button-ink);
+}
+
 .theme-toggle {
     min-width: 7.3rem;
 }
@@ -405,6 +433,53 @@ td {
     gap: 0.7rem;
 }
 
+.gallery-update-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 0.9rem;
+}
+
+.gallery-update-card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--card);
+    overflow: hidden;
+}
+
+.gallery-update-thumb-link {
+    display: block;
+    border-bottom: 1px solid var(--border);
+}
+
+.gallery-update-thumb {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    display: block;
+}
+
+.gallery-update-body {
+    padding: 0.55rem 0.65rem 0.7rem;
+}
+
+.gallery-update-title {
+    font-size: 0.96rem;
+    line-height: 1.35;
+    margin: 0 0 0.3rem;
+}
+
+.gallery-update-title a {
+    text-decoration: none;
+}
+
+.gallery-update-title a:visited {
+    color: var(--link-visited, #f2c6a8);
+}
+
+.gallery-update-title a:hover {
+    text-decoration: underline;
+}
+
 .gallery-select-shell {
     max-width: none;
 }
@@ -490,6 +565,7 @@ td {
         --content-width: min(94vw, 900px);
         --header-logo-size: 170px;
         --header-logo-gap: 0.75rem;
+        --header-logo-top: 8px;
         --header-nav-offset: 114px;
         --header-content-offset: 50px;
     }

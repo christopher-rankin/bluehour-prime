@@ -4,13 +4,15 @@ return [
     'label' => 'Bluehour Archive',
     'tokens' => [
         'bg' => '#0a061e',
-        'card' => '#1e1546',
+        'card' => '#221857',
         'ink' => '#f4edff',
-        'muted' => '#b6a9d7',
+        'muted' => '#cbbfe8',
         'accent' => '#f0b496',
-        'border' => '#4f3f7d',
+        'border' => '#62509c',
         'header-bg' => '#130d30',
         'bg-glow' => '#31255f',
         'button-ink' => '#1a1138',
+        'link' => '#ddd3ff',
+        'link-visited' => '#f3ccaf',
     ],
 ];

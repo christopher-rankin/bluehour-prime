@@ -1,15 +1,7 @@
 <!doctype html>
 @php
-    $themePresets = config('themes.presets', []);
     $defaultTheme = config('themes.default', 'light');
     $activeTheme = auth()->check() ? auth()->user()->preferredTheme() : $defaultTheme;
-
-    $currentThemeIndex = array_search($activeTheme, array_keys($themePresets), true);
-    $nextTheme = $defaultTheme;
-    if ($currentThemeIndex !== false && count($themePresets) > 1) {
-        $themeKeys = array_keys($themePresets);
-        $nextTheme = $themeKeys[($currentThemeIndex + 1) % count($themeKeys)];
-    }
 
     $route = request()->route();
     $routeName = $route?->getName() ?? '';
@@ -130,14 +122,6 @@
 
             @auth
                 <div class="action-nav-row">
-                    <form method="post" action="{{ route('account.theme') }}" class="inline-form nav-theme">
-                        @csrf
-                        @method('PUT')
-                        <input type="hidden" name="theme_preference" value="{{ $nextTheme }}">
-                        <button type="submit" class="theme-toggle">
-                            {{ ($themePresets[$nextTheme]['label'] ?? \Illuminate\Support\Str::headline($nextTheme)).' Mode' }}
-                        </button>
-                    </form>
                     <form method="post" action="{{ route('logout') }}" class="inline-form nav-logout">
                         @csrf
                         <button type="submit">Logout</button>
@@ -151,7 +135,7 @@
         <nav class="breadcrumbs" aria-label="Breadcrumb">
             @foreach ($breadcrumbs as $crumb)
                 @if (! $loop->first)
-                    <span class="breadcrumb-sep" aria-hidden="true">/</span>
+                    <span class="breadcrumb-sep" aria-hidden="true">&gt;</span>
                 @endif
 
                 @if (! ($crumb['active'] ?? false) && ! empty($crumb['url']))

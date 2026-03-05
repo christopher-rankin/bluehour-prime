@@ -8,16 +8,29 @@
     @if ($galleryUpdates->isEmpty())
         <p>No recent gallery updates.</p>
     @else
-        <div class="home-link-list">
+        <div class="gallery-update-grid">
             @foreach ($galleryUpdates as $gallery)
-                <article class="panel">
-                    <h3><a href="{{ route('galleries.show', $gallery) }}">{{ $gallery->title }}</a></h3>
-                    <p class="meta">
-                        Updated {{ $gallery->updated_at?->diffForHumans() ?? 'recently' }}
-                        @if ($gallery->owner)
-                            · {{ $gallery->owner->display_name }}
-                        @endif
-                    </p>
+                <article class="gallery-update-card">
+                    <a class="gallery-update-thumb-link" href="{{ route('galleries.show', $gallery) }}">
+                        <img
+                            class="gallery-update-thumb"
+                            src="{{ $gallery->hasPreviewImage() ? route('galleries.preview', $gallery) : asset('images/bluehour_archive_icon/bluehour_archive_icon_transparent_128.png') }}"
+                            alt="{{ $gallery->title }} preview image"
+                        >
+                    </a>
+                    <div class="gallery-update-body">
+                        <h3 class="gallery-update-title">
+                            <a href="{{ route('galleries.show', $gallery) }}">{{ $gallery->title }}</a>
+                        </h3>
+                        <p class="meta">
+                            @if ($gallery->owner)
+                                {{ $gallery->owner->display_name }}
+                            @else
+                                Unknown owner
+                            @endif
+                        </p>
+                        <p class="meta">Updated {{ $gallery->updated_at?->diffForHumans() ?? 'recently' }}</p>
+                    </div>
                 </article>
             @endforeach
         </div>
@@ -49,10 +62,8 @@
                             {{ $image->original_filename }}
                             </a>
                         </h3>
-                        <p class="meta">
-                            In <a href="{{ route('galleries.show', $gallery) }}">{{ $gallery->title }}</a>
-                            · Uploaded {{ $image->created_at?->diffForHumans() ?? 'recently' }}
-                        </p>
+                        <p class="meta">In <a href="{{ route('galleries.show', $gallery) }}">{{ $gallery->title }}</a></p>
+                        <p class="meta">Uploaded {{ $image->created_at?->diffForHumans() ?? 'recently' }}</p>
                     </div>
                 </article>
             @endforeach
