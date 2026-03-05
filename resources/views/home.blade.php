@@ -3,8 +3,8 @@
 @section('title', 'Home')
 
 @section('content')
-<section class="dashboard-shell">
-    <div class="dashboard-toolbar">
+<section class="dashboard-shell is-view-mode">
+    <div class="dashboard-toolbar" id="dashboard-toolbar">
         <label for="dashboard-widget-type" class="meta">Add Widget</label>
         <select id="dashboard-widget-type">
             <option value="archive_stats">Archive Stats</option>

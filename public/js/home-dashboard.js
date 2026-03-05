@@ -4,9 +4,11 @@
         return;
     }
 
+    const shell = document.querySelector('.dashboard-shell');
     const addButton = document.getElementById('dashboard-add-widget');
     const resetButton = document.getElementById('dashboard-reset-layout');
     const widgetTypeSelect = document.getElementById('dashboard-widget-type');
+    const editToggleButton = document.getElementById('dashboard-edit-toggle');
 
     const columns = Number.parseInt(grid.dataset.columns || '12', 10);
     const rowHeight = Number.parseInt(grid.dataset.rowHeight || '56', 10);
@@ -45,10 +47,25 @@
 
     let layout = sanitizeLayout(loadLayout());
     let interaction = null;
+    let isEditMode = false;
 
+    applyEditMode();
     render();
 
+    editToggleButton?.addEventListener('click', function () {
+        isEditMode = !isEditMode;
+        if (!isEditMode && interaction) {
+            endInteraction();
+        }
+        applyEditMode();
+        render();
+    });
+
     addButton?.addEventListener('click', function () {
+        if (!isEditMode) {
+            return;
+        }
+
         const type = widgetTypeSelect?.value || 'archive_stats';
         if (!widgetMeta[type]) {
             return;
@@ -62,6 +79,10 @@
     });
 
     resetButton?.addEventListener('click', function () {
+        if (!isEditMode) {
+            return;
+        }
+
         layout = cloneLayout(defaultLayout);
         persistLayout();
         render();
@@ -121,6 +142,9 @@
             moveHandle.className = 'dash-widget-move';
             moveHandle.textContent = 'Move';
             moveHandle.addEventListener('pointerdown', function (event) {
+                if (!isEditMode) {
+                    return;
+                }
                 beginInteraction(event, widget.id, 'move');
             });
 
@@ -129,6 +153,10 @@
             removeButton.className = 'dash-widget-remove';
             removeButton.textContent = 'Remove';
             removeButton.addEventListener('click', function () {
+                if (!isEditMode) {
+                    return;
+                }
+
                 layout = layout.filter(function (item) {
                     return item.id !== widget.id;
                 });
@@ -152,6 +180,9 @@
             resizeHandle.className = 'dash-widget-resize';
             resizeHandle.setAttribute('aria-label', 'Resize widget');
             resizeHandle.addEventListener('pointerdown', function (event) {
+                if (!isEditMode) {
+                    return;
+                }
                 beginInteraction(event, widget.id, 'resize');
             });
 
@@ -161,6 +192,10 @@
     }
 
     function beginInteraction(event, widgetId, mode) {
+        if (!isEditMode) {
+            return;
+        }
+
         event.preventDefault();
         const widget = layout.find(function (item) {
             return item.id === widgetId;
@@ -345,5 +380,21 @@
 
     function clamp(value, min, max) {
         return Math.min(max, Math.max(min, value));
+    }
+
+    function applyEditMode() {
+        if (!shell) {
+            return;
+        }
+
+        shell.classList.toggle('is-edit-mode', isEditMode);
+        shell.classList.toggle('is-view-mode', !isEditMode);
+
+        if (editToggleButton) {
+            const viewLabel = editToggleButton.dataset.labelView || 'Edit Widgets';
+            const editLabel = editToggleButton.dataset.labelEdit || 'Done Editing';
+            editToggleButton.textContent = isEditMode ? editLabel : viewLabel;
+            editToggleButton.setAttribute('aria-pressed', isEditMode ? 'true' : 'false');
+        }
     }
 })();

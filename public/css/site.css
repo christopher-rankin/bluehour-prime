@@ -4,10 +4,12 @@
 
 :root {
     --content-width: max(80vw, min(90vw, 1500px));
-    --header-logo-size: 220px;
+    --header-logo-size: 240px;
+    --header-logo-left-overhang: 110px;
     --header-logo-gap: 1rem;
     --header-logo-top: -32px;
     --header-nav-offset: 133px;
+    --header-stack-shift: 10px;
     --header-content-offset: 40px;
     --content-left-offset: calc((var(--header-logo-size) * 0.5) + 10px);
 }
@@ -69,7 +71,7 @@ a:hover {
     position: absolute;
     top: var(--header-logo-top);
     left: calc(
-        ((100vw - var(--content-width)) / 2) - (var(--header-logo-size) * 0.5)
+        ((100vw - var(--content-width)) / 2) - var(--header-logo-left-overhang)
     );
     width: var(--header-logo-size);
     height: var(--header-logo-size);
@@ -91,6 +93,8 @@ a:hover {
     gap: 1.2rem;
     padding: 0.8rem 0 0.45rem;
     padding-left: var(--header-nav-offset);
+    position: relative;
+    top: var(--header-stack-shift);
 }
 
 .nav-shell {
@@ -106,11 +110,11 @@ a:hover {
     justify-content: flex-end;
     align-items: flex-end;
     gap: 1rem;
-    width: 100%;
+    width: calc(100% - 10px);
     min-height: 50px;
     padding: 5px 12px;
-    margin-left: -32px;
-    padding-left: 34px;
+    margin-left: calc((-1 * var(--header-nav-offset)) + 10px);
+    padding-left: calc(var(--header-nav-offset) - 8px);
     border: 0;
     border-radius: 10px;
     background: color-mix(in srgb, var(--header-bg) 80%, white 20%);
@@ -127,20 +131,6 @@ a:hover {
 
 .primary-nav .menu-item {
     position: relative;
-}
-
-.menu-item.has-submenu {
-    padding-bottom: 0.9rem;
-    margin-bottom: -0.9rem;
-}
-
-.menu-item.has-submenu::after {
-    content: "";
-    position: absolute;
-    left: -12px;
-    right: -12px;
-    top: 100%;
-    height: 18px;
 }
 
 .primary-nav a {
@@ -198,8 +188,7 @@ a:hover {
     box-shadow: 0 10px 26px rgba(5, 4, 16, 0.45);
 }
 
-.menu-item.has-submenu:hover .submenu,
-.menu-item.has-submenu:focus-within .submenu {
+.menu-item.has-submenu.is-open .submenu {
     display: grid;
     gap: 0.25rem;
 }
@@ -246,6 +235,7 @@ a:hover {
     padding: 0.45rem 0 0.6rem;
     padding-left: var(--header-nav-offset);
     position: relative;
+    top: var(--header-stack-shift);
     z-index: 2;
 }
 
@@ -291,6 +281,7 @@ a:hover {
     display: flex;
     justify-content: flex-end;
     align-items: center;
+    gap: 0.55rem;
     padding: 0.7rem 0;
 }
 
@@ -306,6 +297,20 @@ section {
 
 .dashboard-shell {
     margin-top: 0;
+}
+
+.dashboard-shell.is-view-mode .dashboard-toolbar,
+.dashboard-shell.is-view-mode .dash-widget-controls,
+.dashboard-shell.is-view-mode .dash-widget-resize {
+    display: none;
+}
+
+.dashboard-shell.is-view-mode .dash-widget-header {
+    cursor: default;
+}
+
+.dashboard-shell.is-edit-mode .dash-widget-header {
+    cursor: grab;
 }
 
 .dashboard-toolbar {
@@ -793,10 +798,12 @@ td {
 @media (max-width: 900px) {
     :root {
         --content-width: min(94vw, 900px);
-        --header-logo-size: 170px;
+        --header-logo-size: 190px;
+        --header-logo-left-overhang: 85px;
         --header-logo-gap: 0.75rem;
         --header-logo-top: -32px;
         --header-nav-offset: 114px;
+        --header-stack-shift: 10px;
         --header-content-offset: 40px;
         --content-left-offset: calc((var(--header-logo-size) * 0.5) + 2px);
     }
@@ -857,6 +864,7 @@ td {
     :root {
         --header-logo-size: 94px;
         --header-logo-top: 0px;
+        --header-stack-shift: 0px;
         --content-left-offset: 0px;
     }
 
@@ -879,6 +887,7 @@ td {
     }
 
     .top-nav-row {
+        width: 100%;
         align-items: flex-end;
         flex-direction: column;
         gap: 0.55rem;
@@ -919,10 +928,6 @@ td {
     .menu-item.has-submenu {
         padding-bottom: 0;
         margin-bottom: 0;
-    }
-
-    .menu-item.has-submenu::after {
-        display: none;
     }
 
     .breadcrumb-row {

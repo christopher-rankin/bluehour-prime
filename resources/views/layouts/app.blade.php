@@ -97,14 +97,14 @@
                 <nav class="primary-nav" aria-label="Primary">
                     <span class="menu-item"><a href="{{ route('home') }}">Home</a></span>
                     <span class="menu-item has-submenu">
-                        <button class="menu-trigger" type="button" aria-haspopup="true">Galleries</button>
+                        <button class="menu-trigger" type="button" aria-haspopup="true" aria-expanded="false">Galleries</button>
                         <span class="submenu" role="menu" aria-label="Galleries">
                             <a role="menuitem" href="{{ route('galleries.index') }}">My Galleries</a>
                             <a role="menuitem" href="{{ route('galleries.create') }}">New Gallery</a>
                         </span>
                     </span>
                     <span class="menu-item has-submenu">
-                        <button class="menu-trigger" type="button" aria-haspopup="true">Images</button>
+                        <button class="menu-trigger" type="button" aria-haspopup="true" aria-expanded="false">Images</button>
                         <span class="submenu" role="menu" aria-label="Images">
                             <a role="menuitem" href="{{ route('library.index') }}">My Library</a>
                             <a role="menuitem" href="{{ route('upload.create') }}">Upload Image</a>
@@ -167,6 +167,9 @@
 <footer class="site-footer">
     <div class="container footer-row">
         @auth
+            @if (request()->routeIs('home'))
+                <button type="button" id="dashboard-edit-toggle" data-label-view="Edit Widgets" data-label-edit="Done Editing">Edit Widgets</button>
+            @endif
             <form method="post" action="{{ route('logout') }}" class="inline-form nav-logout">
                 @csrf
                 <button type="submit">Logout</button>
@@ -176,6 +179,7 @@
 </footer>
 
 <script src="{{ asset('js/lightbox.js') }}"></script>
+<script src="{{ asset('js/header-menu.js') }}"></script>
 @yield('scripts')
 </body>
 </html>
