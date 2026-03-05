@@ -4,11 +4,6 @@
 
 @section('content')
 <section>
-    <h1>Bluehour Archive</h1>
-    <p class="meta">Welcome to the archive.</p>
-</section>
-
-<section>
     <h2>Gallery Updates</h2>
     @if ($galleryUpdates->isEmpty())
         <p>No recent gallery updates.</p>
@@ -34,22 +29,31 @@
     @if ($recentUploads->isEmpty())
         <p>{{ $isPersonalUploads ? 'No recent uploads yet.' : 'No recent public uploads yet.' }}</p>
     @else
-        <div class="home-link-list">
+        <div class="recent-upload-grid">
             @foreach ($recentUploads as $link)
                 @php
                     $gallery = $link->gallery;
                     $image = $link->image;
                 @endphp
-                <article class="panel">
-                    <h3>
-                        <a href="{{ route('images.show', [$gallery, $image]) }}">
+                <article class="recent-upload-card">
+                    <a class="recent-upload-thumb-link" href="{{ route('images.show', [$gallery, $image]) }}">
+                        <img
+                            class="recent-upload-thumb"
+                            src="{{ route('images.variant', [$gallery, $image, 'thumb']) }}"
+                            alt="{{ $image->original_filename }}"
+                        >
+                    </a>
+                    <div class="recent-upload-body">
+                        <h3 class="recent-upload-title">
+                            <a href="{{ route('images.show', [$gallery, $image]) }}">
                             {{ $image->original_filename }}
-                        </a>
-                    </h3>
-                    <p class="meta">
-                        In <a href="{{ route('galleries.show', $gallery) }}">{{ $gallery->title }}</a>
-                        · Uploaded {{ $image->created_at?->diffForHumans() ?? 'recently' }}
-                    </p>
+                            </a>
+                        </h3>
+                        <p class="meta">
+                            In <a href="{{ route('galleries.show', $gallery) }}">{{ $gallery->title }}</a>
+                            · Uploaded {{ $image->created_at?->diffForHumans() ?? 'recently' }}
+                        </p>
+                    </div>
                 </article>
             @endforeach
         </div>
