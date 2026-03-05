@@ -91,15 +91,14 @@
 </head>
 <body>
 <header class="site-header">
-    <a class="header-logo-link" href="{{ route('home') }}" aria-label="Bluehour Archive Home">
-        <img
-            class="header-logo-image"
-            src="{{ asset('images/bluehour_archive_icon/bluehour_archive_icon_transparent_128.png') }}"
-            alt="Bluehour Archive icon"
-        >
-    </a>
-
     <div class="container nav-row">
+        <a class="header-logo-link" href="{{ route('home') }}" aria-label="Bluehour Archive Home">
+            <img
+                class="header-logo-image"
+                src="{{ asset('images/bluehour_archive_icon/bluehour_archive_icon_transparent_128.png') }}"
+                alt="Bluehour Archive icon"
+            >
+        </a>
         <a class="brand" href="{{ route('home') }}">Bluehour Archive</a>
 
         <div class="nav-shell">
