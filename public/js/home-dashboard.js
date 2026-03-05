@@ -1,0 +1,349 @@
+(function () {
+    const grid = document.getElementById('dashboard-grid');
+    if (!grid) {
+        return;
+    }
+
+    const addButton = document.getElementById('dashboard-add-widget');
+    const resetButton = document.getElementById('dashboard-reset-layout');
+    const widgetTypeSelect = document.getElementById('dashboard-widget-type');
+
+    const columns = Number.parseInt(grid.dataset.columns || '12', 10);
+    const rowHeight = Number.parseInt(grid.dataset.rowHeight || '56', 10);
+    const gap = Number.parseInt(grid.dataset.gridGap || '12', 10);
+    const storageKey = grid.dataset.storageKey || 'bluehour-dashboard';
+
+    const widgetMeta = {
+        archive_stats: {
+            title: 'Archive Stats',
+            defaultW: 4,
+            defaultH: 3,
+            minW: 3,
+            minH: 2,
+        },
+        gallery_updates: {
+            title: 'Gallery Updates',
+            defaultW: 8,
+            defaultH: 6,
+            minW: 4,
+            minH: 3,
+        },
+        recent_uploads: {
+            title: 'Recent Uploads',
+            defaultW: 8,
+            defaultH: 6,
+            minW: 4,
+            minH: 3,
+        },
+    };
+
+    const defaultLayout = [
+        { id: 'archive_stats-1', type: 'archive_stats', x: 0, y: 0, w: 4, h: 3 },
+        { id: 'gallery_updates-1', type: 'gallery_updates', x: 4, y: 0, w: 8, h: 6 },
+        { id: 'recent_uploads-1', type: 'recent_uploads', x: 0, y: 6, w: 12, h: 6 },
+    ];
+
+    let layout = sanitizeLayout(loadLayout());
+    let interaction = null;
+
+    render();
+
+    addButton?.addEventListener('click', function () {
+        const type = widgetTypeSelect?.value || 'archive_stats';
+        if (!widgetMeta[type]) {
+            return;
+        }
+
+        const model = createWidget(type);
+        layout.push(model);
+        settleLayout(model.id);
+        persistLayout();
+        render();
+    });
+
+    resetButton?.addEventListener('click', function () {
+        layout = cloneLayout(defaultLayout);
+        persistLayout();
+        render();
+    });
+
+    function createWidget(type) {
+        const meta = widgetMeta[type];
+        const suffix = Math.random().toString(36).slice(2, 8);
+        const currentMaxY = layout.reduce(function (maxY, widget) {
+            return Math.max(maxY, widget.y + widget.h);
+        }, 0);
+
+        return {
+            id: type + '-' + Date.now() + '-' + suffix,
+            type: type,
+            x: 0,
+            y: currentMaxY,
+            w: meta.defaultW,
+            h: meta.defaultH,
+        };
+    }
+
+    function render() {
+        grid.innerHTML = '';
+
+        const ordered = cloneLayout(layout).sort(function (a, b) {
+            if (a.y !== b.y) {
+                return a.y - b.y;
+            }
+            return a.x - b.x;
+        });
+
+        ordered.forEach(function (widget) {
+            const meta = widgetMeta[widget.type];
+            if (!meta) {
+                return;
+            }
+
+            const widgetElement = document.createElement('article');
+            widgetElement.className = 'dash-widget';
+            widgetElement.style.gridColumn = String(widget.x + 1) + ' / span ' + String(widget.w);
+            widgetElement.style.gridRow = String(widget.y + 1) + ' / span ' + String(widget.h);
+            widgetElement.dataset.widgetId = widget.id;
+
+            const header = document.createElement('header');
+            header.className = 'dash-widget-header';
+
+            const title = document.createElement('h3');
+            title.className = 'dash-widget-title';
+            title.textContent = meta.title;
+
+            const controls = document.createElement('div');
+            controls.className = 'dash-widget-controls';
+
+            const moveHandle = document.createElement('button');
+            moveHandle.type = 'button';
+            moveHandle.className = 'dash-widget-move';
+            moveHandle.textContent = 'Move';
+            moveHandle.addEventListener('pointerdown', function (event) {
+                beginInteraction(event, widget.id, 'move');
+            });
+
+            const removeButton = document.createElement('button');
+            removeButton.type = 'button';
+            removeButton.className = 'dash-widget-remove';
+            removeButton.textContent = 'Remove';
+            removeButton.addEventListener('click', function () {
+                layout = layout.filter(function (item) {
+                    return item.id !== widget.id;
+                });
+                persistLayout();
+                render();
+            });
+
+            controls.append(moveHandle, removeButton);
+            header.append(title, controls);
+
+            const body = document.createElement('div');
+            body.className = 'dash-widget-body';
+
+            const template = document.getElementById('widget-template-' + widget.type);
+            if (template && template.content) {
+                body.appendChild(template.content.cloneNode(true));
+            }
+
+            const resizeHandle = document.createElement('button');
+            resizeHandle.type = 'button';
+            resizeHandle.className = 'dash-widget-resize';
+            resizeHandle.setAttribute('aria-label', 'Resize widget');
+            resizeHandle.addEventListener('pointerdown', function (event) {
+                beginInteraction(event, widget.id, 'resize');
+            });
+
+            widgetElement.append(header, body, resizeHandle);
+            grid.appendChild(widgetElement);
+        });
+    }
+
+    function beginInteraction(event, widgetId, mode) {
+        event.preventDefault();
+        const widget = layout.find(function (item) {
+            return item.id === widgetId;
+        });
+        if (!widget) {
+            return;
+        }
+
+        interaction = {
+            id: widgetId,
+            mode: mode,
+            startX: event.clientX,
+            startY: event.clientY,
+            originX: widget.x,
+            originY: widget.y,
+            originW: widget.w,
+            originH: widget.h,
+        };
+
+        document.body.classList.add('is-dash-interacting');
+        window.addEventListener('pointermove', handlePointerMove);
+        window.addEventListener('pointerup', endInteraction);
+    }
+
+    function handlePointerMove(event) {
+        if (!interaction) {
+            return;
+        }
+
+        const widget = layout.find(function (item) {
+            return item.id === interaction.id;
+        });
+        if (!widget) {
+            return;
+        }
+
+        const trackWidth = grid.clientWidth - gap * (columns - 1);
+        const columnWidth = trackWidth > 0 ? trackWidth / columns : 1;
+        const stepX = columnWidth + gap;
+        const stepY = rowHeight + gap;
+
+        const dx = event.clientX - interaction.startX;
+        const dy = event.clientY - interaction.startY;
+
+        if (interaction.mode === 'move') {
+            const x = interaction.originX + Math.round(dx / stepX);
+            const y = interaction.originY + Math.round(dy / stepY);
+            widget.x = clamp(x, 0, columns - widget.w);
+            widget.y = Math.max(0, y);
+        } else {
+            const meta = widgetMeta[widget.type];
+            const w = interaction.originW + Math.round(dx / stepX);
+            const h = interaction.originH + Math.round(dy / stepY);
+            widget.w = clamp(w, meta.minW, columns - widget.x);
+            widget.h = clamp(h, meta.minH, 24);
+        }
+
+        settleLayout(widget.id);
+        render();
+    }
+
+    function endInteraction() {
+        interaction = null;
+        document.body.classList.remove('is-dash-interacting');
+        window.removeEventListener('pointermove', handlePointerMove);
+        window.removeEventListener('pointerup', endInteraction);
+        persistLayout();
+    }
+
+    function settleLayout(anchorId) {
+        layout = cloneLayout(layout);
+
+        const ordered = layout.sort(function (a, b) {
+            if (a.id === anchorId) {
+                return -1;
+            }
+            if (b.id === anchorId) {
+                return 1;
+            }
+            if (a.y !== b.y) {
+                return a.y - b.y;
+            }
+            return a.x - b.x;
+        });
+
+        const settled = [];
+        ordered.forEach(function (item) {
+            const meta = widgetMeta[item.type];
+            if (!meta) {
+                return;
+            }
+
+            item.w = clamp(item.w, meta.minW, columns);
+            item.h = clamp(item.h, meta.minH, 24);
+            item.x = clamp(item.x, 0, columns - item.w);
+            item.y = Math.max(0, item.y);
+
+            while (settled.some(function (placed) {
+                return collides(item, placed);
+            })) {
+                item.y += 1;
+            }
+
+            settled.push(item);
+        });
+
+        layout = settled;
+    }
+
+    function collides(a, b) {
+        const aRight = a.x + a.w;
+        const bRight = b.x + b.w;
+        const aBottom = a.y + a.h;
+        const bBottom = b.y + b.h;
+
+        return !(aRight <= b.x || bRight <= a.x || aBottom <= b.y || bBottom <= a.y);
+    }
+
+    function sanitizeLayout(rawLayout) {
+        if (!Array.isArray(rawLayout) || rawLayout.length === 0) {
+            return cloneLayout(defaultLayout);
+        }
+
+        const clean = rawLayout
+            .filter(function (item) {
+                return item && typeof item === 'object' && widgetMeta[item.type];
+            })
+            .map(function (item) {
+                const meta = widgetMeta[item.type];
+                return {
+                    id: String(item.id || item.type + '-' + Date.now()),
+                    type: item.type,
+                    x: clamp(Number.parseInt(item.x, 10) || 0, 0, columns - meta.minW),
+                    y: Math.max(0, Number.parseInt(item.y, 10) || 0),
+                    w: clamp(Number.parseInt(item.w, 10) || meta.defaultW, meta.minW, columns),
+                    h: clamp(Number.parseInt(item.h, 10) || meta.defaultH, meta.minH, 24),
+                };
+            });
+
+        if (clean.length === 0) {
+            return cloneLayout(defaultLayout);
+        }
+
+        layout = clean;
+        settleLayout(clean[0].id);
+
+        return layout;
+    }
+
+    function loadLayout() {
+        try {
+            const raw = localStorage.getItem(storageKey);
+            if (!raw) {
+                return null;
+            }
+            return JSON.parse(raw);
+        } catch (_error) {
+            return null;
+        }
+    }
+
+    function persistLayout() {
+        try {
+            localStorage.setItem(storageKey, JSON.stringify(layout));
+        } catch (_error) {
+            // no-op when storage is unavailable
+        }
+    }
+
+    function cloneLayout(source) {
+        return source.map(function (item) {
+            return {
+                id: item.id,
+                type: item.type,
+                x: item.x,
+                y: item.y,
+                w: item.w,
+                h: item.h,
+            };
+        });
+    }
+
+    function clamp(value, min, max) {
+        return Math.min(max, Math.max(min, value));
+    }
+})();
