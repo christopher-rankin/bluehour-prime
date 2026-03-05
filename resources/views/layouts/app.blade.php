@@ -84,31 +84,40 @@
 <body>
 <header class="site-header">
     <div class="container nav-row">
-        <a class="header-logo-link" href="{{ route('home') }}" aria-label="Bluehour Archive Home">
+        <a class="header-logo-link" href="{{ route('home') }}" aria-label="Bluehour Archive Home" title="Bluehour Archive">
             <img
                 class="header-logo-image"
                 src="{{ asset('images/bluehour_archive_icon/bluehour_archive_icon_transparent_128.png') }}"
                 alt="Bluehour Archive icon"
             >
         </a>
-        <a class="brand" href="{{ route('home') }}">Bluehour Archive</a>
 
         <div class="nav-shell">
             <div class="top-nav-row">
                 <nav class="primary-nav" aria-label="Primary">
-                    <a href="{{ route('home') }}">Home</a>
-                    <a href="{{ route('galleries.index') }}">Galleries</a>
+                    <span class="menu-item"><a href="{{ route('home') }}">Home</a></span>
+                    <span class="menu-item has-submenu">
+                        <a href="{{ route('galleries.index') }}">Galleries</a>
+                        <span class="submenu" role="menu" aria-label="Galleries">
+                            <a role="menuitem" href="{{ route('galleries.index') }}">My Galleries</a>
+                            <a role="menuitem" href="{{ route('galleries.create') }}">New Gallery</a>
+                        </span>
+                    </span>
+                    <span class="menu-item has-submenu">
+                        <a href="{{ route('library.index') }}">Images</a>
+                        <span class="submenu" role="menu" aria-label="Images">
+                            <a role="menuitem" href="{{ route('library.index') }}">My Library</a>
+                            <a role="menuitem" href="{{ route('upload.create') }}">Upload Image</a>
+                        </span>
+                    </span>
                     @auth
-                        <a href="{{ route('galleries.create') }}">New Gallery</a>
-                        <a href="{{ route('library.index') }}">Library</a>
-                        <a href="{{ route('upload.create') }}">Upload</a>
-                        <a href="{{ route('account.edit') }}">Account</a>
+                        <span class="menu-item"><a href="{{ route('account.edit') }}">Account</a></span>
                         @if (auth()->user()->isAdmin())
-                            <a href="{{ route('admin.dashboard') }}">Admin</a>
+                            <span class="menu-item"><a href="{{ route('admin.dashboard') }}">Admin</a></span>
                         @endif
                     @else
-                        <a href="{{ route('login') }}">Login</a>
-                        <a href="{{ route('register') }}">Register</a>
+                        <span class="menu-item"><a href="{{ route('login') }}">Login</a></span>
+                        <span class="menu-item"><a href="{{ route('register') }}">Register</a></span>
                     @endauth
                 </nav>
 
@@ -119,15 +128,6 @@
                     </span>
                 @endauth
             </div>
-
-            @auth
-                <div class="action-nav-row">
-                    <form method="post" action="{{ route('logout') }}" class="inline-form nav-logout">
-                        @csrf
-                        <button type="submit">Logout</button>
-                    </form>
-                </div>
-            @endauth
         </div>
     </div>
 
@@ -163,6 +163,17 @@
 
     @yield('content')
 </main>
+
+<footer class="site-footer">
+    <div class="container footer-row">
+        @auth
+            <form method="post" action="{{ route('logout') }}" class="inline-form nav-logout">
+                @csrf
+                <button type="submit">Logout</button>
+            </form>
+        @endauth
+    </div>
+</footer>
 
 <script src="{{ asset('js/lightbox.js') }}"></script>
 @yield('scripts')

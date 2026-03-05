@@ -6,12 +6,15 @@
     --content-width: max(80vw, min(90vw, 1500px));
     --header-logo-size: 220px;
     --header-logo-gap: 1rem;
-    --header-logo-top: 8px;
+    --header-logo-top: -12px;
     --header-nav-offset: 133px;
     --header-content-offset: 50px;
 }
 
 body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
     margin: 0;
     font-family: "Avenir Next", "Segoe UI", sans-serif;
     color: var(--ink);
@@ -89,20 +92,6 @@ a:hover {
     padding-left: var(--header-nav-offset);
 }
 
-.brand {
-    text-decoration: none;
-    color: var(--ink);
-    font-weight: 700;
-    padding-top: 0.2rem;
-    align-self: flex-end;
-    margin-right: auto;
-    margin-left: 0;
-}
-
-.brand:visited {
-    color: var(--ink);
-}
-
 .nav-shell {
     display: flex;
     flex-direction: column;
@@ -124,6 +113,10 @@ a:hover {
     margin-top: 0.28rem;
 }
 
+.primary-nav .menu-item {
+    position: relative;
+}
+
 .primary-nav a {
     color: var(--ink);
     text-decoration: none;
@@ -136,6 +129,43 @@ a:hover {
 
 .primary-nav a:hover {
     text-decoration: underline;
+}
+
+.menu-item.has-submenu > a::after {
+    content: " ▾";
+    font-size: 0.75em;
+}
+
+.submenu {
+    position: absolute;
+    top: calc(100% + 0.45rem);
+    left: 0;
+    min-width: 10.5rem;
+    display: none;
+    z-index: 10;
+    padding: 0.4rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--card) 92%, black 8%);
+    box-shadow: 0 10px 26px rgba(5, 4, 16, 0.45);
+}
+
+.menu-item.has-submenu:hover .submenu,
+.menu-item.has-submenu:focus-within .submenu {
+    display: grid;
+    gap: 0.25rem;
+}
+
+.submenu a {
+    display: block;
+    border-radius: 6px;
+    padding: 0.35rem 0.45rem;
+    text-decoration: none;
+}
+
+.submenu a:hover {
+    background: color-mix(in srgb, var(--bg-glow) 35%, transparent 65%);
+    text-decoration: none;
 }
 
 .nav-user {
@@ -201,11 +231,25 @@ a:hover {
     color: var(--muted);
 }
 
+.site-footer {
+    margin-top: auto;
+    background: color-mix(in srgb, var(--header-bg) 88%, black 12%);
+    border-top: 1px solid var(--border);
+}
+
+.footer-row {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 0.7rem 0;
+}
+
 section {
     margin: 1.2rem 0 2rem;
 }
 
 .content-shell {
+    flex: 1;
     padding-top: var(--header-content-offset);
 }
 
@@ -565,7 +609,7 @@ td {
         --content-width: min(94vw, 900px);
         --header-logo-size: 170px;
         --header-logo-gap: 0.75rem;
-        --header-logo-top: 8px;
+        --header-logo-top: -12px;
         --header-nav-offset: 114px;
         --header-content-offset: 50px;
     }
@@ -653,10 +697,24 @@ td {
 
     .primary-nav {
         margin-top: 0;
+        display: grid;
+        gap: 0.45rem;
     }
 
-    .action-nav-row {
-        justify-content: flex-start;
+    .submenu {
+        position: static;
+        display: grid;
+        gap: 0.2rem;
+        margin-top: 0.25rem;
+        padding: 0.2rem 0 0 0.55rem;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    .menu-item.has-submenu > a::after {
+        content: "";
     }
 
     .breadcrumb-row {
