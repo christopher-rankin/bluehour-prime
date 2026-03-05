@@ -231,7 +231,10 @@ a:hover {
 
 .breadcrumb-row {
     border-top: 0;
-    padding: 0.45rem 0 0.6rem;
+    display: flex;
+    align-items: center;
+    min-height: 2.25rem;
+    padding: 0;
     padding-left: var(--header-nav-offset);
     position: relative;
     top: var(--header-stack-shift);
