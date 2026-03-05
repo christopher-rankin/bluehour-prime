@@ -55,6 +55,13 @@
     applyEditMode();
     render();
 
+    window.addEventListener('pageshow', function () {
+        if (grid.childElementCount === 0) {
+            layout = sanitizeLayout(loadLayout());
+            render();
+        }
+    });
+
     editToggleButton?.addEventListener('click', function () {
         if (saveInFlight) {
             return;
@@ -346,6 +353,7 @@
 
         layout = clean;
         settleLayout(clean[0].id);
+        normalizeLayoutOrigin();
 
         return layout;
     }
@@ -428,6 +436,31 @@
                 type: item.type,
                 x: item.x,
                 y: item.y,
+                w: item.w,
+                h: item.h,
+            };
+        });
+    }
+
+    function normalizeLayoutOrigin() {
+        if (!Array.isArray(layout) || layout.length === 0) {
+            return;
+        }
+
+        const minY = layout.reduce(function (lowest, item) {
+            return Math.min(lowest, item.y);
+        }, Number.POSITIVE_INFINITY);
+
+        if (!Number.isFinite(minY) || minY <= 0) {
+            return;
+        }
+
+        layout = layout.map(function (item) {
+            return {
+                id: item.id,
+                type: item.type,
+                x: item.x,
+                y: Math.max(0, item.y - minY),
                 w: item.w,
                 h: item.h,
             };
