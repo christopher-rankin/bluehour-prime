@@ -1,8 +1,11 @@
 <?php
 
+$bluehourArchive = require __DIR__.'/theme-presets/bluehour-archive.php';
+
 return [
-    'default' => 'light',
+    'default' => 'bluehour-archive',
     'presets' => [
+        'bluehour-archive' => $bluehourArchive,
         'light' => [
             'label' => 'Light',
             'tokens' => [
