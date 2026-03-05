@@ -78,10 +78,12 @@ class LibraryController extends Controller
             ->get();
 
         $existingByGallery = $existingLinks->keyBy('gallery_id');
+        $changedGalleryIds = collect();
 
         foreach ($existingByGallery as $galleryId => $link) {
             if (! $selectedIds->contains((int) $galleryId)) {
                 $link->delete();
+                $changedGalleryIds->push((int) $galleryId);
             }
         }
 
@@ -96,6 +98,12 @@ class LibraryController extends Controller
                 'image_id' => $image->id,
                 'sort_order' => $maxOrder + 1,
             ]);
+            $changedGalleryIds->push((int) $galleryId);
+        }
+
+        if ($changedGalleryIds->isNotEmpty()) {
+            Gallery::whereIn('id', $changedGalleryIds->unique()->values()->all())
+                ->update(['updated_at' => now()]);
         }
 
         return redirect()->route('library.index')->with('status', 'Gallery assignments updated.');

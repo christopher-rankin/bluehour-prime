@@ -95,6 +95,10 @@ class UploadController extends Controller
 
                 $createdCount++;
             }
+
+            if ($createdCount > 0 && $selectedGalleryIds->isNotEmpty()) {
+                Gallery::whereIn('id', $selectedGalleryIds->all())->update(['updated_at' => now()]);
+            }
         });
 
         $message = "Uploaded {$createdCount} image(s).";

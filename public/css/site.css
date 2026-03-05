@@ -2,6 +2,11 @@
     box-sizing: border-box;
 }
 
+:root {
+    --content-width: max(80vw, min(90vw, 1500px));
+    --header-logo-size: 124px;
+}
+
 body {
     margin: 0;
     font-family: "Avenir Next", "Segoe UI", sans-serif;
@@ -10,13 +15,32 @@ body {
 }
 
 .container {
-    width: min(1080px, 92%);
+    width: var(--content-width);
     margin: 0 auto;
 }
 
 .site-header {
+    position: relative;
+    overflow: visible;
     background: var(--header-bg);
     border-bottom: 1px solid var(--border);
+}
+
+.header-logo-link {
+    position: absolute;
+    left: calc((100vw - var(--content-width)) / 2);
+    bottom: calc(var(--header-logo-size) * -0.25);
+    width: var(--header-logo-size);
+    height: var(--header-logo-size);
+    display: block;
+    z-index: 3;
+}
+
+.header-logo-image {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: contain;
 }
 
 .nav-row {
@@ -25,6 +49,7 @@ body {
     align-items: flex-start;
     gap: 1.2rem;
     padding: 0.8rem 0 0.45rem;
+    padding-left: calc(var(--header-logo-size) + 0.9rem);
 }
 
 .brand {
@@ -93,6 +118,7 @@ body {
 .breadcrumb-row {
     border-top: 1px solid var(--border);
     padding: 0.45rem 0 0.6rem;
+    padding-left: calc(var(--header-logo-size) + 0.9rem);
 }
 
 .breadcrumbs {
@@ -123,6 +149,10 @@ body {
 
 section {
     margin: 1.2rem 0 2rem;
+}
+
+.content-shell {
+    padding-top: calc(var(--header-logo-size) * 0.3);
 }
 
 h1,
@@ -165,6 +195,20 @@ p {
     border-radius: 10px;
     background: var(--card);
     padding: 0.85rem;
+}
+
+.gallery-preview-link {
+    display: block;
+    margin: -0.85rem -0.85rem 0.75rem;
+}
+
+.gallery-preview-image {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 10px 10px 0 0;
+    border-bottom: 1px solid var(--border);
 }
 
 .thumb-card img,
@@ -316,6 +360,31 @@ td {
 
 .option-row input {
     width: auto;
+}
+
+.gallery-preview-current img {
+    display: block;
+    width: min(100%, 320px);
+    height: auto;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+}
+
+.home-link-list {
+    display: grid;
+    gap: 0.7rem;
+}
+
+@media (max-width: 900px) {
+    :root {
+        --content-width: min(94vw, 900px);
+        --header-logo-size: 88px;
+    }
+
+    .nav-row,
+    .breadcrumb-row {
+        padding-left: calc(var(--header-logo-size) + 0.6rem);
+    }
 }
 
 .gravatar-grid {

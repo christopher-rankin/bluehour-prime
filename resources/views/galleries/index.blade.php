@@ -11,6 +11,15 @@
         <div class="gallery-grid">
             @foreach ($galleries as $gallery)
                 <article class="card">
+                    @if ($gallery->hasPreviewImage())
+                        <a class="gallery-preview-link" href="{{ route('galleries.show', $gallery) }}">
+                            <img
+                                class="gallery-preview-image"
+                                src="{{ route('galleries.preview', $gallery) }}"
+                                alt="{{ $gallery->title }} preview image"
+                            >
+                        </a>
+                    @endif
                     <h3><a href="{{ route('galleries.show', $gallery) }}">{{ $gallery->title }}</a></h3>
                     <p>{{ $gallery->description ?: 'No description' }}</p>
                     <p class="meta">{{ ucfirst($gallery->visibility) }}</p>

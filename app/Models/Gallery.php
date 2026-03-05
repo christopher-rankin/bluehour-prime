@@ -15,6 +15,16 @@ class Gallery extends Model
         'description',
         'visibility',
         'owner_user_id',
+        'preview_image_source_image_id',
+        'preview_image_filename',
+        'preview_image_mime_type',
+        'preview_image_size_bytes',
+        'preview_image_blob',
+        'preview_image_updated_at',
+    ];
+
+    protected $casts = [
+        'preview_image_updated_at' => 'datetime',
     ];
 
     public function getRouteKeyName(): string
@@ -40,6 +50,11 @@ class Gallery extends Model
     public function metadataConfigs()
     {
         return $this->hasMany(GalleryMetadataConfig::class)->orderBy('sort_order');
+    }
+
+    public function previewSourceImage()
+    {
+        return $this->belongsTo(Image::class, 'preview_image_source_image_id');
     }
 
     public function isViewableBy(?User $user): bool
@@ -74,5 +89,10 @@ class Gallery extends Model
         }
 
         return (int) $this->owner_user_id === (int) $user->id;
+    }
+
+    public function hasPreviewImage(): bool
+    {
+        return ! empty($this->preview_image_mime_type) && (int) ($this->preview_image_size_bytes ?? 0) > 0;
     }
 }

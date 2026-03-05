@@ -6,7 +6,7 @@
 <section class="form-shell">
     <h1>{{ $gallery ? 'Edit Gallery' : 'Create Gallery' }}</h1>
 
-    <form method="post" action="{{ $gallery ? route('galleries.update', $gallery) : route('galleries.store') }}" class="stack-form">
+    <form method="post" action="{{ $gallery ? route('galleries.update', $gallery) : route('galleries.store') }}" enctype="multipart/form-data" class="stack-form">
         @csrf
         @if ($gallery)
             @method('PUT')
@@ -47,6 +47,64 @@
                         </label>
                     @endif
                 @endforeach
+            </div>
+        </fieldset>
+
+        @php
+            $defaultPreviewMode = $gallery ? 'keep' : (old('preview_image_id') ? 'library' : 'none');
+            $previewMode = old('preview_mode', $defaultPreviewMode);
+            $selectedPreviewImageId = (int) old('preview_image_id', '');
+        @endphp
+
+        <fieldset>
+            <legend>Gallery Preview Image</legend>
+            <div class="stack-form">
+                @if ($gallery && $gallery->hasPreviewImage())
+                    <div class="gallery-preview-current">
+                        <img src="{{ route('galleries.preview', $gallery) }}" alt="{{ $gallery->title }} current preview">
+                        <p class="meta">Current preview image</p>
+                    </div>
+                @endif
+
+                @if ($gallery)
+                    <label class="option-row">
+                        <input type="radio" name="preview_mode" value="keep" @checked($previewMode === 'keep')>
+                        Keep current preview
+                    </label>
+                @endif
+
+                <label class="option-row">
+                    <input type="radio" name="preview_mode" value="none" @checked($previewMode === 'none')>
+                    No preview image
+                </label>
+
+                <label class="option-row">
+                    <input type="radio" name="preview_mode" value="library" @checked($previewMode === 'library')>
+                    Choose from uploaded photos
+                </label>
+                <label>
+                    Uploaded image selection
+                    <select name="preview_image_id">
+                        <option value="">Select an image</option>
+                        @foreach ($previewImages as $previewImage)
+                            <option value="{{ $previewImage->id }}" @selected($selectedPreviewImageId === (int) $previewImage->id)>
+                                {{ $previewImage->original_filename }}
+                                @if ($previewImage->owner)
+                                    — {{ $previewImage->owner->display_name }}
+                                @endif
+                            </option>
+                        @endforeach
+                    </select>
+                </label>
+
+                <label class="option-row">
+                    <input type="radio" name="preview_mode" value="upload" @checked($previewMode === 'upload')>
+                    Upload a new preview image
+                </label>
+                <label>
+                    Upload preview
+                    <input type="file" name="preview_upload" accept="image/*">
+                </label>
             </div>
         </fieldset>
 

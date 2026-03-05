@@ -5,19 +5,36 @@ namespace App\Http\Controllers;
 use App\Models\Gallery;
 use App\Models\GalleryImage;
 use App\Models\GalleryPermission;
+use App\Models\Image;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class GalleryController extends Controller
 {
+    private const PREVIEW_MAX_BYTES = 60000;
+
     public function index()
     {
         $user = Auth::user();
 
-        $galleries = Gallery::with('owner')
-            ->latest()
+        $galleries = Gallery::query()
+            ->select([
+                'id',
+                'title',
+                'slug',
+                'description',
+                'visibility',
+                'owner_user_id',
+                'updated_at',
+                'preview_image_mime_type',
+                'preview_image_size_bytes',
+            ])
+            ->with('owner:id,display_name')
+            ->orderByDesc('updated_at')
             ->get()
             ->filter(fn (Gallery $gallery) => $gallery->isViewableBy($user));
 
@@ -27,11 +44,13 @@ class GalleryController extends Controller
     public function create()
     {
         $users = User::orderBy('display_name')->get();
+        $authUser = Auth::user();
 
         return view('galleries.form', [
             'gallery' => null,
             'users' => $users,
             'selectedUserIds' => [],
+            'previewImages' => $authUser ? $this->previewImagesForUser($authUser) : collect(),
         ]);
     }
 
@@ -45,6 +64,9 @@ class GalleryController extends Controller
             'visibility' => ['required', 'in:public,restricted'],
             'permitted_user_ids' => ['array'],
             'permitted_user_ids.*' => ['integer', 'exists:users,id'],
+            'preview_mode' => ['nullable', 'in:none,upload,library'],
+            'preview_upload' => ['nullable', 'file', 'image', 'max:8192'],
+            'preview_image_id' => ['nullable', 'integer', 'exists:images,id'],
         ]);
 
         $slug = $this->uniqueSlug($data['slug'] ?: $data['title']);
@@ -58,6 +80,7 @@ class GalleryController extends Controller
         ]);
 
         $this->syncPermissions($gallery, $data['permitted_user_ids'] ?? []);
+        $this->applyPreviewFromRequest($gallery, $request, $data, $user, false);
 
         return redirect()->route('galleries.show', $gallery)->with('status', 'Gallery created.');
     }
@@ -76,6 +99,7 @@ class GalleryController extends Controller
             'gallery' => $gallery,
             'users' => $users,
             'selectedUserIds' => $selectedUserIds,
+            'previewImages' => $this->previewImagesForUser($user),
         ]);
     }
 
@@ -93,6 +117,9 @@ class GalleryController extends Controller
             'visibility' => ['required', 'in:public,restricted'],
             'permitted_user_ids' => ['array'],
             'permitted_user_ids.*' => ['integer', 'exists:users,id'],
+            'preview_mode' => ['nullable', 'in:keep,none,upload,library'],
+            'preview_upload' => ['nullable', 'file', 'image', 'max:8192'],
+            'preview_image_id' => ['nullable', 'integer', 'exists:images,id'],
         ]);
 
         $gallery->update([
@@ -103,8 +130,26 @@ class GalleryController extends Controller
         ]);
 
         $this->syncPermissions($gallery, $data['permitted_user_ids'] ?? []);
+        $this->applyPreviewFromRequest($gallery, $request, $data, $user, true);
 
         return redirect()->route('galleries.show', $gallery)->with('status', 'Gallery updated.');
+    }
+
+    public function preview(Request $request, Gallery $gallery)
+    {
+        if (! $gallery->isViewableBy($request->user())) {
+            abort(404);
+        }
+
+        if (! $gallery->hasPreviewImage() || empty($gallery->preview_image_blob)) {
+            abort(404);
+        }
+
+        return response($gallery->preview_image_blob, 200, [
+            'Content-Type' => $gallery->preview_image_mime_type,
+            'Content-Length' => (string) ($gallery->preview_image_size_bytes ?? 0),
+            'Cache-Control' => 'public, max-age=3600',
+        ]);
     }
 
     public function show(Gallery $gallery)
@@ -176,6 +221,190 @@ class GalleryController extends Controller
                 'permission' => 'view',
             ]);
         }
+    }
+
+    private function previewImagesForUser(User $user)
+    {
+        $query = Image::query()
+            ->select(['id', 'owner_user_id', 'original_filename', 'mime_type', 'created_at'])
+            ->with('owner:id,display_name')
+            ->where('mime_type', 'like', 'image/%')
+            ->orderByDesc('created_at')
+            ->limit(250);
+
+        if (! $user->isAdmin()) {
+            $query->where('owner_user_id', $user->id);
+        }
+
+        return $query->get();
+    }
+
+    private function applyPreviewFromRequest(
+        Gallery $gallery,
+        Request $request,
+        array $data,
+        User $user,
+        bool $allowKeep
+    ): void {
+        $mode = (string) ($data['preview_mode'] ?? ($allowKeep ? 'keep' : 'none'));
+
+        if ($mode === 'keep' && $allowKeep) {
+            return;
+        }
+
+        if ($mode === 'none') {
+            $this->clearGalleryPreview($gallery);
+
+            return;
+        }
+
+        if ($mode === 'upload') {
+            $file = $request->file('preview_upload');
+            if (! $file) {
+                throw ValidationException::withMessages([
+                    'preview_upload' => 'Select an image file to upload as the gallery preview.',
+                ]);
+            }
+
+            $binary = $this->buildPreviewJpegBinaryFromPath($file->getRealPath(), 'preview_upload');
+            $this->writePreviewToGallery(
+                $gallery,
+                $binary,
+                (string) ($file->getClientOriginalName() ?: 'preview-image.jpg'),
+                null
+            );
+
+            return;
+        }
+
+        if ($mode === 'library') {
+            $selectedImageId = (int) ($data['preview_image_id'] ?? 0);
+            if ($selectedImageId < 1) {
+                throw ValidationException::withMessages([
+                    'preview_image_id' => 'Select one of your uploaded images.',
+                ]);
+            }
+
+            $image = Image::with('variants')->find($selectedImageId);
+            if (! $image || ! $this->canUseImageAsPreview($image, $user)) {
+                throw ValidationException::withMessages([
+                    'preview_image_id' => 'That image is not available for use as a gallery preview.',
+                ]);
+            }
+
+            $variant = $image->variant('thumb');
+            if (! $variant) {
+                throw ValidationException::withMessages([
+                    'preview_image_id' => 'Selected image does not have a preview-sized variant available.',
+                ]);
+            }
+
+            $path = 'thumb/'.$variant->stored_filename;
+            if (! Storage::disk('local')->exists($path)) {
+                throw ValidationException::withMessages([
+                    'preview_image_id' => 'Selected image file could not be found in storage.',
+                ]);
+            }
+
+            $binary = $this->buildPreviewJpegBinaryFromPath(Storage::disk('local')->path($path), 'preview_image_id');
+            $this->writePreviewToGallery($gallery, $binary, $image->original_filename, $image->id);
+
+            return;
+        }
+
+        throw ValidationException::withMessages([
+            'preview_mode' => 'Invalid gallery preview option selected.',
+        ]);
+    }
+
+    private function canUseImageAsPreview(Image $image, User $user): bool
+    {
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        return (int) $image->owner_user_id === (int) $user->id;
+    }
+
+    private function writePreviewToGallery(
+        Gallery $gallery,
+        string $binary,
+        string $filename,
+        ?int $sourceImageId
+    ): void {
+        $gallery->forceFill([
+            'preview_image_source_image_id' => $sourceImageId,
+            'preview_image_filename' => $filename,
+            'preview_image_mime_type' => 'image/jpeg',
+            'preview_image_size_bytes' => strlen($binary),
+            'preview_image_blob' => $binary,
+            'preview_image_updated_at' => now(),
+        ])->save();
+    }
+
+    private function buildPreviewJpegBinaryFromPath(string $path, string $errorField): string
+    {
+        $info = @getimagesize($path);
+        if (! $info || empty($info['mime'])) {
+            throw ValidationException::withMessages([
+                $errorField => 'Unable to decode the selected image.',
+            ]);
+        }
+
+        $source = match ((string) $info['mime']) {
+            'image/jpeg' => @imagecreatefromjpeg($path),
+            'image/png' => @imagecreatefrompng($path),
+            'image/gif' => @imagecreatefromgif($path),
+            'image/webp' => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($path) : false,
+            default => false,
+        };
+
+        if (! $source) {
+            throw ValidationException::withMessages([
+                $errorField => 'Unsupported preview image format.',
+            ]);
+        }
+
+        $srcWidth = (int) ($info[0] ?? 0);
+        $srcHeight = (int) ($info[1] ?? 0);
+        $ratio = min(420 / max(1, $srcWidth), 420 / max(1, $srcHeight), 1);
+        $targetWidth = max(1, (int) round($srcWidth * $ratio));
+        $targetHeight = max(1, (int) round($srcHeight * $ratio));
+
+        $canvas = imagecreatetruecolor($targetWidth, $targetHeight);
+        imagecopyresampled($canvas, $source, 0, 0, 0, 0, $targetWidth, $targetHeight, $srcWidth, $srcHeight);
+
+        imagedestroy($source);
+
+        foreach ([86, 80, 74, 68, 62, 56] as $quality) {
+            ob_start();
+            imagejpeg($canvas, null, $quality);
+            $binary = (string) ob_get_clean();
+
+            if ($binary !== '' && strlen($binary) <= self::PREVIEW_MAX_BYTES) {
+                imagedestroy($canvas);
+
+                return $binary;
+            }
+        }
+
+        imagedestroy($canvas);
+
+        throw ValidationException::withMessages([
+            $errorField => 'Preview image is too detailed; use a simpler/smaller image.',
+        ]);
+    }
+
+    private function clearGalleryPreview(Gallery $gallery): void
+    {
+        $gallery->forceFill([
+            'preview_image_source_image_id' => null,
+            'preview_image_filename' => null,
+            'preview_image_mime_type' => null,
+            'preview_image_size_bytes' => null,
+            'preview_image_blob' => null,
+            'preview_image_updated_at' => null,
+        ])->save();
     }
 
     private function metadataItemsForGallery($image, Gallery $gallery): array

@@ -4,12 +4,14 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\GalleryController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImageController;
 use App\Http\Controllers\LibraryController;
 use App\Http\Controllers\UploadController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', [GalleryController::class, 'index'])->name('home');
+Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/galleries', [GalleryController::class, 'index'])->name('galleries.index');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -21,6 +23,7 @@ Route::middleware('guest')->group(function (): void {
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
 Route::get('/g/{gallery:slug}', [GalleryController::class, 'show'])->name('galleries.show');
+Route::get('/g/{gallery:slug}/preview', [GalleryController::class, 'preview'])->name('galleries.preview');
 Route::get('/g/{gallery:slug}/image/{image}/{variant}', [ImageController::class, 'variant'])
     ->whereIn('variant', ['thumb', 'display'])
     ->name('images.variant');

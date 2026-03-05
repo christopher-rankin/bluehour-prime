@@ -31,7 +31,9 @@
     };
 
     if ($routeName !== 'home') {
-        if (request()->routeIs('account.*')) {
+        if (request()->routeIs('galleries.index')) {
+            $addCrumb('Galleries', route('galleries.index'), true);
+        } elseif (request()->routeIs('account.*')) {
             $addCrumb('Account', route('account.edit'), true);
         } elseif (request()->routeIs('upload.*')) {
             $addCrumb('Upload', route('upload.create'), true);
@@ -41,16 +43,16 @@
             $addCrumb('Library', route('library.index'));
             $addCrumb('Image '.($image?->id ?? ''), null, true);
         } elseif (request()->routeIs('galleries.create') || request()->routeIs('galleries.store')) {
-            $addCrumb('Galleries', route('home'));
+            $addCrumb('Galleries', route('galleries.index'));
             $addCrumb('New Gallery', null, true);
         } elseif (request()->routeIs('galleries.edit') || request()->routeIs('galleries.update')) {
-            $addCrumb('Galleries', route('home'));
+            $addCrumb('Galleries', route('galleries.index'));
             $addCrumb($gallery?->title ?? 'Gallery', null, true);
         } elseif (request()->routeIs('galleries.show')) {
-            $addCrumb('Galleries', route('home'));
+            $addCrumb('Galleries', route('galleries.index'));
             $addCrumb($gallery?->title ?? 'Gallery', null, true);
         } elseif (request()->routeIs('images.show')) {
-            $addCrumb('Galleries', route('home'));
+            $addCrumb('Galleries', route('galleries.index'));
             if ($gallery) {
                 $addCrumb($gallery->title, route('galleries.show', $gallery));
             }
@@ -89,13 +91,22 @@
 </head>
 <body>
 <header class="site-header">
+    <a class="header-logo-link" href="{{ route('home') }}" aria-label="Bluehour Archive Home">
+        <img
+            class="header-logo-image"
+            src="{{ asset('images/bluehour_archive_icon/bluehour_archive_icon_transparent_128.png') }}"
+            alt="Bluehour Archive icon"
+        >
+    </a>
+
     <div class="container nav-row">
         <a class="brand" href="{{ route('home') }}">Bluehour Archive</a>
 
         <div class="nav-shell">
             <div class="top-nav-row">
                 <nav class="primary-nav" aria-label="Primary">
-                    <a href="{{ route('home') }}">Galleries</a>
+                    <a href="{{ route('home') }}">Home</a>
+                    <a href="{{ route('galleries.index') }}">Galleries</a>
                     @auth
                         <a href="{{ route('galleries.create') }}">New Gallery</a>
                         <a href="{{ route('library.index') }}">Library</a>
@@ -154,7 +165,7 @@
     </div>
 </header>
 
-<main class="container">
+<main class="container content-shell">
     @if (session('status'))
         <div class="flash flash-success">{{ session('status') }}</div>
     @endif
