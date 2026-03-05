@@ -12,9 +12,9 @@
     --header-logo-gap: 1rem;
     --header-logo-top: -32px;
     --header-nav-offset: 133px;
-    --header-stack-shift: 35px;
+    --header-stack-shift: 50px;
     --breadcrumb-band-height: 2.5rem;
-    --header-content-offset: 65px;
+    --header-content-offset: 80px;
     --content-left-offset: calc((var(--header-logo-size) * 0.5) + 10px);
 }
 
@@ -811,9 +811,9 @@ td {
         --header-logo-gap: 0.75rem;
         --header-logo-top: -32px;
         --header-nav-offset: 114px;
-        --header-stack-shift: 35px;
+        --header-stack-shift: 50px;
         --breadcrumb-band-height: 2.35rem;
-        --header-content-offset: 65px;
+        --header-content-offset: 80px;
         --content-left-offset: calc((var(--header-logo-size) * 0.5) + 2px);
     }
 }
