@@ -146,6 +146,12 @@
             @endforeach
         </nav>
     </div>
+
+    @hasSection('header_stats')
+        <div class="container header-stats-row">
+            @yield('header_stats')
+        </div>
+    @endif
 </header>
 
 <main class="container content-shell">

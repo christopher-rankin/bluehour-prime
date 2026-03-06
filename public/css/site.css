@@ -4,13 +4,15 @@
 
 :root {
     --content-width: max(80vw, min(90vw, 1500px));
-    --header-logo-size: 240px;
-    --header-logo-left: calc(
-        ((100vw - var(--content-width)) / 2) - (var(--header-logo-size) * 0.5) - 50px
+    --header-logo-size: 180px;
+    --header-logo-left: max(
+        -92px,
+        calc(((100vw - var(--content-width)) / 2) - (var(--header-logo-size) * 0.5) - 60px)
     );
     --header-divider-left: calc(var(--header-logo-left) + (var(--header-logo-size) * 0.72));
+    --header-divider-top: calc(var(--header-logo-top) + (var(--header-logo-size) * 0.75));
     --header-logo-gap: 1rem;
-    --header-logo-top: -32px;
+    --header-logo-top: calc(10px - var(--header-stack-shift));
     --header-nav-offset: 133px;
     --header-stack-shift: 35px;
     --breadcrumb-band-height: 2.5rem;
@@ -57,7 +59,7 @@ a:hover {
     position: absolute;
     left: var(--header-divider-left);
     right: 0;
-    bottom: 0;
+    top: var(--header-divider-top);
     height: 3px;
     background: linear-gradient(
         to bottom,
@@ -302,6 +304,32 @@ section {
 
 .dashboard-shell {
     margin-top: 0;
+}
+
+.header-stats-row {
+    position: relative;
+    z-index: 2;
+    padding-left: var(--content-left-offset);
+}
+
+.archive-stats-inline {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 0 0 0.45rem;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--card) 88%, black 12%);
+}
+
+.archive-stats-inline-item {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.35rem;
+    white-space: nowrap;
 }
 
 .dashboard-shell.is-view-mode .dashboard-toolbar,
@@ -803,13 +831,15 @@ td {
 @media (max-width: 900px) {
     :root {
         --content-width: min(94vw, 900px);
-        --header-logo-size: 190px;
-        --header-logo-left: calc(
-            ((100vw - var(--content-width)) / 2) - (var(--header-logo-size) * 0.5) - 50px
+        --header-logo-size: 180px;
+        --header-logo-left: max(
+            -92px,
+            calc(((100vw - var(--content-width)) / 2) - (var(--header-logo-size) * 0.5) - 60px)
         );
         --header-divider-left: calc(var(--header-logo-left) + (var(--header-logo-size) * 0.72));
+        --header-divider-top: calc(var(--header-logo-top) + (var(--header-logo-size) * 0.75));
         --header-logo-gap: 0.75rem;
-        --header-logo-top: -32px;
+        --header-logo-top: calc(10px - var(--header-stack-shift));
         --header-nav-offset: 114px;
         --header-stack-shift: 35px;
         --breadcrumb-band-height: 2.35rem;
@@ -882,6 +912,8 @@ td {
     }
 
     .site-header::after {
+        top: auto;
+        bottom: 0;
         left: 0;
     }
 

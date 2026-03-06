@@ -19,13 +19,6 @@
     const fallbackMarkup = grid.innerHTML;
 
     const widgetMeta = {
-        archive_stats: {
-            title: 'Archive Stats',
-            defaultW: 4,
-            defaultH: 3,
-            minW: 3,
-            minH: 2,
-        },
         gallery_updates: {
             title: 'Gallery Updates',
             defaultW: 8,
@@ -43,8 +36,7 @@
     };
 
     const defaultLayout = [
-        { id: 'archive_stats-1', type: 'archive_stats', x: 0, y: 0, w: 4, h: 3 },
-        { id: 'gallery_updates-1', type: 'gallery_updates', x: 4, y: 0, w: 8, h: 6 },
+        { id: 'gallery_updates-1', type: 'gallery_updates', x: 0, y: 0, w: 12, h: 6 },
         { id: 'recent_uploads-1', type: 'recent_uploads', x: 0, y: 6, w: 12, h: 6 },
     ];
 
@@ -84,7 +76,7 @@
             return;
         }
 
-        const type = widgetTypeSelect?.value || 'archive_stats';
+        const type = widgetTypeSelect?.value || 'gallery_updates';
         if (!widgetMeta[type]) {
             return;
         }
@@ -343,6 +335,14 @@
 
     function sanitizeLayout(rawLayout) {
         if (!Array.isArray(rawLayout) || rawLayout.length === 0) {
+            return cloneLayout(defaultLayout);
+        }
+
+        const hasLegacyArchiveStats = rawLayout.some(function (item) {
+            return item && item.type === 'archive_stats';
+        });
+
+        if (hasLegacyArchiveStats) {
             return cloneLayout(defaultLayout);
         }
 

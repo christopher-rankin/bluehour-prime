@@ -2,12 +2,19 @@
 
 @section('title', 'Home')
 
+@section('header_stats')
+    <div class="archive-stats-inline" aria-label="Archive statistics">
+        <span class="archive-stats-inline-item"><span class="stats-key">Last Login</span><span class="stats-value">{{ $archiveStats['last_login_text'] }}</span></span>
+        <span class="archive-stats-inline-item"><span class="stats-key">Galleries</span><span class="stats-value">{{ number_format($archiveStats['accessible_gallery_count']) }}</span></span>
+        <span class="archive-stats-inline-item"><span class="stats-key">Images</span><span class="stats-value">{{ number_format($archiveStats['accessible_image_count']) }}</span></span>
+    </div>
+@endsection
+
 @section('content')
 <section class="dashboard-shell is-view-mode">
     <div class="dashboard-toolbar" id="dashboard-toolbar">
         <label for="dashboard-widget-type" class="meta">Add Widget</label>
         <select id="dashboard-widget-type">
-            <option value="archive_stats">Archive Stats</option>
             <option value="gallery_updates">Gallery Updates</option>
             <option value="recent_uploads">Recent Uploads</option>
         </select>
@@ -26,31 +33,7 @@
         data-layout-save-url="{{ auth()->check() ? route('home.layout.update') : '' }}"
         data-csrf-token="{{ csrf_token() }}"
     >
-        <article class="dash-widget" style="grid-column: 1 / span 4; grid-row: 1 / span 3;">
-            <header class="dash-widget-header">
-                <h3 class="dash-widget-title">Archive Stats</h3>
-            </header>
-            <div class="dash-widget-body">
-                <div class="archive-stats-widget">
-                    <ul class="stats-list">
-                        <li>
-                            <span class="stats-key">Last Login</span>
-                            <span class="stats-value">{{ $archiveStats['last_login_text'] }}</span>
-                        </li>
-                        <li>
-                            <span class="stats-key">Galleries</span>
-                            <span class="stats-value">{{ number_format($archiveStats['accessible_gallery_count']) }}</span>
-                        </li>
-                        <li>
-                            <span class="stats-key">Images</span>
-                            <span class="stats-value">{{ number_format($archiveStats['accessible_image_count']) }}</span>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </article>
-
-        <article class="dash-widget" style="grid-column: 5 / span 8; grid-row: 1 / span 6;">
+        <article class="dash-widget" style="grid-column: 1 / span 12; grid-row: 1 / span 6;">
             <header class="dash-widget-header">
                 <h3 class="dash-widget-title">Gallery Updates</h3>
             </header>
@@ -127,25 +110,6 @@
         </article>
     </div>
 </section>
-
-<template id="widget-template-archive_stats">
-    <div class="archive-stats-widget">
-        <ul class="stats-list">
-            <li>
-                <span class="stats-key">Last Login</span>
-                <span class="stats-value">{{ $archiveStats['last_login_text'] }}</span>
-            </li>
-            <li>
-                <span class="stats-key">Galleries</span>
-                <span class="stats-value">{{ number_format($archiveStats['accessible_gallery_count']) }}</span>
-            </li>
-            <li>
-                <span class="stats-key">Images</span>
-                <span class="stats-value">{{ number_format($archiveStats['accessible_image_count']) }}</span>
-            </li>
-        </ul>
-    </div>
-</template>
 
 <template id="widget-template-gallery_updates">
     <div>
