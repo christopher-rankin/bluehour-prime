@@ -1,14 +1,18 @@
 (function () {
-    const grid = document.getElementById('dashboard-grid');
-    if (!grid) {
-        return;
-    }
-
+    const grid = document.getElementById('dashboard-grid') || document.querySelector('.dashboard-grid');
     const shell = document.querySelector('.dashboard-shell');
     const addButton = document.getElementById('dashboard-add-widget');
     const resetButton = document.getElementById('dashboard-reset-layout');
     const widgetTypeSelect = document.getElementById('dashboard-widget-type');
     const editToggleButton = document.getElementById('dashboard-edit-toggle');
+
+    if (!grid || !shell) {
+        if (editToggleButton) {
+            editToggleButton.disabled = true;
+            editToggleButton.title = 'Dashboard editor unavailable: grid not found.';
+        }
+        return;
+    }
 
     const columns = Number.parseInt(grid.dataset.columns || '12', 10);
     const rowHeight = Number.parseInt(grid.dataset.rowHeight || '56', 10);
@@ -56,7 +60,11 @@
         }
     });
 
-    editToggleButton?.addEventListener('click', function () {
+    function handleEditToggleClick(event) {
+        if (event) {
+            event.preventDefault();
+        }
+
         if (saveInFlight) {
             return;
         }
@@ -69,7 +77,9 @@
         }
 
         saveLayoutToProfile();
-    });
+    }
+
+    editToggleButton?.addEventListener('click', handleEditToggleClick);
 
     addButton?.addEventListener('click', function () {
         if (!isEditMode) {
