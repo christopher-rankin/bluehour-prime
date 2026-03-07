@@ -52,15 +52,16 @@
                                     >
                                 </a>
                                 <div class="gallery-update-body">
-                                    <h3 class="gallery-update-title">
-                                        <a href="{{ route('galleries.show', $gallery) }}">{{ $gallery->title }}</a>
-                                    </h3>
-                                    <p class="meta">
-                                        @if ($gallery->owner)
-                                            {{ $gallery->owner->display_name }}
-                                        @else
-                                            Unknown owner
-                                        @endif
+                                    <p class="gallery-update-owner">
+                                        <a href="{{ route('galleries.show', $gallery) }}"><strong>{{ $gallery->title }}</strong></a>
+                                        <span>/</span>
+                                        <em>
+                                            @if ($gallery->owner)
+                                                {{ $gallery->owner->display_name }}
+                                            @else
+                                                Unknown owner
+                                            @endif
+                                        </em>
                                     </p>
                                     <p class="meta">Updated {{ $gallery->updated_at?->diffForHumans() ?? 'recently' }}</p>
                                 </div>
@@ -127,15 +128,16 @@
                             >
                         </a>
                         <div class="gallery-update-body">
-                            <h3 class="gallery-update-title">
-                                <a href="{{ route('galleries.show', $gallery) }}">{{ $gallery->title }}</a>
-                            </h3>
-                            <p class="meta">
-                                @if ($gallery->owner)
-                                    {{ $gallery->owner->display_name }}
-                                @else
-                                    Unknown owner
-                                @endif
+                            <p class="gallery-update-owner">
+                                <a href="{{ route('galleries.show', $gallery) }}"><strong>{{ $gallery->title }}</strong></a>
+                                <span>/</span>
+                                <em>
+                                    @if ($gallery->owner)
+                                        {{ $gallery->owner->display_name }}
+                                    @else
+                                        Unknown owner
+                                    @endif
+                                </em>
                             </p>
                             <p class="meta">Updated {{ $gallery->updated_at?->diffForHumans() ?? 'recently' }}</p>
                         </div>

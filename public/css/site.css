@@ -133,7 +133,7 @@ a:hover {
     display: flex;
     align-items: flex-end;
     flex-wrap: wrap;
-    gap: 0.95rem;
+    gap: calc(0.95rem + 5px);
     margin-top: 0;
 }
 
@@ -254,7 +254,7 @@ a:hover {
 
 .nav-user-avatar-link:hover .avatar,
 .nav-user-avatar-link:focus-visible .avatar {
-    border-color: var(--ink);
+    border-color: var(--link-visited, #f2c6a8);
 }
 
 .action-nav-row {
@@ -275,8 +275,8 @@ a:hover {
     align-items: center;
     min-height: var(--breadcrumb-band-height);
     padding: 0;
-    padding-left: calc(var(--header-nav-offset) - 45px);
-    padding-right: 25px;
+    padding-left: calc(var(--header-logo-left) + var(--header-logo-size) + 15px);
+    padding-right: 0;
     position: relative;
     top: calc(var(--header-stack-shift) + 17px);
     z-index: 3;
@@ -286,7 +286,7 @@ a:hover {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: flex-end;
+    justify-content: flex-start;
     gap: 0.35rem;
     font-size: 0.9rem;
     width: 100%;
@@ -361,7 +361,7 @@ section {
     position: relative;
     z-index: 2;
     padding-left: calc(var(--header-logo-left) + var(--header-logo-size) - 40px);
-    margin-top: calc(25px + var(--header-stack-shift));
+    margin-top: calc(20px + var(--header-stack-shift));
     margin-bottom: -10px;
 }
 
@@ -768,12 +768,13 @@ td {
 }
 
 .gallery-update-thumb-link {
-    display: block;
+    display: flex;
+    justify-content: center;
     border-bottom: 1px solid var(--border);
 }
 
 .gallery-update-thumb {
-    width: 100%;
+    width: 75%;
     aspect-ratio: 4 / 3;
     object-fit: cover;
     display: block;
@@ -787,6 +788,37 @@ td {
     font-size: 0.96rem;
     line-height: 1.35;
     margin: 0 0 0.3rem;
+}
+
+.gallery-update-owner {
+    display: flex;
+    align-items: baseline;
+    gap: 0.35rem;
+    margin: 0 0 0.3rem;
+    font-size: 0.96rem;
+    line-height: 1.35;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.gallery-update-owner a {
+    text-decoration: none;
+}
+
+.gallery-update-owner a:hover {
+    text-decoration: underline;
+}
+
+.gallery-update-owner span {
+    color: var(--muted);
+}
+
+.gallery-update-owner em {
+    font-style: italic;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .gallery-update-title a {
@@ -852,12 +884,13 @@ td {
 }
 
 .recent-upload-thumb-link {
-    display: block;
+    display: flex;
+    justify-content: center;
     border-bottom: 1px solid var(--border);
 }
 
 .recent-upload-thumb {
-    width: 100%;
+    width: 75%;
     aspect-ratio: 4 / 3;
     object-fit: cover;
     display: block;
