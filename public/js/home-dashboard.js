@@ -25,23 +25,23 @@
     const widgetMeta = {
         gallery_updates: {
             title: 'Gallery Updates',
-            defaultW: 8,
-            defaultH: 6,
-            minW: 4,
-            minH: 3,
+            defaultW: 6,
+            defaultH: 5,
+            minW: 3,
+            minH: 2,
         },
         recent_uploads: {
             title: 'Recent Uploads',
-            defaultW: 8,
-            defaultH: 6,
-            minW: 4,
-            minH: 3,
+            defaultW: 6,
+            defaultH: 5,
+            minW: 3,
+            minH: 2,
         },
     };
 
     const defaultLayout = [
-        { id: 'gallery_updates-1', type: 'gallery_updates', x: 0, y: 0, w: 8, h: 6 },
-        { id: 'recent_uploads-1', type: 'recent_uploads', x: 0, y: 6, w: 8, h: 6 },
+        { id: 'gallery_updates-1', type: 'gallery_updates', x: 0, y: 0, w: 6, h: 5 },
+        { id: 'recent_uploads-1', type: 'recent_uploads', x: 0, y: 5, w: 6, h: 5 },
     ];
 
     let layout = cloneLayout(defaultLayout);

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Home')
+@section('title', 'Bluehour Archive | Home')
 
 @section('header_stats')
     <div class="archive-stats-inline" aria-label="Archive statistics">
@@ -26,8 +26,8 @@
         id="dashboard-grid"
         class="dashboard-grid"
         data-columns="12"
-        data-row-height="56"
-        data-grid-gap="12"
+        data-row-height="44"
+        data-grid-gap="10"
         data-storage-key="bluehour-dashboard-{{ auth()->id() ?? 'guest' }}"
         data-initial-layout='@json($dashboardLayout)'
         data-layout-save-url="{{ auth()->check() ? route('home.layout.update') : '' }}"
