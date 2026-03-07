@@ -82,7 +82,7 @@
     </style>
     <link rel="stylesheet" href="{{ asset('css/site.css') }}?v={{ filemtime(public_path('css/site.css')) }}">
 </head>
-<body>
+<body class="{{ $isGuestHome ? 'is-guest-home' : '' }}">
 <header class="site-header">
     <div class="container nav-row">
         <a class="header-logo-link" href="{{ route('home') }}" aria-label="Bluehour Archive Home" title="Bluehour Archive">
@@ -181,8 +181,8 @@
 <footer class="site-footer">
     <div class="container footer-row">
         <span class="footer-version">v0.1</span>
-        @auth
-            <div class="footer-actions">
+        <div class="footer-right">
+            @auth
                 @if (request()->routeIs('home'))
                     <button type="button" id="dashboard-edit-toggle" data-label-view="Edit Homepage" data-label-edit="Save Changes">Edit Homepage</button>
                 @endif
@@ -190,8 +190,9 @@
                     @csrf
                     <button type="submit">Logout</button>
                 </form>
-            </div>
-        @endauth
+            @endauth
+            <span class="footer-copyright">Copyright &copy; 2026 Christopher L. Rankin</span>
+        </div>
     </div>
 </footer>
 

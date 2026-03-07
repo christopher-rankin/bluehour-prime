@@ -147,10 +147,10 @@ a:hover {
 
 .menu-app-name {
     position: absolute;
-    left: calc(var(--header-logo-left) + var(--header-logo-size) + 10px);
+    left: calc(var(--header-logo-left) + var(--header-logo-size) - 15px);
     bottom: 12px;
     color: var(--ink);
-    font-size: 1.1rem;
+    font-size: calc(1.1rem + 4pt);
     font-weight: 700;
     line-height: 1;
     text-decoration: none;
@@ -365,6 +365,12 @@ a:hover {
     display: inline-flex;
     align-items: center;
     gap: 0.55rem;
+}
+
+.footer-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.8rem;
     margin-left: auto;
 }
 
@@ -373,6 +379,14 @@ a:hover {
     color: var(--muted);
     font-size: 0.85rem;
     line-height: 1;
+}
+
+.footer-copyright {
+    color: var(--muted);
+    font-size: 0.85rem;
+    line-height: 1;
+    white-space: nowrap;
+    text-align: right;
 }
 
 section {
@@ -457,6 +471,18 @@ section {
 .home-auth-cta-sep {
     color: var(--muted);
     font-weight: 500;
+}
+
+.is-guest-home .header-stats-row {
+    margin-top: calc(-8px + var(--header-stack-shift));
+    margin-bottom: 0;
+    min-height: 28px;
+    display: flex;
+    align-items: center;
+}
+
+.is-guest-home .home-auth-cta {
+    margin-left: 25px;
 }
 
 .dashboard-shell.is-view-mode .dashboard-toolbar,
