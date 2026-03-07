@@ -117,6 +117,30 @@ class LibraryController extends Controller
         return redirect()->route('library.index')->with('status', 'Gallery assignments updated.');
     }
 
+    public function destroy(Request $request, Image $image)
+    {
+        $user = $request->user();
+        if (! $user || (int) $image->owner_user_id !== (int) $user->id) {
+            abort(403);
+        }
+
+        $galleryIds = GalleryImage::where('image_id', $image->id)->pluck('gallery_id')->all();
+
+        $disk = Storage::disk('local');
+        $disk->delete('original/'.$image->stored_filename);
+        $image->variants()->get()->each(function ($variant) use ($disk): void {
+            $disk->delete($variant->variant_type.'/'.$variant->stored_filename);
+        });
+
+        $image->delete();
+
+        if (count($galleryIds) > 0) {
+            Gallery::whereIn('id', $galleryIds)->update(['updated_at' => now()]);
+        }
+
+        return redirect()->route('library.index')->with('status', 'Image deleted.');
+    }
+
     private function manageableGalleries(Request $request)
     {
         $user = $request->user();

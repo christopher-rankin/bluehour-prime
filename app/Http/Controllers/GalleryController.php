@@ -189,6 +189,18 @@ class GalleryController extends Controller
         ]);
     }
 
+    public function destroy(Request $request, Gallery $gallery)
+    {
+        $user = $request->user();
+        if (! $user || (int) $gallery->owner_user_id !== (int) $user->id) {
+            abort(403);
+        }
+
+        $gallery->delete();
+
+        return redirect()->route('galleries.index')->with('status', 'Gallery deleted.');
+    }
+
     private function uniqueSlug(string $value, ?int $ignoreId = null): string
     {
         $base = Str::slug($value) ?: Str::lower(Str::random(8));

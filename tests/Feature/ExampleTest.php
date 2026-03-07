@@ -37,6 +37,7 @@ class ExampleTest extends TestCase
         $response->assertOk();
         $response->assertSee('Gallery Updates');
         $response->assertSee('Recent Uploads');
+        $response->assertSee('id="dashboard-cancel-toggle" hidden', false);
     }
 
     public function test_galleries_index_is_a_separate_page(): void

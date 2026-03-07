@@ -737,6 +737,10 @@ button,
     cursor: pointer;
 }
 
+button[hidden] {
+    display: none !important;
+}
+
 .btn-link:visited {
     color: var(--button-ink);
 }
@@ -759,6 +763,14 @@ button,
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
+}
+
+.card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    margin-top: 0.35rem;
 }
 
 .section-head {

@@ -8,7 +8,16 @@
     <h1>{{ $image->original_filename }}</h1>
 
     <img class="detail-image" src="{{ route('images.variant', [$gallery, $image, 'display']) }}" alt="{{ $image->original_filename }}">
-    <p><a class="btn-link" href="{{ route('images.download', [$gallery, $image]) }}">Download Full Resolution</a></p>
+    <div class="card-actions">
+        <a class="btn-link" href="{{ route('images.download', [$gallery, $image]) }}">Download Full Resolution</a>
+        @if (auth()->id() === (int) $image->owner_user_id)
+            <form method="post" action="{{ route('library.images.destroy', $image) }}" class="inline-form" onsubmit="return confirm('Delete this image permanently? This cannot be undone.');">
+                @csrf
+                @method('DELETE')
+                <button type="submit">Delete Image</button>
+            </form>
+        @endif
+    </div>
 
     <section class="panel">
         <h2>Metadata</h2>

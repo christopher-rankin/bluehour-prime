@@ -44,6 +44,7 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/galleries', [GalleryController::class, 'store'])->name('galleries.store');
     Route::get('/galleries/{gallery}/edit', [GalleryController::class, 'edit'])->name('galleries.edit');
     Route::put('/galleries/{gallery}', [GalleryController::class, 'update'])->name('galleries.update');
+    Route::delete('/galleries/{gallery}', [GalleryController::class, 'destroy'])->name('galleries.destroy');
 
     Route::get('/upload', [UploadController::class, 'create'])->name('upload.create');
     Route::post('/upload', [UploadController::class, 'store'])->name('upload.store');
@@ -52,6 +53,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/library/images/{image}/thumb', [LibraryController::class, 'thumb'])->name('library.images.thumb');
     Route::get('/library/images/{image}/galleries', [LibraryController::class, 'editGalleries'])->name('library.images.galleries.edit');
     Route::post('/library/images/{image}/galleries', [LibraryController::class, 'updateGalleries'])->name('library.images.galleries.update');
+    Route::delete('/library/images/{image}', [LibraryController::class, 'destroy'])->name('library.images.destroy');
 
     Route::post('/g/{gallery:slug}/image/{image}/comments', [ImageController::class, 'comment'])->name('images.comment');
     Route::post('/g/{gallery:slug}/image/{image}/star', [ImageController::class, 'star'])->name('images.star');

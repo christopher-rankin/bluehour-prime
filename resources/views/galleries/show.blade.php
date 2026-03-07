@@ -10,7 +10,16 @@
             <p>{{ $gallery->description }}</p>
         </div>
         @if ($canManage)
-            <a class="btn-link" href="{{ route('galleries.edit', $gallery) }}">Edit Gallery</a>
+            <div class="card-actions">
+                <a class="btn-link" href="{{ route('galleries.edit', $gallery) }}">Edit Gallery</a>
+                @if (auth()->id() === (int) $gallery->owner_user_id)
+                    <form method="post" action="{{ route('galleries.destroy', $gallery) }}" class="inline-form" onsubmit="return confirm('Delete this gallery permanently? This cannot be undone.');">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit">Delete Gallery</button>
+                    </form>
+                @endif
+            </div>
         @endif
     </div>
 

@@ -18,7 +18,16 @@
                     <img src="{{ route('library.images.thumb', $image) }}" alt="{{ $image->original_filename }}">
                     <p>{{ $image->original_filename }}</p>
                     <p class="meta">{{ $image->width }}x{{ $image->height }}</p>
-                    <a class="btn-link" href="{{ route('library.images.galleries.edit', $image) }}">Manage Galleries</a>
+                    <div class="card-actions">
+                        <a class="btn-link" href="{{ route('library.images.galleries.edit', $image) }}">Manage Galleries</a>
+                        @if (auth()->id() === (int) $image->owner_user_id)
+                            <form method="post" action="{{ route('library.images.destroy', $image) }}" class="inline-form" onsubmit="return confirm('Delete this image permanently? This cannot be undone.');">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit">Delete Image</button>
+                            </form>
+                        @endif
+                    </div>
                 </article>
             @endforeach
         </div>
