@@ -36,5 +36,7 @@
 @endsection
 
 @section('footer_actions')
-    <a class="btn-link" href="{{ route('upload.create') }}">Upload Image</a>
+    <form method="get" action="{{ route('upload.create') }}" class="inline-form">
+        <button type="submit">Upload Image</button>
+    </form>
 @endsection

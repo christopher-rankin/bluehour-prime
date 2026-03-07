@@ -767,6 +767,54 @@ button[hidden] {
     width: auto;
 }
 
+.allowed-users-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    gap: 0.45rem 1rem;
+}
+
+.allowed-user-option {
+    display: grid;
+    grid-template-columns: auto 40px minmax(0, 1fr);
+    align-items: start;
+    gap: 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.45rem 0.55rem;
+    background: var(--card);
+}
+
+.allowed-user-option input {
+    width: auto;
+    margin: 0.15rem 0 0;
+}
+
+.allowed-user-avatar {
+    width: 40px;
+    height: 40px;
+}
+
+.allowed-user-detail {
+    display: grid;
+    align-content: start;
+    gap: 0.06rem;
+    min-width: 0;
+}
+
+.allowed-user-name {
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.allowed-user-email {
+    color: var(--muted);
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
 .inline-form {
     display: inline-flex;
     align-items: center;

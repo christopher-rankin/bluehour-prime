@@ -6,7 +6,7 @@
 <section class="form-shell">
     <h1>{{ $gallery ? 'Edit Gallery' : 'Create Gallery' }}</h1>
 
-    <form method="post" action="{{ $gallery ? route('galleries.update', $gallery) : route('galleries.store') }}" enctype="multipart/form-data" class="stack-form">
+    <form id="gallery-form" method="post" action="{{ $gallery ? route('galleries.update', $gallery) : route('galleries.store') }}" enctype="multipart/form-data" class="stack-form">
         @csrf
         @if ($gallery)
             @method('PUT')
@@ -34,16 +34,20 @@
 
         <fieldset>
             <legend>Allowed Users (for private galleries)</legend>
-            <div class="checkbox-grid">
+            <div class="allowed-users-grid">
                 @php
                     $oldPermitted = old('permitted_user_ids');
                     $selected = is_array($oldPermitted) ? array_map('intval', $oldPermitted) : $selectedUserIds;
                 @endphp
                 @foreach ($users as $user)
                     @if (! $gallery || $gallery->owner_user_id !== $user->id)
-                        <label>
+                        <label class="allowed-user-option">
                             <input type="checkbox" name="permitted_user_ids[]" value="{{ $user->id }}" @checked(in_array($user->id, $selected, true))>
-                            {{ $user->display_name }} ({{ $user->email }})
+                            <img class="avatar avatar-sm allowed-user-avatar" src="{{ $user->avatarUrl(48) }}" alt="{{ $user->display_name }} avatar">
+                            <span class="allowed-user-detail">
+                                <span class="allowed-user-name">{{ $user->display_name }}</span>
+                                <span class="allowed-user-email">({{ $user->email }})</span>
+                            </span>
                         </label>
                     @endif
                 @endforeach
@@ -108,7 +112,10 @@
             </div>
         </fieldset>
 
-        <button type="submit">{{ $gallery ? 'Save Changes' : 'Save Gallery' }}</button>
     </form>
 </section>
+@endsection
+
+@section('footer_actions')
+    <button type="submit" form="gallery-form">{{ $gallery ? 'Save Changes' : 'Save Gallery' }}</button>
 @endsection
