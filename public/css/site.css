@@ -240,7 +240,7 @@ a:hover {
     align-items: center;
     min-height: var(--breadcrumb-band-height);
     padding: 0;
-    padding-left: calc(var(--header-nav-offset) - 20px);
+    padding-left: calc(var(--header-nav-offset) - 45px);
     position: relative;
     top: calc(var(--header-stack-shift) + 17px);
     z-index: 3;
