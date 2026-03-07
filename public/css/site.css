@@ -22,12 +22,14 @@
 
 body {
     min-height: 100vh;
+    height: 100vh;
     display: flex;
     flex-direction: column;
     margin: 0;
     font-family: "Avenir Next", "Segoe UI", sans-serif;
     color: var(--ink);
     background: rgb(19, 13, 48);
+    overflow: hidden;
 }
 
 a {
@@ -48,7 +50,9 @@ a:hover {
 }
 
 .site-header {
-    position: relative;
+    position: sticky;
+    top: 0;
+    z-index: 40;
     overflow: visible;
     background: rgb(19, 13, 48);
     border-bottom: 0;
@@ -280,7 +284,10 @@ a:hover {
 }
 
 .site-footer {
-    margin-top: auto;
+    margin-top: 0;
+    position: sticky;
+    bottom: 0;
+    z-index: 40;
     background: color-mix(in srgb, var(--header-bg) 88%, black 12%);
     border-top: 1px solid var(--border);
 }
@@ -299,9 +306,12 @@ section {
 
 .content-shell {
     flex: 1;
+    min-height: 0;
     padding-top: var(--header-content-offset);
     padding-left: var(--content-left-offset);
     background: rgb(19, 13, 48);
+    overflow-y: auto;
+    overflow-x: hidden;
 }
 
 .dashboard-shell {
