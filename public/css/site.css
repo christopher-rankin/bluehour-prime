@@ -4,6 +4,9 @@
 
 :root {
     --content-width: max(80vw, min(90vw, 1500px));
+    --content-right-bleed: 36px;
+    --container-left-edge: max(0px, calc((100vw - var(--content-width)) / 2));
+    --dashboard-card-min-width: 207px;
     --header-logo-size: 256px;
     --header-logo-left: max(
         -92px,
@@ -45,8 +48,11 @@ a:hover {
 }
 
 .container {
-    width: var(--content-width);
-    margin: 0 auto;
+    width: min(
+        calc(var(--content-width) + var(--content-right-bleed)),
+        calc(100vw - var(--container-left-edge))
+    );
+    margin: 0 0 0 var(--container-left-edge);
 }
 
 .site-header {
@@ -276,7 +282,7 @@ a:hover {
     align-items: center;
     min-height: var(--breadcrumb-band-height);
     padding: 0;
-    padding-left: calc(var(--header-logo-left) + var(--header-logo-size) + 5px);
+    padding-left: calc(var(--header-logo-left) + var(--header-logo-size) - 5px);
     padding-right: 0;
     position: relative;
     top: calc(var(--header-stack-shift) + 17px);
@@ -327,14 +333,21 @@ a:hover {
 
 .footer-row {
     display: flex;
-    justify-content: flex-end;
+    justify-content: flex-start;
     align-items: center;
     gap: 0.55rem;
     padding: 0.7rem 0;
 }
 
+.footer-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin-left: auto;
+}
+
 .footer-version {
-    margin-left: 0.75rem;
+    margin-left: 0;
     color: var(--muted);
     font-size: 0.85rem;
     line-height: 1;
@@ -352,6 +365,22 @@ section {
     background: var(--page-bg, rgb(19, 13, 48));
     overflow-y: auto;
     overflow-x: hidden;
+    scrollbar-color: var(--card) color-mix(in srgb, var(--page-bg, #130d30) 86%, black 14%);
+    scrollbar-width: thin;
+}
+
+.content-shell::-webkit-scrollbar {
+    width: 12px;
+}
+
+.content-shell::-webkit-scrollbar-track {
+    background: color-mix(in srgb, var(--page-bg, #130d30) 86%, black 14%);
+}
+
+.content-shell::-webkit-scrollbar-thumb {
+    background: var(--card);
+    border-radius: 999px;
+    border: 2px solid color-mix(in srgb, var(--page-bg, #130d30) 86%, black 14%);
 }
 
 .dashboard-shell {
@@ -757,7 +786,7 @@ td {
 
 .gallery-update-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(var(--dashboard-card-min-width), 1fr));
     gap: 0.6rem;
 }
 
@@ -800,11 +829,18 @@ td {
     font-size: 0.96rem;
     line-height: 1.35;
     white-space: nowrap;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
 .gallery-update-owner a {
+    display: inline-block;
+    flex: 0 1 62%;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     text-decoration: none;
 }
 
@@ -813,13 +849,16 @@ td {
 }
 
 .gallery-update-owner span {
+    flex: 0 0 auto;
     color: var(--muted);
 }
 
 .gallery-update-owner em {
+    flex: 1 1 auto;
     font-style: italic;
     font-size: calc(1em - 1pt);
     min-width: 0;
+    white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
@@ -881,7 +920,7 @@ td {
 
 .recent-upload-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(var(--dashboard-card-min-width), 1fr));
     gap: 0.6rem;
 }
 
@@ -914,9 +953,16 @@ td {
     font-size: 0.88rem;
     line-height: 1.35;
     margin: 0 0 0.3rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .recent-upload-title a {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     text-decoration: none;
 }
 
@@ -927,6 +973,7 @@ td {
 @media (max-width: 900px) {
     :root {
         --content-width: min(94vw, 900px);
+        --content-right-bleed: 14px;
         --header-logo-size: 256px;
         --header-logo-left: max(
             -92px,

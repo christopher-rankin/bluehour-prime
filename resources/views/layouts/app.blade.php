@@ -174,16 +174,18 @@
 
 <footer class="site-footer">
     <div class="container footer-row">
-        @auth
-            @if (request()->routeIs('home'))
-                <button type="button" id="dashboard-edit-toggle" data-label-view="Edit Homepage" data-label-edit="Save Changes">Edit Homepage</button>
-            @endif
-            <form method="post" action="{{ route('logout') }}" class="inline-form nav-logout">
-                @csrf
-                <button type="submit">Logout</button>
-            </form>
-        @endauth
         <span class="footer-version">v0.1</span>
+        @auth
+            <div class="footer-actions">
+                @if (request()->routeIs('home'))
+                    <button type="button" id="dashboard-edit-toggle" data-label-view="Edit Homepage" data-label-edit="Save Changes">Edit Homepage</button>
+                @endif
+                <form method="post" action="{{ route('logout') }}" class="inline-form nav-logout">
+                    @csrf
+                    <button type="submit">Logout</button>
+                </form>
+            </div>
+        @endauth
     </div>
 </footer>
 

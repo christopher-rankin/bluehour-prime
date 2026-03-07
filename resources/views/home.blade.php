@@ -39,6 +39,9 @@
                 @else
                     <div class="gallery-update-grid">
                         @foreach ($galleryUpdates as $gallery)
+                            @php
+                                $ownerName = $gallery->owner?->display_name ?? 'Unknown owner';
+                            @endphp
                             <article class="gallery-update-card">
                                 <a class="gallery-update-thumb-link" href="{{ route('galleries.show', $gallery) }}">
                                     <img
@@ -51,13 +54,7 @@
                                     <p class="gallery-update-owner">
                                         <a href="{{ route('galleries.show', $gallery) }}"><strong>{{ $gallery->title }}</strong></a>
                                         <span>/</span>
-                                        <em>
-                                            @if ($gallery->owner)
-                                                {{ $gallery->owner->display_name }}
-                                            @else
-                                                Unknown owner
-                                            @endif
-                                        </em>
+                                        <em title="{{ $ownerName }}">{{ $ownerName }}</em>
                                     </p>
                                     <p class="meta">Updated {{ $gallery->updated_at?->diffForHumans() ?? 'recently' }}</p>
                                 </div>
@@ -92,7 +89,7 @@
                                 </a>
                                 <div class="recent-upload-body">
                                     <h3 class="recent-upload-title">
-                                        <a href="{{ route('images.show', [$gallery, $image]) }}">
+                                        <a href="{{ route('images.show', [$gallery, $image]) }}" title="{{ $image->original_filename }}">
                                         {{ $image->original_filename }}
                                         </a>
                                     </h3>
@@ -115,6 +112,9 @@
         @else
             <div class="gallery-update-grid">
                 @foreach ($galleryUpdates as $gallery)
+                    @php
+                        $ownerName = $gallery->owner?->display_name ?? 'Unknown owner';
+                    @endphp
                     <article class="gallery-update-card">
                         <a class="gallery-update-thumb-link" href="{{ route('galleries.show', $gallery) }}">
                             <img
@@ -127,13 +127,7 @@
                             <p class="gallery-update-owner">
                                 <a href="{{ route('galleries.show', $gallery) }}"><strong>{{ $gallery->title }}</strong></a>
                                 <span>/</span>
-                                <em>
-                                    @if ($gallery->owner)
-                                        {{ $gallery->owner->display_name }}
-                                    @else
-                                        Unknown owner
-                                    @endif
-                                </em>
+                                <em title="{{ $ownerName }}">{{ $ownerName }}</em>
                             </p>
                             <p class="meta">Updated {{ $gallery->updated_at?->diffForHumans() ?? 'recently' }}</p>
                         </div>
@@ -165,7 +159,7 @@
                         </a>
                         <div class="recent-upload-body">
                             <h3 class="recent-upload-title">
-                                <a href="{{ route('images.show', [$gallery, $image]) }}">
+                                <a href="{{ route('images.show', [$gallery, $image]) }}" title="{{ $image->original_filename }}">
                                 {{ $image->original_filename }}
                                 </a>
                             </h3>
