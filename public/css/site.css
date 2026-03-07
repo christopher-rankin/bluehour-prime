@@ -242,7 +242,7 @@ a:hover {
     padding: 0;
     padding-left: var(--header-nav-offset);
     position: relative;
-    top: calc(var(--header-stack-shift) - 8px);
+    top: 0;
     z-index: 2;
 }
 
@@ -310,6 +310,7 @@ section {
     position: relative;
     z-index: 2;
     padding-left: var(--content-left-offset);
+    margin-top: 20px;
 }
 
 .archive-stats-inline {

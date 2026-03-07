@@ -87,7 +87,7 @@
         <a class="header-logo-link" href="{{ route('home') }}" aria-label="Bluehour Archive Home" title="Bluehour Archive">
             <img
                 class="header-logo-image"
-                src="{{ asset('images/bluehour_archive_icon/bluehour_archive_icon_transparent_128.png') }}"
+                src="{{ asset('images/bluehour_archive_icon/bluehour_archive_icon_transparent_180.png') }}"
                 alt="Bluehour Archive icon"
             >
         </a>
