@@ -4,7 +4,10 @@
 
 @section('header_stats')
     @auth
-        @include('partials.archive-stats-inline', ['archiveStats' => $archiveStats])
+        @include('partials.archive-stats-inline', [
+            'archiveStats' => $archiveStats,
+            'liveStatsUrl' => route('home.stats'),
+        ])
     @endauth
 @endsection
 
@@ -99,6 +102,12 @@
                                             src="{{ $link['thumb_url'] }}"
                                             alt="{{ $image->original_filename }}"
                                         >
+                                        <span class="recent-upload-hover-preview" aria-hidden="true">
+                                            <img
+                                                src="{{ route('images.variant', [$gallery, $image, 'display']) }}"
+                                                alt="{{ $image->original_filename }} preview"
+                                            >
+                                        </span>
                                     </a>
                                     <div class="recent-upload-body">
                                         <h3 class="recent-upload-title">
@@ -169,6 +178,12 @@
                                     src="{{ $link['thumb_url'] }}"
                                     alt="{{ $image->original_filename }}"
                                 >
+                                <span class="recent-upload-hover-preview" aria-hidden="true">
+                                    <img
+                                        src="{{ route('images.variant', [$gallery, $image, 'display']) }}"
+                                        alt="{{ $image->original_filename }} preview"
+                                    >
+                                </span>
                             </a>
                             <div class="recent-upload-body">
                                 <h3 class="recent-upload-title">

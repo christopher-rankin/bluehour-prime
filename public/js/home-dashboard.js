@@ -5,11 +5,21 @@
     const resetButton = document.getElementById('dashboard-reset-layout');
     const widgetTypeSelect = document.getElementById('dashboard-widget-type');
     const editToggleButton = document.getElementById('dashboard-edit-toggle');
+    const cancelButton = document.getElementById('dashboard-cancel-toggle');
+    const liveStatsContainer = document.querySelector('.archive-stats-inline[data-live-stats-url]');
+
+    if (liveStatsContainer) {
+        startLiveStatsPolling(liveStatsContainer);
+    }
 
     if (!grid || !shell) {
         if (editToggleButton) {
             editToggleButton.disabled = true;
             editToggleButton.title = 'Dashboard editor unavailable: grid not found.';
+        }
+        if (cancelButton) {
+            cancelButton.hidden = true;
+            cancelButton.disabled = true;
         }
         return;
     }
@@ -54,6 +64,7 @@
     let isEditMode = false;
     let saveInFlight = false;
     let isRenderRecovery = false;
+    let editStartLayout = cloneLayout(layout);
 
     applyEditMode();
     render();
@@ -75,6 +86,7 @@
         }
 
         if (!isEditMode) {
+            editStartLayout = cloneLayout(layout);
             isEditMode = true;
             applyEditMode();
             render();
@@ -85,6 +97,7 @@
     }
 
     editToggleButton?.addEventListener('click', handleEditToggleClick);
+    cancelButton?.addEventListener('click', handleCancelClick);
 
     addButton?.addEventListener('click', function () {
         if (!isEditMode) {
@@ -466,6 +479,7 @@
                 return response.json();
             })
             .then(function () {
+                editStartLayout = cloneLayout(layout);
                 isEditMode = false;
                 applyEditMode();
                 render();
@@ -545,5 +559,67 @@
             editToggleButton.textContent = isEditMode ? editLabel : viewLabel;
             editToggleButton.setAttribute('aria-pressed', isEditMode ? 'true' : 'false');
         }
+
+        if (cancelButton) {
+            cancelButton.hidden = !isEditMode;
+            cancelButton.disabled = !isEditMode;
+        }
+    }
+
+    function handleCancelClick(event) {
+        if (event) {
+            event.preventDefault();
+        }
+
+        if (!isEditMode || saveInFlight) {
+            return;
+        }
+
+        layout = cloneLayout(editStartLayout);
+        isEditMode = false;
+        applyEditMode();
+        render();
+    }
+
+    function startLiveStatsPolling(container) {
+        const url = container.dataset.liveStatsUrl;
+        if (!url) {
+            return;
+        }
+
+        const applyPayload = function (payload) {
+            if (!payload || typeof payload !== 'object') {
+                return;
+            }
+
+            Object.keys(payload).forEach(function (key) {
+                const field = container.querySelector('[data-stats-field="' + key + '"]');
+                if (!field) {
+                    return;
+                }
+                field.textContent = String(payload[key]);
+            });
+        };
+
+        const refresh = function () {
+            fetch(url, {
+                headers: { Accept: 'application/json' },
+            })
+                .then(function (response) {
+                    if (!response.ok) {
+                        throw new Error('Stats refresh failed');
+                    }
+                    return response.json();
+                })
+                .then(function (payload) {
+                    applyPayload(payload);
+                })
+                .catch(function () {
+                    // Ignore transient polling failures; next interval retries.
+                });
+        };
+
+        refresh();
+        window.setInterval(refresh, 60000);
     }
 })();

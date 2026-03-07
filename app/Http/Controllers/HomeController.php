@@ -77,6 +77,21 @@ class HomeController extends Controller
         ]);
     }
 
+    public function stats(Request $request)
+    {
+        $user = $request->user();
+        if (! $user) {
+            abort(401);
+        }
+
+        return response()->json([
+            'last_login_text' => $this->lastLoginText($user),
+            'accessible_gallery_count_text' => number_format($this->accessibleGalleryCount($user)),
+            'accessible_image_count_text' => number_format($this->accessibleImageCount($user)),
+            'updated_at' => now()->toIso8601String(),
+        ]);
+    }
+
     private function viewableGalleriesQuery(?User $user): Builder
     {
         $query = Gallery::query();
