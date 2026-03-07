@@ -5,13 +5,17 @@
 @section('header_stats')
     @auth
         @include('partials.archive-stats-inline', ['archiveStats' => $archiveStats])
-    @else
+    @endauth
+@endsection
+
+@section('guest_home_prompt')
+    @guest
         <div class="home-auth-cta" aria-label="Account access links">
             <a href="{{ route('login') }}">Sign in to your account</a>
             <span class="home-auth-cta-sep">or</span>
             <a href="{{ route('register') }}">Register for an account</a>
         </div>
-    @endauth
+    @endguest
 @endsection
 
 @section('content')
@@ -38,7 +42,7 @@
             data-layout-save-url="{{ auth()->check() ? route('home.layout.update') : '' }}"
             data-csrf-token="{{ csrf_token() }}"
         >
-            <article class="dash-widget" style="grid-column: 1 / span 12; grid-row: 1 / span 6;">
+            <article class="dash-widget" style="grid-column: 1 / span 12; grid-row: 1 / span 4;">
                 <header class="dash-widget-header">
                     <h3 class="dash-widget-title">Gallery Updates</h3>
                 </header>
@@ -74,7 +78,7 @@
                 </div>
             </article>
 
-            <article class="dash-widget" style="grid-column: 1 / span 12; grid-row: 7 / span 6;">
+            <article class="dash-widget" style="grid-column: 1 / span 12; grid-row: 5 / span 4;">
                 <header class="dash-widget-header">
                     <h3 class="dash-widget-title">Recent Uploads</h3>
                 </header>
@@ -185,7 +189,7 @@
     <section class="guest-home-shell">
         <article class="dash-widget guest-signin-widget">
             <header class="dash-widget-header">
-                <h3 class="dash-widget-title">Sign In</h3>
+                <h3 class="dash-widget-title">Sign in to Bluehour Archive</h3>
             </header>
             <div class="dash-widget-body">
                 <form method="post" action="{{ route('login.submit') }}" class="stack-form guest-signin-form">

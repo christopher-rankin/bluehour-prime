@@ -473,15 +473,7 @@ section {
     font-weight: 500;
 }
 
-.is-guest-home .header-stats-row {
-    margin-top: calc(2px + var(--header-stack-shift));
-    margin-bottom: 0;
-    min-height: 28px;
-    display: flex;
-    align-items: center;
-}
-
-.is-guest-home .home-auth-cta {
+.guest-home-prompt-row .home-auth-cta {
     margin-left: 25px;
 }
 
@@ -874,6 +866,8 @@ td {
 }
 
 .gallery-update-card {
+    display: grid;
+    grid-template-columns: 90px minmax(0, 1fr);
     border: 1px solid var(--border);
     border-radius: 10px;
     background: var(--card);
@@ -882,19 +876,23 @@ td {
 
 .gallery-update-thumb-link {
     display: flex;
+    align-items: center;
     justify-content: center;
-    border-bottom: 1px solid var(--border);
+    padding: 0.3rem;
+    border-right: 1px solid var(--border);
+    background: color-mix(in srgb, var(--card) 90%, black 10%);
 }
 
 .gallery-update-thumb {
-    width: 75%;
-    aspect-ratio: 4 / 3;
+    width: 72px;
+    height: 54px;
     object-fit: cover;
     display: block;
+    border-radius: 6px;
 }
 
 .gallery-update-body {
-    padding: 0.55rem 0.65rem 0.7rem;
+    padding: 0.38rem 0.5rem 0.42rem;
     line-height: 1.2;
 }
 
@@ -908,7 +906,7 @@ td {
     display: flex;
     align-items: baseline;
     gap: 0.35rem;
-    margin: 0 0 0.3rem;
+    margin: 0 0 0.16rem;
     font-size: 0.96rem;
     line-height: 1.35;
     white-space: nowrap;
@@ -949,7 +947,8 @@ td {
 .gallery-update-body .meta,
 .recent-upload-body .meta {
     line-height: 1.15;
-    margin: 0.1rem 0;
+    margin: 0.04rem 0;
+    font-size: 0.84rem;
 }
 
 .gallery-update-title a {
@@ -1008,6 +1007,8 @@ td {
 }
 
 .recent-upload-card {
+    display: grid;
+    grid-template-columns: 90px minmax(0, 1fr);
     border: 1px solid var(--border);
     border-radius: 10px;
     background: var(--card);
@@ -1016,26 +1017,30 @@ td {
 
 .recent-upload-thumb-link {
     display: flex;
+    align-items: center;
     justify-content: center;
-    border-bottom: 1px solid var(--border);
+    padding: 0.3rem;
+    border-right: 1px solid var(--border);
+    background: color-mix(in srgb, var(--card) 90%, black 10%);
 }
 
 .recent-upload-thumb {
-    width: 75%;
-    aspect-ratio: 4 / 3;
+    width: 72px;
+    height: 54px;
     object-fit: cover;
     display: block;
+    border-radius: 6px;
 }
 
 .recent-upload-body {
-    padding: 0.55rem 0.65rem 0.7rem;
+    padding: 0.38rem 0.5rem 0.42rem;
     line-height: 1.2;
 }
 
 .recent-upload-title {
     font-size: 0.88rem;
-    line-height: 1.35;
-    margin: 0 0 0.3rem;
+    line-height: 1.2;
+    margin: 0 0 0.16rem;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

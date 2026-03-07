@@ -26,22 +26,22 @@
         gallery_updates: {
             title: 'Gallery Updates',
             defaultW: 6,
-            defaultH: 5,
+            defaultH: 4,
             minW: 3,
             minH: 2,
         },
         recent_uploads: {
             title: 'Recent Uploads',
             defaultW: 6,
-            defaultH: 5,
+            defaultH: 4,
             minW: 3,
             minH: 2,
         },
     };
 
     const defaultLayout = [
-        { id: 'gallery_updates-1', type: 'gallery_updates', x: 0, y: 0, w: 6, h: 5 },
-        { id: 'recent_uploads-1', type: 'recent_uploads', x: 0, y: 5, w: 6, h: 5 },
+        { id: 'gallery_updates-1', type: 'gallery_updates', x: 0, y: 0, w: 6, h: 4 },
+        { id: 'recent_uploads-1', type: 'recent_uploads', x: 0, y: 4, w: 6, h: 4 },
     ];
 
     let layout = cloneLayout(defaultLayout);

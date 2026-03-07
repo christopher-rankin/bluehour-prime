@@ -6,6 +6,8 @@
     $route = request()->route();
     $routeName = $route?->getName() ?? '';
     $isGuestHome = ! auth()->check() && $routeName === 'home';
+    $headerStatsContent = trim($__env->yieldContent('header_stats'));
+    $guestHomePromptContent = trim($__env->yieldContent('guest_home_prompt'));
     $gallery = $route?->parameter('gallery');
     $image = $route?->parameter('image');
 
@@ -137,7 +139,11 @@
         </div>
     </div>
 
-    @if (! $isGuestHome)
+    @if ($isGuestHome && $guestHomePromptContent !== '')
+        <div class="container breadcrumb-row guest-home-prompt-row">
+            {!! $guestHomePromptContent !!}
+        </div>
+    @elseif (! $isGuestHome)
         <div class="container breadcrumb-row">
             <nav class="breadcrumbs" aria-label="Breadcrumb">
                 @foreach ($breadcrumbs as $crumb)
@@ -155,9 +161,9 @@
         </div>
     @endif
 
-    @hasSection('header_stats')
+    @if ($headerStatsContent !== '')
         <div class="container header-stats-row">
-            @yield('header_stats')
+            {!! $headerStatsContent !!}
         </div>
     @endif
 </header>
