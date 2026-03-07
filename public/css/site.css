@@ -321,8 +321,8 @@ section {
 .header-stats-row {
     position: relative;
     z-index: 2;
-    padding-left: calc(var(--header-logo-left) + var(--header-logo-size));
-    margin-top: calc(30px + var(--header-stack-shift));
+    padding-left: calc(var(--header-logo-left) + var(--header-logo-size) - 20px);
+    margin-top: calc(25px + var(--header-stack-shift));
 }
 
 .archive-stats-inline {
