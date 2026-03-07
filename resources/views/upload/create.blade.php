@@ -3,14 +3,18 @@
 @section('title', 'Upload Images')
 
 @section('content')
-<section class="gallery-select-shell">
-    <h1>Upload Images</h1>
+<section class="gallery-select-shell upload-page-shell">
+    <h1 class="upload-page-title">Upload Images</h1>
 
-    <form method="post" action="{{ route('upload.store') }}" enctype="multipart/form-data" class="stack-form">
+    <form id="upload-images-form" method="post" action="{{ route('upload.store') }}" enctype="multipart/form-data" class="stack-form">
         @csrf
         <label>Image files
-            <input type="file" name="images[]" multiple required>
+            <input id="upload-images-input" class="upload-file-input" type="file" name="images[]" accept="image/*" multiple required>
         </label>
+        <section id="upload-selected-preview" class="upload-selected-preview hidden" aria-live="polite">
+            <h2 class="upload-selected-preview-title">Selected Files</h2>
+            <div id="upload-selected-grid" class="recent-upload-grid upload-selected-grid"></div>
+        </section>
 
         <fieldset>
             <legend>Add uploaded files to galleries</legend>
@@ -37,8 +41,14 @@
                 @endforeach
             </div>
         </fieldset>
-
-        <button type="submit">Upload</button>
     </form>
 </section>
+@endsection
+
+@section('footer_actions')
+    <button type="submit" form="upload-images-form">Upload</button>
+@endsection
+
+@section('scripts')
+    <script src="{{ asset('js/upload-preview.js') }}?v={{ filemtime(public_path('js/upload-preview.js')) }}"></script>
 @endsection

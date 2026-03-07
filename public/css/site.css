@@ -1035,6 +1035,53 @@ td {
     max-width: none;
 }
 
+.upload-page-title {
+    margin-left: max(0px, var(--flash-offset));
+}
+
+.upload-file-input {
+    font-size: 1rem;
+    min-height: 44px;
+}
+
+.upload-selected-preview {
+    display: grid;
+    gap: 0.55rem;
+    margin-top: 0.15rem;
+}
+
+.upload-selected-preview-title {
+    margin: 0;
+    font-size: 1rem;
+}
+
+.upload-selected-grid {
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+}
+
+.upload-selected-card {
+    max-width: none;
+}
+
+.upload-selected-thumb-link {
+    cursor: zoom-in;
+}
+
+.upload-selected-thumb {
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    object-position: center;
+}
+
+.upload-selected-hover-preview {
+    width: 220px;
+}
+
+.upload-selected-hover-preview img {
+    max-height: 220px;
+    object-fit: contain;
+}
+
 .gallery-select-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
