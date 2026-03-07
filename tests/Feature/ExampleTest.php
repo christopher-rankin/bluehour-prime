@@ -20,6 +20,9 @@ class ExampleTest extends TestCase
         $response->assertSee('Bluehour Archive');
         $response->assertDontSee('Gallery Updates');
         $response->assertDontSee('Recent Uploads');
+        $response->assertSee('Sign In');
+        $response->assertSee('name="email"', false);
+        $response->assertSee('name="password"', false);
         $response->assertDontSee('aria-label="Breadcrumb"', false);
         $response->assertDontSee('>Galleries<', false);
         $response->assertDontSee('>Images<', false);

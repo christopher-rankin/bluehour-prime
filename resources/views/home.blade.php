@@ -181,6 +181,26 @@
             @endif
         </div>
     </template>
+@else
+    <section class="guest-home-shell">
+        <article class="dash-widget guest-signin-widget">
+            <header class="dash-widget-header">
+                <h3 class="dash-widget-title">Sign In</h3>
+            </header>
+            <div class="dash-widget-body">
+                <form method="post" action="{{ route('login.submit') }}" class="stack-form guest-signin-form">
+                    @csrf
+                    <label>Email
+                        <input type="email" name="email" value="{{ old('email') }}" required autocomplete="username">
+                    </label>
+                    <label>Password
+                        <input type="password" name="password" required autocomplete="current-password">
+                    </label>
+                    <button type="submit">Sign In</button>
+                </form>
+            </div>
+        </article>
+    </section>
 @endauth
 @endsection
 
