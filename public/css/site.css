@@ -12,7 +12,7 @@
     --header-divider-left: calc(var(--header-logo-left) + (var(--header-logo-size) * 0.72));
     --header-divider-top: calc(var(--header-logo-top) + (var(--header-logo-size) * 0.75) + var(--header-stack-shift));
     --header-logo-gap: 1rem;
-    --header-logo-top: calc(10px - var(--header-stack-shift));
+    --header-logo-top: -25px;
     --header-nav-offset: 133px;
     --header-stack-shift: 35px;
     --breadcrumb-band-height: 2.5rem;
@@ -840,7 +840,7 @@ td {
         --header-divider-left: calc(var(--header-logo-left) + (var(--header-logo-size) * 0.72));
         --header-divider-top: calc(var(--header-logo-top) + (var(--header-logo-size) * 0.75) + var(--header-stack-shift));
         --header-logo-gap: 0.75rem;
-        --header-logo-top: calc(10px - var(--header-stack-shift));
+        --header-logo-top: -25px;
         --header-nav-offset: 114px;
         --header-stack-shift: 35px;
         --breadcrumb-band-height: 2.35rem;
