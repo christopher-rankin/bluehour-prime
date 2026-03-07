@@ -113,7 +113,7 @@ a:hover {
     display: flex;
     justify-content: flex-end;
     align-items: flex-end;
-    gap: 1rem;
+    gap: calc(1rem + 25px);
     width: 100%;
     min-height: 50px;
     padding: 5px 12px;
@@ -211,15 +211,16 @@ a:hover {
 
 .nav-user {
     display: inline-flex;
-    align-items: flex-end;
+    align-items: center;
     gap: 0.5rem;
     font-size: 0.95rem;
     white-space: nowrap;
 }
 
 .nav-user-name {
-    line-height: 1;
-    padding-bottom: 0;
+    line-height: 1.1;
+    display: inline-flex;
+    align-items: center;
 }
 
 .action-nav-row {
@@ -241,6 +242,7 @@ a:hover {
     min-height: var(--breadcrumb-band-height);
     padding: 0;
     padding-left: calc(var(--header-nav-offset) - 45px);
+    padding-right: 25px;
     position: relative;
     top: calc(var(--header-stack-shift) + 17px);
     z-index: 3;
@@ -309,7 +311,7 @@ section {
 .header-stats-row {
     position: relative;
     z-index: 2;
-    padding-left: var(--content-left-offset);
+    padding-left: calc(var(--header-logo-left) + var(--header-logo-size) + 20px);
     margin-top: calc(20px + var(--header-stack-shift));
 }
 
