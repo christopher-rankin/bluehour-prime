@@ -12,7 +12,7 @@
     --header-divider-left: calc(var(--header-logo-left) + (var(--header-logo-size) * 0.72));
     --header-divider-top: calc(var(--header-logo-top) + (var(--header-logo-size) * 0.75) + var(--header-stack-shift));
     --header-logo-gap: 1rem;
-    --header-logo-top: -50px;
+    --header-logo-top: -60px;
     --header-nav-offset: 133px;
     --header-stack-shift: 35px;
     --breadcrumb-band-height: 2.5rem;
@@ -57,7 +57,7 @@ a:hover {
 .site-header::after {
     content: "";
     position: absolute;
-    left: var(--header-divider-left);
+    left: var(--header-logo-left);
     right: 0;
     top: calc(var(--header-divider-top) - 25px);
     height: 3px;
@@ -130,7 +130,7 @@ a:hover {
     align-items: flex-end;
     flex-wrap: wrap;
     gap: 0.95rem;
-    margin-top: 0.28rem;
+    margin-top: 0;
 }
 
 .primary-nav .menu-item {
@@ -211,7 +211,7 @@ a:hover {
 
 .nav-user {
     display: inline-flex;
-    align-items: center;
+    align-items: flex-end;
     gap: 0.5rem;
     font-size: 0.95rem;
     white-space: nowrap;
@@ -219,8 +219,7 @@ a:hover {
 
 .nav-user-name {
     line-height: 1.1;
-    display: inline-flex;
-    align-items: center;
+    display: block;
 }
 
 .action-nav-row {
@@ -302,6 +301,7 @@ section {
     flex: 1;
     padding-top: var(--header-content-offset);
     padding-left: var(--content-left-offset);
+    background: color-mix(in srgb, var(--header-bg) 80%, white 20%);
 }
 
 .dashboard-shell {
@@ -842,7 +842,7 @@ td {
         --header-divider-left: calc(var(--header-logo-left) + (var(--header-logo-size) * 0.72));
         --header-divider-top: calc(var(--header-logo-top) + (var(--header-logo-size) * 0.75) + var(--header-stack-shift));
         --header-logo-gap: 0.75rem;
-        --header-logo-top: -50px;
+        --header-logo-top: -60px;
         --header-nav-offset: 114px;
         --header-stack-shift: 35px;
         --breadcrumb-band-height: 2.35rem;
