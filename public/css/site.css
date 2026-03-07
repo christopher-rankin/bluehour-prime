@@ -59,7 +59,7 @@ a:hover {
     position: absolute;
     left: var(--header-divider-left);
     right: 0;
-    top: var(--header-divider-top);
+    top: calc(var(--header-divider-top) - 25px);
     height: 3px;
     background: linear-gradient(
         to bottom,
@@ -98,7 +98,7 @@ a:hover {
     padding: 0.8rem 0 0.45rem;
     padding-left: var(--header-nav-offset);
     position: relative;
-    top: var(--header-stack-shift);
+    top: calc(var(--header-stack-shift) + 25px);
 }
 
 .nav-shell {
@@ -240,9 +240,9 @@ a:hover {
     align-items: center;
     min-height: var(--breadcrumb-band-height);
     padding: 0;
-    padding-left: var(--header-nav-offset);
+    padding-left: calc(var(--header-nav-offset) - 20px);
     position: relative;
-    top: calc(var(--header-stack-shift) - 8px);
+    top: calc(var(--header-stack-shift) + 17px);
     z-index: 3;
 }
 
