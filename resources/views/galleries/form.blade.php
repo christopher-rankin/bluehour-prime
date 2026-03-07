@@ -28,12 +28,12 @@
             <select name="visibility">
                 @php $selectedVisibility = old('visibility', $gallery->visibility ?? 'public'); @endphp
                 <option value="public" @selected($selectedVisibility === 'public')>Public</option>
-                <option value="restricted" @selected($selectedVisibility === 'restricted')>Restricted</option>
+                <option value="restricted" @selected($selectedVisibility === 'restricted')>Private</option>
             </select>
         </label>
 
         <fieldset>
-            <legend>Allowed Users (for restricted galleries)</legend>
+            <legend>Allowed Users (for private galleries)</legend>
             <div class="checkbox-grid">
                 @php
                     $oldPermitted = old('permitted_user_ids');
@@ -108,7 +108,7 @@
             </div>
         </fieldset>
 
-        <button type="submit">Save Gallery</button>
+        <button type="submit">{{ $gallery ? 'Save Changes' : 'Save Gallery' }}</button>
     </form>
 </section>
 @endsection

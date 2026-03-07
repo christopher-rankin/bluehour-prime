@@ -22,7 +22,7 @@
                 @foreach ($galleries as $gallery)
                     <tr>
                         <td>{{ $gallery->title }}</td>
-                        <td>{{ $gallery->visibility }}</td>
+                        <td>{{ $gallery->visibilityLabel() }}</td>
                         <td>{{ $gallery->owner?->display_name ?? '-' }}</td>
                         <td><a href="{{ route('admin.galleries.metadata.edit', $gallery) }}">Configure Metadata</a></td>
                     </tr>

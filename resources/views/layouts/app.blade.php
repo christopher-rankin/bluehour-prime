@@ -129,7 +129,6 @@
 
                 @auth
                     <span class="nav-user">
-                        <a class="nav-user-link nav-user-name" href="{{ route('account.edit') }}">{{ auth()->user()->display_name }}</a>
                         <a class="nav-user-link nav-user-avatar-link" href="{{ route('account.edit') }}" aria-label="Open profile">
                             <img class="avatar avatar-sm" src="{{ auth()->user()->avatarUrl(48) }}" alt="{{ auth()->user()->display_name }} avatar">
                         </a>
@@ -187,8 +186,10 @@
 <footer class="site-footer">
     <div class="container footer-row">
         <span class="footer-version">v0.1</span>
+        <span class="footer-copyright">Copyright &copy; 2026 Christopher L. Rankin</span>
         <div class="footer-right">
             @auth
+                @yield('footer_actions')
                 @if (request()->routeIs('home'))
                     <button type="button" id="dashboard-cancel-toggle" hidden>Cancel Changes</button>
                     <button type="button" id="dashboard-edit-toggle" data-label-view="Edit Homepage" data-label-edit="Save Changes">Edit Homepage</button>
@@ -198,7 +199,6 @@
                     <button type="submit">Logout</button>
                 </form>
             @endauth
-            <span class="footer-copyright">Copyright &copy; 2026 Christopher L. Rankin</span>
         </div>
     </div>
 </footer>

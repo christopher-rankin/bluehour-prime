@@ -28,7 +28,7 @@
                         >
                         <span class="gallery-select-title">{{ $gallery->title }}</span>
                         <span class="meta">
-                            {{ ucfirst($gallery->visibility) }}
+                            {{ $gallery->visibilityLabel() }}
                             @if ($gallery->owner)
                                 · {{ $gallery->owner->display_name }}
                             @endif

@@ -95,4 +95,9 @@ class Gallery extends Model
     {
         return ! empty($this->preview_image_mime_type) && (int) ($this->preview_image_size_bytes ?? 0) > 0;
     }
+
+    public function visibilityLabel(): string
+    {
+        return $this->visibility === 'restricted' ? 'Private' : 'Public';
+    }
 }

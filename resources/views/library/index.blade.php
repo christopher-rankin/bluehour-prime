@@ -34,3 +34,7 @@
     @endif
 </section>
 @endsection
+
+@section('footer_actions')
+    <a class="btn-link" href="{{ route('upload.create') }}">Upload Image</a>
+@endsection

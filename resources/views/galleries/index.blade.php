@@ -26,7 +26,7 @@
                     @endif
                     <h3><a href="{{ route('galleries.show', $gallery) }}">{{ $gallery->title }}</a></h3>
                     <p>{{ $gallery->description ?: 'No description' }}</p>
-                    <p class="meta">{{ ucfirst($gallery->visibility) }}</p>
+                    <p class="meta">{{ $gallery->visibilityLabel() }}</p>
                     @auth
                         @if (auth()->id() === (int) $gallery->owner_user_id)
                             <form method="post" action="{{ route('galleries.destroy', $gallery) }}" class="inline-form" onsubmit="return confirm('Delete this gallery permanently? This cannot be undone.');">

@@ -21,6 +21,8 @@
     --breadcrumb-band-height: 2.5rem;
     --header-content-offset: 65px;
     --content-left-offset: calc((var(--header-logo-size) * 0.5) + 10px);
+    --breadcrumb-start: calc(var(--header-logo-left) + var(--header-logo-size) - 5px);
+    --flash-offset: calc(var(--breadcrumb-start) - var(--content-left-offset));
 }
 
 body {
@@ -304,7 +306,7 @@ a:hover {
     align-items: center;
     min-height: var(--breadcrumb-band-height);
     padding: 0;
-    padding-left: calc(var(--header-logo-left) + var(--header-logo-size) - 5px);
+    padding-left: var(--breadcrumb-start);
     padding-right: 0;
     position: relative;
     top: calc(var(--header-stack-shift) + 17px);
@@ -359,6 +361,7 @@ a:hover {
     align-items: center;
     gap: 0.55rem;
     padding: 0.7rem 0;
+    position: relative;
 }
 
 .footer-actions {
@@ -372,6 +375,7 @@ a:hover {
     align-items: center;
     gap: 0.8rem;
     margin-left: auto;
+    z-index: 1;
 }
 
 .footer-version {
@@ -386,7 +390,10 @@ a:hover {
     font-size: 0.85rem;
     line-height: 1;
     white-space: nowrap;
-    text-align: right;
+    text-align: center;
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
 }
 
 section {
@@ -650,6 +657,7 @@ p {
     padding: 0.65rem 0.85rem;
     border-radius: 8px;
     margin-top: 1rem;
+    margin-left: max(0px, var(--flash-offset));
     background: var(--card);
 }
 
@@ -1188,6 +1196,8 @@ td {
         --header-divider-left: 0px;
         --header-content-offset: 40px;
         --content-left-offset: 0px;
+        --breadcrumb-start: 0px;
+        --flash-offset: 0px;
     }
 
     .site-header::after {
