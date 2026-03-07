@@ -2,6 +2,10 @@
 
 @section('title', 'Galleries')
 
+@section('header_stats')
+    @include('partials.archive-stats-inline', ['archiveStats' => $archiveStats])
+@endsection
+
 @section('content')
 <section>
     <h1>Galleries</h1>

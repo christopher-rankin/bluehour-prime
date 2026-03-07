@@ -7,6 +7,7 @@ use App\Models\GalleryImage;
 use App\Models\GalleryPermission;
 use App\Models\Image;
 use App\Models\User;
+use App\Services\ArchiveStatsService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -16,6 +17,10 @@ use Illuminate\Validation\ValidationException;
 class GalleryController extends Controller
 {
     private const PREVIEW_MAX_BYTES = 60000;
+
+    public function __construct(private readonly ArchiveStatsService $archiveStatsService)
+    {
+    }
 
     public function index()
     {
@@ -38,7 +43,10 @@ class GalleryController extends Controller
             ->get()
             ->filter(fn (Gallery $gallery) => $gallery->isViewableBy($user));
 
-        return view('galleries.index', ['galleries' => $galleries]);
+        return view('galleries.index', [
+            'galleries' => $galleries,
+            'archiveStats' => $this->archiveStatsService->forUser($user),
+        ]);
     }
 
     public function create()

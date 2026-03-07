@@ -25,6 +25,20 @@ class ExampleTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Galleries');
+        $response->assertSee('Last Login');
+        $response->assertSee('Not signed in');
+    }
+
+    public function test_library_page_shows_archive_stats_bar_for_authenticated_user(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->get(route('library.index'));
+
+        $response->assertOk();
+        $response->assertSee('Last Login');
+        $response->assertSee('Galleries');
+        $response->assertSee('Images');
     }
 
     public function test_authenticated_user_can_save_homepage_widget_layout(): void

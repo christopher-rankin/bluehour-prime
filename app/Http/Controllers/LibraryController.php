@@ -5,11 +5,16 @@ namespace App\Http\Controllers;
 use App\Models\Gallery;
 use App\Models\GalleryImage;
 use App\Models\Image;
+use App\Services\ArchiveStatsService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
 class LibraryController extends Controller
 {
+    public function __construct(private readonly ArchiveStatsService $archiveStatsService)
+    {
+    }
+
     public function index(Request $request)
     {
         $user = $request->user();
@@ -21,7 +26,10 @@ class LibraryController extends Controller
 
         $images = $query->limit(500)->get();
 
-        return view('library.index', ['images' => $images]);
+        return view('library.index', [
+            'images' => $images,
+            'archiveStats' => $this->archiveStatsService->forUser($user),
+        ]);
     }
 
     public function thumb(Request $request, Image $image)

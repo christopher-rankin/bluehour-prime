@@ -33,6 +33,11 @@
                                 @csrf
                                 <button type="submit">Deactivate</button>
                             </form>
+                            <form method="post" action="{{ route('admin.users.destroy', $user) }}" class="inline-form" onsubmit="return confirm('Delete this account permanently? This cannot be undone.');">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit">Delete</button>
+                            </form>
                         @endif
                     </td>
                 </tr>

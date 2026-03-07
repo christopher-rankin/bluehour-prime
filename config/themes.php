@@ -10,6 +10,7 @@ return [
             'label' => 'Light',
             'tokens' => [
                 'bg' => '#f1f2ef',
+                'page-bg' => '#f1f2ef',
                 'card' => '#ffffff',
                 'ink' => '#192522',
                 'muted' => '#4f625e',
@@ -26,6 +27,7 @@ return [
             'label' => 'Dark',
             'tokens' => [
                 'bg' => '#101614',
+                'page-bg' => '#101614',
                 'card' => '#16201d',
                 'ink' => '#e8f3ef',
                 'muted' => '#a8c1ba',

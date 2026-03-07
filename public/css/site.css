@@ -28,7 +28,7 @@ body {
     margin: 0;
     font-family: "Avenir Next", "Segoe UI", sans-serif;
     color: var(--ink);
-    background: rgb(19, 13, 48);
+    background: var(--page-bg, rgb(19, 13, 48));
     overflow: hidden;
 }
 
@@ -54,7 +54,7 @@ a:hover {
     top: 0;
     z-index: 40;
     overflow: visible;
-    background: rgb(19, 13, 48);
+    background: var(--page-bg, rgb(19, 13, 48));
     border-bottom: 0;
 }
 
@@ -153,7 +153,8 @@ a:hover {
 }
 
 .primary-nav a:hover {
-    text-decoration: underline;
+    color: var(--link-visited, #f2c6a8);
+    text-decoration: none;
 }
 
 .menu-item.has-submenu > a::after,
@@ -175,8 +176,8 @@ a:hover {
 }
 
 .menu-trigger:hover {
-    color: var(--accent);
-    text-decoration: underline;
+    color: var(--link-visited, #f2c6a8);
+    text-decoration: none;
 }
 
 .menu-trigger:focus-visible {
@@ -275,7 +276,7 @@ a:hover {
     align-items: center;
     min-height: var(--breadcrumb-band-height);
     padding: 0;
-    padding-left: calc(var(--header-logo-left) + var(--header-logo-size) + 15px);
+    padding-left: calc(var(--header-logo-left) + var(--header-logo-size) + 5px);
     padding-right: 0;
     position: relative;
     top: calc(var(--header-stack-shift) + 17px);
@@ -348,7 +349,7 @@ section {
     min-height: 0;
     padding-top: var(--header-content-offset);
     padding-left: var(--content-left-offset);
-    background: rgb(19, 13, 48);
+    background: var(--page-bg, rgb(19, 13, 48));
     overflow-y: auto;
     overflow-x: hidden;
 }
@@ -782,6 +783,7 @@ td {
 
 .gallery-update-body {
     padding: 0.55rem 0.65rem 0.7rem;
+    line-height: 1.2;
 }
 
 .gallery-update-title {
@@ -816,9 +818,16 @@ td {
 
 .gallery-update-owner em {
     font-style: italic;
+    font-size: calc(1em - 1pt);
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+.gallery-update-body .meta,
+.recent-upload-body .meta {
+    line-height: 1.15;
+    margin: 0.1rem 0;
 }
 
 .gallery-update-title a {
@@ -898,6 +907,7 @@ td {
 
 .recent-upload-body {
     padding: 0.55rem 0.65rem 0.7rem;
+    line-height: 1.2;
 }
 
 .recent-upload-title {

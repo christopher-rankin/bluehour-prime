@@ -8,6 +8,7 @@ use App\Models\Image;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class AdminController extends Controller
 {
@@ -101,6 +102,22 @@ class AdminController extends Controller
         $user->update(['is_active' => false]);
 
         return redirect()->route('admin.users')->with('status', 'User deactivated.');
+    }
+
+    public function destroyUser(Request $request, User $user)
+    {
+        if ($request->user()->id === $user->id) {
+            return redirect()->route('admin.users')->with('status', 'You cannot delete your own account.');
+        }
+
+        if ($user->avatar_source === 'upload' && ! empty($user->avatar_path)) {
+            Storage::disk('local')->delete($user->avatar_path);
+        }
+
+        $name = $user->display_name;
+        $user->delete();
+
+        return redirect()->route('admin.users')->with('status', "User '{$name}' deleted.");
     }
 
     public function galleries()

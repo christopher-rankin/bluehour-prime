@@ -4,6 +4,7 @@ return [
     'label' => 'Bluehour Archive',
     'tokens' => [
         'bg' => '#0a061e',
+        'page-bg' => '#130d30',
         'card' => '#221857',
         'ink' => '#f4edff',
         'muted' => '#cbbfe8',
