@@ -143,6 +143,7 @@ a:hover {
 
 .primary-nav a {
     color: var(--ink);
+    font-size: calc(1rem + 3pt);
     text-decoration: none;
     line-height: 1.1;
 }
@@ -168,6 +169,7 @@ a:hover {
     color: var(--ink);
     cursor: pointer;
     font: inherit;
+    font-size: calc(1rem + 3pt);
     line-height: 1.1;
     padding: 0;
 }
@@ -217,13 +219,41 @@ a:hover {
     display: inline-flex;
     align-items: flex-end;
     gap: 0.5rem;
-    font-size: 0.95rem;
+    font-size: calc(1rem + 3pt);
     white-space: nowrap;
+}
+
+.nav-user-link {
+    color: var(--ink);
+    text-decoration: none;
+}
+
+.nav-user-link:visited {
+    color: var(--ink);
+}
+
+.nav-user-link:hover {
+    color: var(--accent);
+    text-decoration: underline;
 }
 
 .nav-user-name {
     line-height: 1.1;
-    display: block;
+    display: inline-block;
+}
+
+.nav-user-avatar-link {
+    display: inline-flex;
+    align-items: flex-end;
+}
+
+.nav-user .avatar {
+    transition: border-color 0.15s ease;
+}
+
+.nav-user-avatar-link:hover .avatar,
+.nav-user-avatar-link:focus-visible .avatar {
+    border-color: var(--ink);
 }
 
 .action-nav-row {
@@ -300,6 +330,13 @@ a:hover {
     padding: 0.7rem 0;
 }
 
+.footer-version {
+    margin-left: 0.75rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+    line-height: 1;
+}
+
 section {
     margin: 1.2rem 0 2rem;
 }
@@ -323,6 +360,7 @@ section {
     z-index: 2;
     padding-left: calc(var(--header-logo-left) + var(--header-logo-size) - 40px);
     margin-top: calc(25px + var(--header-stack-shift));
+    margin-bottom: -10px;
 }
 
 .archive-stats-inline {
@@ -333,9 +371,9 @@ section {
     overflow-x: auto;
     margin: 0 0 0.45rem;
     padding: 0.35rem 0.5rem;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: color-mix(in srgb, var(--card) 88%, black 12%);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
 }
 
 .archive-stats-inline-item {

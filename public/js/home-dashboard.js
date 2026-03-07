@@ -44,7 +44,12 @@
         { id: 'recent_uploads-1', type: 'recent_uploads', x: 0, y: 6, w: 8, h: 6 },
     ];
 
-    let layout = sanitizeLayout(loadLayout());
+    let layout = cloneLayout(defaultLayout);
+    try {
+        layout = sanitizeLayout(loadLayout());
+    } catch (_error) {
+        layout = cloneLayout(defaultLayout);
+    }
     let interaction = null;
     let isEditMode = false;
     let saveInFlight = false;
