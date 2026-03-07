@@ -57,9 +57,9 @@ a:hover {
 .site-header::after {
     content: "";
     position: absolute;
-    left: max(0px, calc(((100vw - var(--content-width)) / 2) + var(--header-logo-left) + 24px));
+    left: max(0px, calc(((100vw - var(--content-width)) / 2) + var(--header-logo-left) + (var(--header-logo-size) * 0.5)));
     right: 0;
-    top: var(--header-divider-top);
+    top: calc(var(--header-divider-top) - 10px);
     height: 3px;
     background: linear-gradient(
         to bottom,
@@ -301,7 +301,7 @@ section {
     flex: 1;
     padding-top: var(--header-content-offset);
     padding-left: var(--content-left-offset);
-    background: color-mix(in srgb, var(--header-bg) 80%, white 20%);
+    background: var(--header-bg);
 }
 
 .dashboard-shell {
@@ -311,7 +311,7 @@ section {
 .header-stats-row {
     position: relative;
     z-index: 2;
-    padding-left: calc(var(--header-logo-left) + var(--header-logo-size) + 20px);
+    padding-left: calc(var(--header-logo-left) + var(--header-logo-size));
     margin-top: calc(20px + var(--header-stack-shift));
 }
 
