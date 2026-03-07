@@ -10,7 +10,7 @@
         calc(((100vw - var(--content-width)) / 2) - (var(--header-logo-size) * 0.5) - 60px)
     );
     --header-divider-left: calc(var(--header-logo-left) + (var(--header-logo-size) * 0.72));
-    --header-divider-top: calc(var(--header-logo-top) + (var(--header-logo-size) * 0.75));
+    --header-divider-top: calc(var(--header-logo-top) + (var(--header-logo-size) * 0.75) + var(--header-stack-shift));
     --header-logo-gap: 1rem;
     --header-logo-top: calc(10px - var(--header-stack-shift));
     --header-nav-offset: 133px;
@@ -242,8 +242,8 @@ a:hover {
     padding: 0;
     padding-left: var(--header-nav-offset);
     position: relative;
-    top: 0;
-    z-index: 2;
+    top: calc(var(--header-stack-shift) - 8px);
+    z-index: 3;
 }
 
 .breadcrumbs {
@@ -310,7 +310,7 @@ section {
     position: relative;
     z-index: 2;
     padding-left: var(--content-left-offset);
-    margin-top: 20px;
+    margin-top: calc(20px + var(--header-stack-shift));
 }
 
 .archive-stats-inline {
@@ -838,7 +838,7 @@ td {
             calc(((100vw - var(--content-width)) / 2) - (var(--header-logo-size) * 0.5) - 60px)
         );
         --header-divider-left: calc(var(--header-logo-left) + (var(--header-logo-size) * 0.72));
-        --header-divider-top: calc(var(--header-logo-top) + (var(--header-logo-size) * 0.75));
+        --header-divider-top: calc(var(--header-logo-top) + (var(--header-logo-size) * 0.75) + var(--header-stack-shift));
         --header-logo-gap: 0.75rem;
         --header-logo-top: calc(10px - var(--header-stack-shift));
         --header-nav-offset: 114px;

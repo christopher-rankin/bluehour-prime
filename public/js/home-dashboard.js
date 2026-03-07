@@ -36,8 +36,8 @@
     };
 
     const defaultLayout = [
-        { id: 'gallery_updates-1', type: 'gallery_updates', x: 0, y: 0, w: 12, h: 6 },
-        { id: 'recent_uploads-1', type: 'recent_uploads', x: 0, y: 6, w: 12, h: 6 },
+        { id: 'gallery_updates-1', type: 'gallery_updates', x: 0, y: 0, w: 8, h: 6 },
+        { id: 'recent_uploads-1', type: 'recent_uploads', x: 0, y: 6, w: 8, h: 6 },
     ];
 
     let layout = sanitizeLayout(loadLayout());
@@ -145,6 +145,18 @@
 
                 const controls = document.createElement('div');
                 controls.className = 'dash-widget-controls';
+
+                header.addEventListener('pointerdown', function (event) {
+                    if (!isEditMode) {
+                        return;
+                    }
+
+                    if (event.target.closest('button, a, input, select, textarea')) {
+                        return;
+                    }
+
+                    beginInteraction(event, widget.id, 'move');
+                });
 
                 const moveHandle = document.createElement('button');
                 moveHandle.type = 'button';
@@ -343,6 +355,17 @@
         });
 
         if (hasLegacyArchiveStats) {
+            return cloneLayout(defaultLayout);
+        }
+
+        const hasOnlyFullWidthWidgets = rawLayout.length === 2 && rawLayout.every(function (item) {
+            if (!item || typeof item !== 'object' || !widgetMeta[item.type]) {
+                return false;
+            }
+            return (Number.parseInt(item.w, 10) || columns) >= columns;
+        });
+
+        if (hasOnlyFullWidthWidgets) {
             return cloneLayout(defaultLayout);
         }
 
