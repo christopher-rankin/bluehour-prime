@@ -5,6 +5,7 @@
 
     $route = request()->route();
     $routeName = $route?->getName() ?? '';
+    $isGuestHome = ! auth()->check() && $routeName === 'home';
     $gallery = $route?->parameter('gallery');
     $image = $route?->parameter('image');
 
@@ -94,23 +95,26 @@
 
         <div class="nav-shell">
             <div class="top-nav-row">
+                @if ($isGuestHome)
+                    <a class="menu-app-name" href="{{ route('home') }}">Bluehour Archive</a>
+                @endif
                 <nav class="primary-nav" aria-label="Primary">
                     <span class="menu-item"><a href="{{ route('home') }}">Home</a></span>
-                    <span class="menu-item has-submenu">
-                        <button class="menu-trigger" type="button" aria-haspopup="true" aria-expanded="false">Galleries</button>
-                        <span class="submenu" role="menu" aria-label="Galleries">
-                            <a role="menuitem" href="{{ route('galleries.index') }}">My Galleries</a>
-                            <a role="menuitem" href="{{ route('galleries.create') }}">New Gallery</a>
-                        </span>
-                    </span>
-                    <span class="menu-item has-submenu">
-                        <button class="menu-trigger" type="button" aria-haspopup="true" aria-expanded="false">Images</button>
-                        <span class="submenu" role="menu" aria-label="Images">
-                            <a role="menuitem" href="{{ route('library.index') }}">My Library</a>
-                            <a role="menuitem" href="{{ route('upload.create') }}">Upload Image</a>
-                        </span>
-                    </span>
                     @auth
+                        <span class="menu-item has-submenu">
+                            <button class="menu-trigger" type="button" aria-haspopup="true" aria-expanded="false">Galleries</button>
+                            <span class="submenu" role="menu" aria-label="Galleries">
+                                <a role="menuitem" href="{{ route('galleries.index') }}">My Galleries</a>
+                                <a role="menuitem" href="{{ route('galleries.create') }}">New Gallery</a>
+                            </span>
+                        </span>
+                        <span class="menu-item has-submenu">
+                            <button class="menu-trigger" type="button" aria-haspopup="true" aria-expanded="false">Images</button>
+                            <span class="submenu" role="menu" aria-label="Images">
+                                <a role="menuitem" href="{{ route('library.index') }}">My Library</a>
+                                <a role="menuitem" href="{{ route('upload.create') }}">Upload Image</a>
+                            </span>
+                        </span>
                         <span class="menu-item"><a href="{{ route('account.edit') }}">Account</a></span>
                         @if (auth()->user()->isAdmin())
                             <span class="menu-item"><a href="{{ route('admin.dashboard') }}">Admin</a></span>
@@ -133,21 +137,23 @@
         </div>
     </div>
 
-    <div class="container breadcrumb-row">
-        <nav class="breadcrumbs" aria-label="Breadcrumb">
-            @foreach ($breadcrumbs as $crumb)
-                @if (! $loop->first)
-                    <span class="breadcrumb-sep" aria-hidden="true">&gt;</span>
-                @endif
+    @if (! $isGuestHome)
+        <div class="container breadcrumb-row">
+            <nav class="breadcrumbs" aria-label="Breadcrumb">
+                @foreach ($breadcrumbs as $crumb)
+                    @if (! $loop->first)
+                        <span class="breadcrumb-sep" aria-hidden="true">&gt;</span>
+                    @endif
 
-                @if (! ($crumb['active'] ?? false) && ! empty($crumb['url']))
-                    <a class="breadcrumb-link" href="{{ $crumb['url'] }}">{{ $crumb['label'] }}</a>
-                @else
-                    <span class="breadcrumb-current" aria-current="page">{{ $crumb['label'] }}</span>
-                @endif
-            @endforeach
-        </nav>
-    </div>
+                    @if (! ($crumb['active'] ?? false) && ! empty($crumb['url']))
+                        <a class="breadcrumb-link" href="{{ $crumb['url'] }}">{{ $crumb['label'] }}</a>
+                    @else
+                        <span class="breadcrumb-current" aria-current="page">{{ $crumb['label'] }}</span>
+                    @endif
+                @endforeach
+            </nav>
+        </div>
+    @endif
 
     @hasSection('header_stats')
         <div class="container header-stats-row">

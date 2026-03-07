@@ -15,6 +15,23 @@ class ExampleTest extends TestCase
         $response = $this->get('/');
 
         $response->assertOk();
+        $response->assertSee('Sign in to your account');
+        $response->assertSee('Register for an account');
+        $response->assertSee('Bluehour Archive');
+        $response->assertDontSee('Gallery Updates');
+        $response->assertDontSee('Recent Uploads');
+        $response->assertDontSee('aria-label="Breadcrumb"', false);
+        $response->assertDontSee('>Galleries<', false);
+        $response->assertDontSee('>Images<', false);
+    }
+
+    public function test_authenticated_home_page_renders_dashboard_widgets(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->get('/');
+
+        $response->assertOk();
         $response->assertSee('Gallery Updates');
         $response->assertSee('Recent Uploads');
     }

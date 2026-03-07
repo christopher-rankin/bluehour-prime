@@ -123,6 +123,7 @@ a:hover {
     display: flex;
     justify-content: flex-end;
     align-items: flex-end;
+    position: relative;
     gap: calc(1rem + 25px);
     width: 100%;
     min-height: 50px;
@@ -141,6 +142,27 @@ a:hover {
     flex-wrap: wrap;
     gap: calc(0.95rem + 5px);
     margin-top: 0;
+    margin-left: auto;
+}
+
+.menu-app-name {
+    position: absolute;
+    left: calc(var(--header-logo-left) + var(--header-logo-size) + 10px);
+    bottom: 12px;
+    color: var(--ink);
+    font-size: 1.1rem;
+    font-weight: 700;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.menu-app-name:visited {
+    color: var(--ink);
+}
+
+.menu-app-name:hover {
+    color: var(--link-visited, #f2c6a8);
 }
 
 .primary-nav .menu-item {
@@ -413,6 +435,28 @@ section {
     align-items: baseline;
     gap: 0.35rem;
     white-space: nowrap;
+}
+
+.home-auth-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 1rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.home-auth-cta a {
+    text-decoration: none;
+}
+
+.home-auth-cta a:hover {
+    text-decoration: underline;
+}
+
+.home-auth-cta-sep {
+    color: var(--muted);
+    font-weight: 500;
 }
 
 .dashboard-shell.is-view-mode .dashboard-toolbar,
@@ -1098,6 +1142,12 @@ td {
         display: grid;
         gap: 0.45rem;
         justify-items: end;
+    }
+
+    .menu-app-name {
+        position: static;
+        align-self: flex-start;
+        margin: 0 0 0.3rem;
     }
 
     .submenu {
