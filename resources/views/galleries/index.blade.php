@@ -42,3 +42,9 @@
     @endif
 </section>
 @endsection
+
+@section('footer_actions')
+    <form method="get" action="{{ route('galleries.create') }}" class="inline-form">
+        <button type="submit">Create Gallery</button>
+    </form>
+@endsection

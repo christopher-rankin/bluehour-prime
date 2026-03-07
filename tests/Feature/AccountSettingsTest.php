@@ -53,7 +53,10 @@ class AccountSettingsTest extends TestCase
         ]);
 
         $response = $this->actingAs($user)->put(route('account.update'), [
-            'display_name' => 'Person',
+            'title' => 'Dr.',
+            'first_name' => 'Person',
+            'last_name' => 'Example',
+            'email' => 'person@example.com',
             'theme_preference' => 'dark',
             'avatar_source' => 'gravatar',
             'gravatar_email' => 'person@example.com',
@@ -63,7 +66,11 @@ class AccountSettingsTest extends TestCase
         $response->assertRedirect(route('account.edit'));
         $this->assertDatabaseHas('users', [
             'id' => $user->id,
-            'display_name' => 'Person',
+            'display_name' => 'Person Example',
+            'title' => 'Dr.',
+            'first_name' => 'Person',
+            'last_name' => 'Example',
+            'email' => 'person@example.com',
             'theme_preference' => 'dark',
             'avatar_source' => 'gravatar',
             'gravatar_email' => 'person@example.com',
@@ -80,7 +87,10 @@ class AccountSettingsTest extends TestCase
         ]);
 
         $response = $this->actingAs($user)->put(route('account.update'), [
-            'display_name' => $user->display_name,
+            'title' => null,
+            'first_name' => (string) ($user->first_name ?: 'User'),
+            'last_name' => (string) ($user->last_name ?: 'Example'),
+            'email' => $user->email,
             'theme_preference' => 'light',
             'avatar_source' => 'upload',
             'avatar_upload' => UploadedFile::fake()->image('avatar.jpg', 320, 320),
@@ -95,5 +105,31 @@ class AccountSettingsTest extends TestCase
 
         $avatarResponse = $this->get(route('users.avatar', ['user' => $user]));
         $avatarResponse->assertOk();
+    }
+
+    public function test_changing_email_logs_user_out_and_requires_new_login(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'old@example.com',
+            'first_name' => 'Old',
+            'last_name' => 'Name',
+            'display_name' => 'Old Name',
+        ]);
+
+        $response = $this->actingAs($user)->put(route('account.update'), [
+            'title' => 'Mr.',
+            'first_name' => 'Old',
+            'last_name' => 'Name',
+            'email' => 'new@example.com',
+            'theme_preference' => 'light',
+            'avatar_source' => 'none',
+        ]);
+
+        $response->assertRedirect(route('login'));
+        $this->assertGuest();
+        $this->assertDatabaseHas('users', [
+            'id' => $user->id,
+            'email' => 'new@example.com',
+        ]);
     }
 }

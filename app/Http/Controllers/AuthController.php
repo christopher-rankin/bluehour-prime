@@ -50,8 +50,16 @@ class AuthController extends Controller
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
 
+        $normalizedDisplayName = trim(preg_replace('/\s+/', ' ', (string) $data['display_name']) ?? '');
+        $nameParts = explode(' ', $normalizedDisplayName, 2);
+        $firstName = $nameParts[0] ?? '';
+        $lastName = $nameParts[1] ?? '';
+
         $user = User::create([
-            'display_name' => $data['display_name'],
+            'display_name' => $normalizedDisplayName,
+            'first_name' => $firstName !== '' ? $firstName : null,
+            'last_name' => $lastName !== '' ? $lastName : null,
+            'title' => null,
             'email' => strtolower($data['email']),
             'password' => $data['password'],
             'role' => 'user',

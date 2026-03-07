@@ -14,8 +14,29 @@
         @csrf
         @method('PUT')
 
-        <label>Display Name
-            <input type="text" name="display_name" value="{{ old('display_name', $user->display_name) }}" required>
+        <label>Title
+            <select name="title">
+                <option value="">None</option>
+                @foreach ($titleOptions as $titleOption)
+                    <option value="{{ $titleOption }}" @selected($selectedTitle === $titleOption)>{{ $titleOption }}</option>
+                @endforeach
+            </select>
+        </label>
+
+        <label>First Name
+            <input type="text" name="first_name" value="{{ $firstName }}" required>
+        </label>
+
+        <label>Last Name
+            <input type="text" name="last_name" value="{{ $lastName }}" required>
+        </label>
+
+        <label>Current Email
+            <input type="email" value="{{ $currentEmail }}" disabled>
+        </label>
+
+        <label>Email Address
+            <input type="email" name="email" value="{{ old('email', $currentEmail) }}" required>
         </label>
 
         <label>Theme Preference

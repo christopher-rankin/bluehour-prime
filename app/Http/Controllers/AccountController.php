@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Services\AvatarService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
@@ -19,21 +20,37 @@ class AccountController extends Controller
         $user = $request->user();
         $gravatarEmail = old('gravatar_email', $user->gravatar_email ?: $user->email);
         $gravatarCandidates = $this->avatarService->gravatarCandidates($gravatarEmail);
+        $nameParts = $this->splitDisplayName((string) $user->display_name);
 
         return view('account.edit', [
             'user' => $user,
             'gravatarEmail' => $gravatarEmail,
             'gravatarCandidates' => $gravatarCandidates,
             'themeOptions' => $this->themeOptions(),
+            'titleOptions' => $this->titleOptions(),
+            'selectedTitle' => old('title', (string) ($user->title ?? '')),
+            'firstName' => old('first_name', (string) ($user->first_name ?: $nameParts['first_name'])),
+            'lastName' => old('last_name', (string) ($user->last_name ?: $nameParts['last_name'])),
+            'currentEmail' => (string) $user->email,
         ]);
     }
 
     public function update(Request $request)
     {
         $user = $request->user();
+        $normalizedTitle = trim((string) $request->input('title'));
+        $normalizedEmailInput = strtolower(trim((string) $request->input('email')));
+
+        $request->merge([
+            'title' => $normalizedTitle !== '' ? $normalizedTitle : null,
+            'email' => $normalizedEmailInput,
+        ]);
 
         $data = $request->validate([
-            'display_name' => ['required', 'string', 'max:255'],
+            'title' => ['nullable', Rule::in($this->titleOptions())],
+            'first_name' => ['required', 'string', 'max:255'],
+            'last_name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'theme_preference' => ['required', Rule::in($this->themeKeys())],
             'avatar_source' => ['required', Rule::in(['none', 'upload', 'gravatar'])],
             'avatar_upload' => ['nullable', 'file', 'image', 'max:8192'],
@@ -41,8 +58,21 @@ class AccountController extends Controller
             'gravatar_url' => ['nullable', 'url', 'max:2048'],
         ]);
 
+        $normalizedEmail = (string) $data['email'];
+        $emailChanged = strcasecmp((string) $user->email, $normalizedEmail) !== 0;
+        $firstName = trim((string) $data['first_name']);
+        $lastName = trim((string) $data['last_name']);
+        $displayName = trim($firstName.' '.$lastName);
+        if ($displayName === '') {
+            $displayName = (string) $user->display_name;
+        }
+
         $update = [
-            'display_name' => $data['display_name'],
+            'title' => $data['title'] ?: null,
+            'first_name' => $firstName,
+            'last_name' => $lastName,
+            'display_name' => $displayName,
+            'email' => $normalizedEmail,
             'theme_preference' => $data['theme_preference'],
         ];
 
@@ -103,6 +133,14 @@ class AccountController extends Controller
 
         $user->update($update);
 
+        if ($emailChanged) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('login')->with('status', 'Email address updated. Please sign in with your new email.');
+        }
+
         return redirect()->route('account.edit')->with('status', 'Account settings updated.');
     }
 
@@ -138,6 +176,104 @@ class AccountController extends Controller
     private function themeKeys(): array
     {
         return array_keys($this->themeOptions());
+    }
+
+    private function titleOptions(): array
+    {
+        $options = [
+            'Mr.',
+            'Mrs.',
+            'Ms.',
+            'Dr.',
+            'Admiral',
+            'Airman',
+            'Airman Basic',
+            'Airman First Class',
+            'Brigadier General',
+            'Captain',
+            'Chief Master Sergeant',
+            'Chief Master Sergeant of the Air Force',
+            'Chief Master Sergeant of the Space Force',
+            'Chief Petty Officer',
+            'Chief Warrant Officer 2',
+            'Chief Warrant Officer 3',
+            'Chief Warrant Officer 4',
+            'Chief Warrant Officer 5',
+            'Colonel',
+            'Command Chief Master Sergeant',
+            'Command Sergeant Major',
+            'Command Master Chief Petty Officer',
+            'Commander',
+            'Corporal',
+            'Ensign',
+            'First Lieutenant',
+            'First Sergeant',
+            'Fleet Admiral',
+            'General',
+            'General of the Air Force',
+            'General of the Army',
+            'General of the Space Force',
+            'Gunnery Sergeant',
+            'Lance Corporal',
+            'Lieutenant',
+            'Lieutenant (Junior Grade)',
+            'Lieutenant Colonel',
+            'Lieutenant Commander',
+            'Lieutenant General',
+            'Major',
+            'Major General',
+            'Master Chief Petty Officer of the Coast Guard',
+            'Master Chief Petty Officer of the Navy',
+            'Master Chief Petty Officer',
+            'Master Gunnery Sergeant',
+            'Master Sergeant',
+            'Petty Officer First Class',
+            'Petty Officer Second Class',
+            'Petty Officer Third Class',
+            'Private',
+            'Private Second Class',
+            'Private First Class',
+            'Rear Admiral (Lower Half)',
+            'Rear Admiral (Upper Half)',
+            'Seaman',
+            'Seaman Apprentice',
+            'Seaman Recruit',
+            'Second Lieutenant',
+            'Senior Airman',
+            'Senior Master Sergeant',
+            'Senior Chief Petty Officer',
+            'Sergeant',
+            'Sergeant First Class',
+            'Sergeant Major',
+            'Sergeant Major of the Army',
+            'Sergeant Major of the Marine Corps',
+            'Specialist',
+            'Staff Sergeant',
+            'Technical Sergeant',
+            'Vice Admiral',
+            'Warrant Officer',
+            'Warrant Officer 1',
+        ];
+
+        $unique = array_values(array_unique($options));
+        usort($unique, static fn (string $a, string $b): int => strcasecmp($a, $b));
+
+        return $unique;
+    }
+
+    private function splitDisplayName(string $displayName): array
+    {
+        $normalized = trim(preg_replace('/\s+/', ' ', $displayName) ?? '');
+        if ($normalized === '') {
+            return ['first_name' => '', 'last_name' => ''];
+        }
+
+        $parts = explode(' ', $normalized, 2);
+
+        return [
+            'first_name' => $parts[0] ?? '',
+            'last_name' => $parts[1] ?? '',
+        ];
     }
 
     public function avatar(User $user)
