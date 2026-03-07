@@ -10,9 +10,9 @@
         calc(((100vw - var(--content-width)) / 2) - (var(--header-logo-size) * 0.5) - 60px)
     );
     --header-divider-left: calc(var(--header-logo-left) + (var(--header-logo-size) * 0.72));
-    --header-divider-top: calc(var(--header-logo-top) + (var(--header-logo-size) * 0.75) + var(--header-stack-shift));
+    --header-divider-top: 167px;
     --header-logo-gap: 1rem;
-    --header-logo-top: -60px;
+    --header-logo-top: -70px;
     --header-nav-offset: 133px;
     --header-stack-shift: 35px;
     --breadcrumb-band-height: 2.5rem;
@@ -27,7 +27,7 @@ body {
     margin: 0;
     font-family: "Avenir Next", "Segoe UI", sans-serif;
     color: var(--ink);
-    background: radial-gradient(circle at top right, var(--bg-glow) 0, var(--bg) 52%);
+    background: rgb(19, 13, 48);
 }
 
 a {
@@ -50,7 +50,7 @@ a:hover {
 .site-header {
     position: relative;
     overflow: visible;
-    background: var(--header-bg);
+    background: rgb(19, 13, 48);
     border-bottom: 0;
 }
 
@@ -301,7 +301,7 @@ section {
     flex: 1;
     padding-top: var(--header-content-offset);
     padding-left: var(--content-left-offset);
-    background: var(--header-bg);
+    background: rgb(19, 13, 48);
 }
 
 .dashboard-shell {
@@ -840,9 +840,9 @@ td {
             calc(((100vw - var(--content-width)) / 2) - (var(--header-logo-size) * 0.5) - 60px)
         );
         --header-divider-left: calc(var(--header-logo-left) + (var(--header-logo-size) * 0.72));
-        --header-divider-top: calc(var(--header-logo-top) + (var(--header-logo-size) * 0.75) + var(--header-stack-shift));
+        --header-divider-top: 167px;
         --header-logo-gap: 0.75rem;
-        --header-logo-top: -60px;
+        --header-logo-top: -70px;
         --header-nav-offset: 114px;
         --header-stack-shift: 35px;
         --breadcrumb-band-height: 2.35rem;
