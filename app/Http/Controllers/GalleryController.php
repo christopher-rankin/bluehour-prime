@@ -10,7 +10,6 @@ use App\Models\User;
 use App\Services\ArchiveStatsService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -319,14 +318,13 @@ class GalleryController extends Controller
                 ]);
             }
 
-            $path = 'thumb/'.$variant->stored_filename;
-            if (! Storage::disk('local')->exists($path)) {
+            if (empty($variant->binary_blob)) {
                 throw ValidationException::withMessages([
-                    'preview_image_id' => 'Selected image file could not be found in storage.',
+                    'preview_image_id' => 'Selected image data could not be found in the database.',
                 ]);
             }
 
-            $binary = $this->buildPreviewJpegBinaryFromPath(Storage::disk('local')->path($path), 'preview_image_id');
+            $binary = $this->buildPreviewJpegBinaryFromBinary($variant->binary_blob, 'preview_image_id');
             $this->writePreviewToGallery($gallery, $binary, $image->original_filename, $image->id);
 
             return;
@@ -405,6 +403,52 @@ class GalleryController extends Controller
                 imagedestroy($canvas);
 
                 return $binary;
+            }
+        }
+
+        imagedestroy($canvas);
+
+        throw ValidationException::withMessages([
+            $errorField => 'Preview image is too detailed; use a simpler/smaller image.',
+        ]);
+    }
+
+    private function buildPreviewJpegBinaryFromBinary(string $binary, string $errorField): string
+    {
+        $info = @getimagesizefromstring($binary);
+        if (! $info || empty($info['mime'])) {
+            throw ValidationException::withMessages([
+                $errorField => 'Unable to decode the selected image.',
+            ]);
+        }
+
+        $source = @imagecreatefromstring($binary);
+        if (! $source) {
+            throw ValidationException::withMessages([
+                $errorField => 'Unsupported preview image format.',
+            ]);
+        }
+
+        $srcWidth = (int) ($info[0] ?? 0);
+        $srcHeight = (int) ($info[1] ?? 0);
+        $ratio = min(420 / max(1, $srcWidth), 420 / max(1, $srcHeight), 1);
+        $targetWidth = max(1, (int) round($srcWidth * $ratio));
+        $targetHeight = max(1, (int) round($srcHeight * $ratio));
+
+        $canvas = imagecreatetruecolor($targetWidth, $targetHeight);
+        imagecopyresampled($canvas, $source, 0, 0, 0, 0, $targetWidth, $targetHeight, $srcWidth, $srcHeight);
+
+        imagedestroy($source);
+
+        foreach ([86, 80, 74, 68, 62, 56] as $quality) {
+            ob_start();
+            imagejpeg($canvas, null, $quality);
+            $jpegBinary = (string) ob_get_clean();
+
+            if ($jpegBinary !== '' && strlen($jpegBinary) <= self::PREVIEW_MAX_BYTES) {
+                imagedestroy($canvas);
+
+                return $jpegBinary;
             }
         }
 

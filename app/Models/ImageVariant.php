@@ -12,10 +12,12 @@ class ImageVariant extends Model
     protected $fillable = [
         'image_id',
         'variant_type',
+        'mime_type',
         'stored_filename',
         'width',
         'height',
         'filesize_bytes',
+        'binary_blob',
     ];
 
     public function image()

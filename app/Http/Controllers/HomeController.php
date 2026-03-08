@@ -9,7 +9,6 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Storage;
 
 class HomeController extends Controller
 {
@@ -164,7 +163,7 @@ class HomeController extends Controller
     private function resolveRecentUploadThumbUrl(Gallery $gallery, Image $image): string
     {
         $thumbVariant = $image->variants->firstWhere('variant_type', 'thumb');
-        if ($thumbVariant && Storage::disk('local')->exists('thumb/'.$thumbVariant->stored_filename)) {
+        if ($thumbVariant) {
             return route('images.variant', [$gallery, $image, 'thumb']);
         }
 

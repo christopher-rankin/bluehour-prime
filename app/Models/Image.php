@@ -18,6 +18,7 @@ class Image extends Model
         'height',
         'filesize_bytes',
         'checksum',
+        'original_blob',
         'metadata_json',
     ];
 

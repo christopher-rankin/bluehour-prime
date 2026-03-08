@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -22,70 +21,60 @@ class ImageService
         $uuid = (string) Str::uuid();
         $originalStored = $uuid.'.'.$extension;
 
-        $disk = Storage::disk('local');
-        foreach (['original', 'thumb', 'display'] as $folder) {
-            if (! $disk->exists($folder)) {
-                $disk->makeDirectory($folder);
-            }
-        }
-
         $binary = file_get_contents($file->getRealPath());
         if ($binary === false) {
             throw new RuntimeException('Unable to read uploaded file');
         }
 
-        $disk->put('original/'.$originalStored, $binary);
-        $originalPath = $disk->path('original/'.$originalStored);
-
-        $info = getimagesize($originalPath);
+        $info = getimagesizefromstring($binary);
         if (! $info || empty($info['mime'])) {
-            $disk->delete('original/'.$originalStored);
             throw new RuntimeException('Unsupported image type');
         }
 
-        $source = $this->createSourceResource($originalPath, $info['mime']);
+        $source = $this->createSourceResourceFromBinary($binary, (string) $info['mime']);
         if (! $source) {
-            $disk->delete('original/'.$originalStored);
             throw new RuntimeException('Cannot decode image');
         }
 
         $origWidth = (int) $info[0];
         $origHeight = (int) $info[1];
 
-        $thumbPath = $disk->path('thumb/'.$uuid.'_thumb.jpg');
-        [$thumbWidth, $thumbHeight] = $this->writeResizedJpeg($source, $origWidth, $origHeight, 420, 420, $thumbPath, 82);
-
-        $displayPath = $disk->path('display/'.$uuid.'_display.jpg');
-        [$displayWidth, $displayHeight] = $this->writeResizedJpeg($source, $origWidth, $origHeight, 2200, 2200, $displayPath, 90);
+        [$thumbBinary, $thumbWidth, $thumbHeight] = $this->writeResizedJpeg($source, $origWidth, $origHeight, 420, 420, 82);
+        [$displayBinary, $displayWidth, $displayHeight] = $this->writeResizedJpeg($source, $origWidth, $origHeight, 2200, 2200, 90);
 
         imagedestroy($source);
 
         return [
             'stored_filename' => $originalStored,
             'mime_type' => $info['mime'],
+            'original_blob' => $binary,
             'width' => $origWidth,
             'height' => $origHeight,
-            'filesize_bytes' => filesize($originalPath) ?: 0,
-            'checksum' => hash_file('sha256', $originalPath) ?: '',
-            'metadata_json' => $this->extractMetadata($originalPath, $info['mime']),
+            'filesize_bytes' => strlen($binary),
+            'checksum' => hash('sha256', $binary),
+            'metadata_json' => $this->extractMetadata($file->getRealPath(), $info['mime']),
             'variants' => [
                 'thumb' => [
                     'stored_filename' => $uuid.'_thumb.jpg',
+                    'mime_type' => 'image/jpeg',
                     'width' => $thumbWidth,
                     'height' => $thumbHeight,
-                    'filesize_bytes' => filesize($thumbPath) ?: 0,
+                    'filesize_bytes' => strlen($thumbBinary),
+                    'binary_blob' => $thumbBinary,
                 ],
                 'display' => [
                     'stored_filename' => $uuid.'_display.jpg',
+                    'mime_type' => 'image/jpeg',
                     'width' => $displayWidth,
                     'height' => $displayHeight,
-                    'filesize_bytes' => filesize($displayPath) ?: 0,
+                    'filesize_bytes' => strlen($displayBinary),
+                    'binary_blob' => $displayBinary,
                 ],
             ],
         ];
     }
 
-    private function writeResizedJpeg($source, int $srcWidth, int $srcHeight, int $maxW, int $maxH, string $outputPath, int $quality): array
+    private function writeResizedJpeg($source, int $srcWidth, int $srcHeight, int $maxW, int $maxH, int $quality): array
     {
         $ratio = min($maxW / max(1, $srcWidth), $maxH / max(1, $srcHeight), 1);
         $newW = max(1, (int) round($srcWidth * $ratio));
@@ -93,19 +82,19 @@ class ImageService
 
         $canvas = imagecreatetruecolor($newW, $newH);
         imagecopyresampled($canvas, $source, 0, 0, 0, 0, $newW, $newH, $srcWidth, $srcHeight);
-        imagejpeg($canvas, $outputPath, $quality);
+        ob_start();
+        imagejpeg($canvas, null, $quality);
+        $binary = (string) ob_get_clean();
         imagedestroy($canvas);
 
-        return [$newW, $newH];
+        return [$binary, $newW, $newH];
     }
 
-    private function createSourceResource(string $path, string $mime)
+    private function createSourceResourceFromBinary(string $binary, string $mime)
     {
         return match ($mime) {
-            'image/jpeg' => @imagecreatefromjpeg($path),
-            'image/png' => @imagecreatefrompng($path),
-            'image/gif' => @imagecreatefromgif($path),
-            'image/webp' => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($path) : false,
+            'image/jpeg', 'image/png', 'image/gif' => @imagecreatefromstring($binary),
+            'image/webp' => function_exists('imagecreatefromwebp') ? @imagecreatefromstring($binary) : false,
             default => false,
         };
     }

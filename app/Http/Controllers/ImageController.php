@@ -9,7 +9,6 @@ use App\Models\GalleryImage;
 use App\Models\Image;
 use App\Models\StarRating;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class ImageController extends Controller
@@ -28,9 +27,15 @@ class ImageController extends Controller
             abort(404);
         }
 
-        $path = Storage::disk('local')->path($variant.'/'.$row->stored_filename);
+        if (empty($row->binary_blob)) {
+            abort(404);
+        }
 
-        return response()->file($path);
+        return response($row->binary_blob, 200, [
+            'Content-Type' => $row->mime_type ?: 'image/jpeg',
+            'Content-Length' => (string) strlen($row->binary_blob),
+            'Cache-Control' => 'public, max-age=3600',
+        ]);
     }
 
     public function download(Request $request, Gallery $gallery, Image $image)
@@ -38,9 +43,18 @@ class ImageController extends Controller
         $this->guardGalleryAccess($request, $gallery);
         $this->ensureImageInGallery($gallery, $image);
 
-        $path = Storage::disk('local')->path('original/'.$image->stored_filename);
+        if (empty($image->original_blob)) {
+            abort(404);
+        }
 
-        return response()->download($path, $image->original_filename);
+        return response()->streamDownload(
+            fn () => print($image->original_blob),
+            $image->original_filename,
+            [
+                'Content-Type' => $image->mime_type ?: 'application/octet-stream',
+                'Content-Length' => (string) strlen($image->original_blob),
+            ]
+        );
     }
 
     public function show(Request $request, Gallery $gallery, Image $image)

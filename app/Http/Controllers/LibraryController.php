@@ -7,7 +7,6 @@ use App\Models\GalleryImage;
 use App\Models\Image;
 use App\Services\ArchiveStatsService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 class LibraryController extends Controller
 {
@@ -43,9 +42,15 @@ class LibraryController extends Controller
             abort(404);
         }
 
-        $path = Storage::disk('local')->path('thumb/'.$variant->stored_filename);
+        if (empty($variant->binary_blob)) {
+            abort(404);
+        }
 
-        return response()->file($path);
+        return response($variant->binary_blob, 200, [
+            'Content-Type' => $variant->mime_type ?: 'image/jpeg',
+            'Content-Length' => (string) strlen($variant->binary_blob),
+            'Cache-Control' => 'public, max-age=3600',
+        ]);
     }
 
     public function editGalleries(Request $request, Image $image)
@@ -125,12 +130,6 @@ class LibraryController extends Controller
         }
 
         $galleryIds = GalleryImage::where('image_id', $image->id)->pluck('gallery_id')->all();
-
-        $disk = Storage::disk('local');
-        $disk->delete('original/'.$image->stored_filename);
-        $image->variants()->get()->each(function ($variant) use ($disk): void {
-            $disk->delete($variant->variant_type.'/'.$variant->stored_filename);
-        });
 
         $image->delete();
 

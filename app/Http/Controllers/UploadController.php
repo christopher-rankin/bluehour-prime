@@ -70,6 +70,7 @@ class UploadController extends Controller
                     'height' => $result['height'],
                     'filesize_bytes' => $result['filesize_bytes'],
                     'checksum' => $result['checksum'],
+                    'original_blob' => $result['original_blob'],
                     'metadata_json' => $result['metadata_json'],
                 ]);
 
@@ -77,10 +78,12 @@ class UploadController extends Controller
                     ImageVariant::create([
                         'image_id' => $image->id,
                         'variant_type' => $variantType,
+                        'mime_type' => $variant['mime_type'],
                         'stored_filename' => $variant['stored_filename'],
                         'width' => $variant['width'],
                         'height' => $variant['height'],
                         'filesize_bytes' => $variant['filesize_bytes'],
+                        'binary_blob' => $variant['binary_blob'],
                     ]);
                 }
 
