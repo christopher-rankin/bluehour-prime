@@ -815,6 +815,10 @@ button[hidden] {
     overflow-wrap: anywhere;
 }
 
+.image-back-link-row {
+    margin-left: max(0px, var(--flash-offset));
+}
+
 .inline-form {
     display: inline-flex;
     align-items: center;
@@ -920,6 +924,55 @@ td {
     height: auto;
     border-radius: 8px;
     border: 1px solid var(--border);
+}
+
+.gallery-preview-image-picker .meta {
+    margin: 0 0 0.35rem;
+}
+
+.preview-image-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 0.65rem;
+}
+
+.preview-image-card {
+    display: grid;
+    align-content: start;
+    gap: 0.4rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--card);
+    padding: 0.5rem;
+    cursor: pointer;
+}
+
+.preview-image-card input {
+    width: auto;
+    margin: 0;
+}
+
+.preview-image-thumb {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    object-position: center;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: rgba(0, 0, 0, 0.15);
+}
+
+.preview-image-card input:checked + .preview-image-thumb {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent 55%);
+}
+
+.preview-image-title {
+    font-size: 0.84rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .home-link-list {

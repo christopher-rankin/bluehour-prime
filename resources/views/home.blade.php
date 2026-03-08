@@ -28,7 +28,7 @@
             <label for="dashboard-widget-type" class="meta">Add Widget</label>
             <select id="dashboard-widget-type">
                 <option value="gallery_updates">Gallery Updates</option>
-                <option value="recent_uploads">Recent Uploads</option>
+                <option value="recent_uploads">Recent Image Uploads</option>
             </select>
             <button id="dashboard-add-widget" type="button">Add Widget</button>
             <button id="dashboard-reset-layout" type="button" class="dashboard-reset-btn">Reset Layout</button>
@@ -83,7 +83,7 @@
 
             <article class="dash-widget" style="grid-column: 1 / span 12; grid-row: 5 / span 4;">
                 <header class="dash-widget-header">
-                    <h3 class="dash-widget-title">Recent Uploads</h3>
+                    <h3 class="dash-widget-title">Recent Image Uploads</h3>
                 </header>
                 <div class="dash-widget-body">
                     @if ($recentUploads->isEmpty())

@@ -106,7 +106,7 @@ class GalleryController extends Controller
             'gallery' => $gallery,
             'users' => $users,
             'selectedUserIds' => $selectedUserIds,
-            'previewImages' => $this->previewImagesForUser($user),
+            'previewImages' => $this->previewImagesForGallery($gallery),
         ]);
     }
 
@@ -258,6 +258,22 @@ class GalleryController extends Controller
         return $query->get();
     }
 
+    private function previewImagesForGallery(Gallery $gallery)
+    {
+        return $gallery->galleryImages()
+            ->with([
+                'image.owner:id,display_name',
+                'image.variants:id,image_id,variant_type',
+            ])
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get()
+            ->pluck('image')
+            ->filter()
+            ->unique('id')
+            ->values();
+    }
+
     private function applyPreviewFromRequest(
         Gallery $gallery,
         Request $request,
@@ -305,7 +321,23 @@ class GalleryController extends Controller
             }
 
             $image = Image::with('variants')->find($selectedImageId);
-            if (! $image || ! $this->canUseImageAsPreview($image, $user)) {
+            if (! $image) {
+                throw ValidationException::withMessages([
+                    'preview_image_id' => 'That image is not available for use as a gallery preview.',
+                ]);
+            }
+
+            if ($allowKeep) {
+                $inGallery = GalleryImage::query()
+                    ->where('gallery_id', $gallery->id)
+                    ->where('image_id', $image->id)
+                    ->exists();
+                if (! $inGallery) {
+                    throw ValidationException::withMessages([
+                        'preview_image_id' => 'Select one of the images currently in this gallery.',
+                    ]);
+                }
+            } elseif (! $this->canUseImageAsPreview($image, $user)) {
                 throw ValidationException::withMessages([
                     'preview_image_id' => 'That image is not available for use as a gallery preview.',
                 ]);

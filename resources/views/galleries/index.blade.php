@@ -29,11 +29,16 @@
                     <p class="meta">{{ $gallery->visibilityLabel() }}</p>
                     @auth
                         @if (auth()->id() === (int) $gallery->owner_user_id)
-                            <form method="post" action="{{ route('galleries.destroy', $gallery) }}" class="inline-form" onsubmit="return confirm('Delete this gallery permanently? This cannot be undone.');">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit">Delete Gallery</button>
-                            </form>
+                            <div class="card-actions">
+                                <form method="get" action="{{ route('galleries.edit', $gallery) }}" class="inline-form">
+                                    <button type="submit">Edit Gallery</button>
+                                </form>
+                                <form method="post" action="{{ route('galleries.destroy', $gallery) }}" class="inline-form" onsubmit="return confirm('Delete this gallery permanently? This cannot be undone.');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit">Delete Gallery</button>
+                                </form>
+                            </div>
                         @endif
                     @endauth
                 </article>

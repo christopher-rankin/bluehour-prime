@@ -41,7 +41,7 @@
             minH: 2,
         },
         recent_uploads: {
-            title: 'Recent Uploads',
+            title: 'Recent Image Uploads',
             defaultW: 6,
             defaultH: 4,
             minW: 3,

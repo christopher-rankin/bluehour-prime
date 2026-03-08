@@ -4,7 +4,7 @@
 
 @section('content')
 <section>
-    <p><a href="{{ route('galleries.show', $gallery) }}">Back to {{ $gallery->title }}</a></p>
+    <p class="image-back-link-row"><a href="{{ route('galleries.show', $gallery) }}">Back to {{ $gallery->title }}</a></p>
     <h1>{{ $image->original_filename }}</h1>
 
     <img class="detail-image" src="{{ route('images.variant', [$gallery, $image, 'display']) }}" alt="{{ $image->original_filename }}">

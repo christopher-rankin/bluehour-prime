@@ -55,22 +55,26 @@
         </fieldset>
 
         @php
-            $defaultPreviewMode = $gallery ? 'keep' : (old('preview_image_id') ? 'library' : 'none');
+            $hasCurrentPreview = (bool) ($gallery && $gallery->hasPreviewImage());
+            $defaultPreviewMode = $hasCurrentPreview ? 'keep' : (old('preview_image_id') ? 'library' : 'none');
             $previewMode = old('preview_mode', $defaultPreviewMode);
+            if (! $hasCurrentPreview && $previewMode === 'keep') {
+                $previewMode = 'none';
+            }
             $selectedPreviewImageId = (int) old('preview_image_id', '');
         @endphp
 
         <fieldset>
             <legend>Gallery Preview Image</legend>
             <div class="stack-form">
-                @if ($gallery && $gallery->hasPreviewImage())
+                @if ($hasCurrentPreview)
                     <div class="gallery-preview-current">
                         <img src="{{ route('galleries.preview', $gallery) }}" alt="{{ $gallery->title }} current preview">
                         <p class="meta">Current preview image</p>
                     </div>
                 @endif
 
-                @if ($gallery)
+                @if ($hasCurrentPreview)
                     <label class="option-row">
                         <input type="radio" name="preview_mode" value="keep" @checked($previewMode === 'keep')>
                         Keep current preview
@@ -86,20 +90,57 @@
                     <input type="radio" name="preview_mode" value="library" @checked($previewMode === 'library')>
                     Choose from uploaded photos
                 </label>
-                <label>
-                    Uploaded image selection
-                    <select name="preview_image_id">
-                        <option value="">Select an image</option>
-                        @foreach ($previewImages as $previewImage)
-                            <option value="{{ $previewImage->id }}" @selected($selectedPreviewImageId === (int) $previewImage->id)>
-                                {{ $previewImage->original_filename }}
-                                @if ($previewImage->owner)
-                                    — {{ $previewImage->owner->display_name }}
-                                @endif
-                            </option>
-                        @endforeach
-                    </select>
-                </label>
+                @if ($gallery)
+                    <div class="gallery-preview-image-picker">
+                        <p class="meta">Uploaded image selection</p>
+                        @if ($previewImages->isEmpty())
+                            <p class="meta">No images in this gallery yet.</p>
+                        @else
+                            <div class="preview-image-grid">
+                                @foreach ($previewImages as $previewImage)
+                                    @php
+                                        $thumbVariant = $previewImage->variant('thumb');
+                                        $thumbUrl = $thumbVariant
+                                            ? route('images.variant', [$gallery, $previewImage, 'thumb'])
+                                            : asset('images/bluehour_archive_icon/bluehour_archive_icon_transparent_128.png');
+                                    @endphp
+                                    <label class="preview-image-card">
+                                        <input
+                                            type="radio"
+                                            name="preview_image_id"
+                                            value="{{ $previewImage->id }}"
+                                            @checked($selectedPreviewImageId === (int) $previewImage->id)
+                                        >
+                                        <img
+                                            class="preview-image-thumb"
+                                            src="{{ $thumbUrl }}"
+                                            alt="{{ $previewImage->original_filename }} thumbnail"
+                                            loading="lazy"
+                                        >
+                                        <span class="preview-image-title" title="{{ $previewImage->original_filename }}">
+                                            {{ $previewImage->original_filename }}
+                                        </span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        @endif
+                    </div>
+                @else
+                    <label>
+                        Uploaded image selection
+                        <select name="preview_image_id">
+                            <option value="">Select an image</option>
+                            @foreach ($previewImages as $previewImage)
+                                <option value="{{ $previewImage->id }}" @selected($selectedPreviewImageId === (int) $previewImage->id)>
+                                    {{ $previewImage->original_filename }}
+                                    @if ($previewImage->owner)
+                                        — {{ $previewImage->owner->display_name }}
+                                    @endif
+                                </option>
+                            @endforeach
+                        </select>
+                    </label>
+                @endif
 
                 <label class="option-row">
                     <input type="radio" name="preview_mode" value="upload" @checked($previewMode === 'upload')>

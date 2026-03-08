@@ -19,7 +19,7 @@ class ExampleTest extends TestCase
         $response->assertSee('Register for an account');
         $response->assertSee('Bluehour Archive');
         $response->assertDontSee('Gallery Updates');
-        $response->assertDontSee('Recent Uploads');
+        $response->assertDontSee('Recent Image Uploads');
         $response->assertSee('Sign in to Bluehour Archive');
         $response->assertSee('name="email"', false);
         $response->assertSee('name="password"', false);
@@ -36,7 +36,7 @@ class ExampleTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Gallery Updates');
-        $response->assertSee('Recent Uploads');
+        $response->assertSee('Recent Image Uploads');
         $response->assertSee('id="dashboard-cancel-toggle" hidden', false);
     }
 
