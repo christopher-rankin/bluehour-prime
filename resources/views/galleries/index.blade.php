@@ -27,7 +27,7 @@
                                 alt="{{ $gallery->title }} preview image"
                             >
                             <span class="gallery-visibility-badge" aria-label="{{ $visibilityTooltip }}" title="{{ $visibilityTooltip }}">
-                                {{ $isPrivateGallery ? '🔒' : '🪐' }}
+                                {{ $isPrivateGallery ? '🔒' : '🌎' }}
                             </span>
                             <span class="gallery-title-overlay" aria-hidden="true">{{ $gallery->title }}</span>
                         </a>

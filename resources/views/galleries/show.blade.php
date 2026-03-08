@@ -31,6 +31,15 @@
                 @php
                     $image = $item->image;
                     $metaText = collect($metadataMap[$image->id] ?? [])->map(fn ($m) => $m['label'].': '.$m['value'])->implode(' | ');
+                    $uploadedText = $image->created_at?->diffForHumans() ?? 'recently';
+                    $dimensionsText = $image->width && $image->height
+                        ? ($image->width.'px wide x '.$image->height.'px high')
+                        : 'Unknown';
+                    $imageTooltip = implode("\n", [
+                        'Filename: '.$image->original_filename,
+                        'Added '.$uploadedText,
+                        'Dimensions: '.$dimensionsText,
+                    ]);
                 @endphp
                 <article class="thumb-card">
                     <a href="#"
@@ -38,8 +47,13 @@
                        data-full-url="{{ route('images.variant', [$gallery, $image, 'display']) }}"
                        data-download-url="{{ route('images.download', [$gallery, $image]) }}"
                        data-title="{{ $image->original_filename }}"
-                       data-meta="{{ $metaText }}">
-                        <img src="{{ route('images.variant', [$gallery, $image, 'thumb']) }}" alt="{{ $image->original_filename }}">
+                       data-meta="{{ $metaText }}"
+                       title="{{ $imageTooltip }}">
+                        <img
+                            src="{{ route('images.variant', [$gallery, $image, 'thumb']) }}"
+                            alt="{{ $image->original_filename }}"
+                            title="{{ $imageTooltip }}"
+                        >
                     </a>
                     <div class="thumb-foot">
                         <a href="{{ route('images.show', [$gallery, $image]) }}">Open details</a>
