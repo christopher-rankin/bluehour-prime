@@ -14,19 +14,28 @@
     @else
         <div class="gallery-grid">
             @foreach ($galleries as $gallery)
+                @php
+                    $isPrivateGallery = $gallery->visibility !== 'public';
+                    $visibilityTooltip = $isPrivateGallery ? 'Private gallery' : 'Public gallery';
+                @endphp
                 <article class="card">
                     @if ($gallery->hasPreviewImage())
-                        <a class="gallery-preview-link" href="{{ route('galleries.show', $gallery) }}">
+                        <a class="gallery-preview-link" href="{{ route('galleries.show', $gallery) }}" title="{{ $visibilityTooltip }}">
                             <img
                                 class="gallery-preview-image"
                                 src="{{ route('galleries.preview', $gallery) }}"
                                 alt="{{ $gallery->title }} preview image"
                             >
+                            <span class="gallery-visibility-badge" aria-label="{{ $visibilityTooltip }}" title="{{ $visibilityTooltip }}">
+                                {{ $isPrivateGallery ? '🔒' : '🪐' }}
+                            </span>
+                            <span class="gallery-title-overlay" aria-hidden="true">{{ $gallery->title }}</span>
                         </a>
                     @endif
-                    <h3><a href="{{ route('galleries.show', $gallery) }}">{{ $gallery->title }}</a></h3>
+                    <h3 @class(['gallery-title-hidden' => $gallery->hasPreviewImage()])>
+                        <a href="{{ route('galleries.show', $gallery) }}">{{ $gallery->title }}</a>
+                    </h3>
                     <p>{{ $gallery->description ?: 'No description' }}</p>
-                    <p class="meta">{{ $gallery->visibilityLabel() }}</p>
                     @auth
                         @if (auth()->id() === (int) $gallery->owner_user_id)
                             <div class="card-actions">

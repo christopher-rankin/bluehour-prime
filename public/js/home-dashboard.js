@@ -37,21 +37,25 @@
             title: 'Gallery Updates',
             defaultW: 6,
             defaultH: 4,
-            minW: 3,
-            minH: 2,
+            minW: 4,
+            minH: 4,
+            widthStops: [4, 6, 8, 10, 12],
+            heightStops: [4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24],
         },
         recent_uploads: {
             title: 'Recent Image Uploads',
             defaultW: 6,
-            defaultH: 4,
-            minW: 3,
-            minH: 2,
+            defaultH: 5,
+            minW: 4,
+            minH: 5,
+            widthStops: [4, 6, 8, 10, 12],
+            heightStops: [5, 8, 11, 14, 17, 20, 23],
         },
     };
 
     const defaultLayout = [
         { id: 'gallery_updates-1', type: 'gallery_updates', x: 0, y: 0, w: 6, h: 4 },
-        { id: 'recent_uploads-1', type: 'recent_uploads', x: 0, y: 4, w: 6, h: 4 },
+        { id: 'recent_uploads-1', type: 'recent_uploads', x: 0, y: 4, w: 6, h: 5 },
     ];
 
     let layout = cloneLayout(defaultLayout);
@@ -136,8 +140,8 @@
             type: type,
             x: 0,
             y: currentMaxY,
-            w: meta.defaultW,
-            h: meta.defaultH,
+            w: snapToStops(meta.defaultW, meta.widthStops, meta.minW, columns),
+            h: snapToStops(meta.defaultH, meta.heightStops, meta.minH, 24),
         };
     }
 
@@ -309,8 +313,8 @@
             const meta = widgetMeta[widget.type];
             const w = interaction.originW + Math.round(dx / stepX);
             const h = interaction.originH + Math.round(dy / stepY);
-            widget.w = clamp(w, meta.minW, columns - widget.x);
-            widget.h = clamp(h, meta.minH, 24);
+            widget.w = snapToStops(w, meta.widthStops, meta.minW, columns - widget.x);
+            widget.h = snapToStops(h, meta.heightStops, meta.minH, 24);
         }
 
         settleLayout(widget.id);
@@ -347,8 +351,8 @@
                 return;
             }
 
-            item.w = clamp(item.w, meta.minW, columns);
-            item.h = clamp(item.h, meta.minH, 24);
+            item.w = snapToStops(item.w, meta.widthStops, meta.minW, columns);
+            item.h = snapToStops(item.h, meta.heightStops, meta.minH, 24);
             item.x = clamp(item.x, 0, columns - item.w);
             item.y = Math.max(0, item.y);
 
@@ -408,8 +412,8 @@
                     type: item.type,
                     x: clamp(Number.parseInt(item.x, 10) || 0, 0, columns - meta.minW),
                     y: clamp(Number.parseInt(item.y, 10) || 0, 0, 120),
-                    w: clamp(Number.parseInt(item.w, 10) || meta.defaultW, meta.minW, columns),
-                    h: clamp(Number.parseInt(item.h, 10) || meta.defaultH, meta.minH, 24),
+                    w: snapToStops(Number.parseInt(item.w, 10) || meta.defaultW, meta.widthStops, meta.minW, columns),
+                    h: snapToStops(Number.parseInt(item.h, 10) || meta.defaultH, meta.heightStops, meta.minH, 24),
                 };
             });
 
@@ -543,6 +547,34 @@
 
     function clamp(value, min, max) {
         return Math.min(max, Math.max(min, value));
+    }
+
+    function snapToStops(value, stops, min, max) {
+        const clamped = clamp(value, min, max);
+        if (!Array.isArray(stops) || stops.length === 0) {
+            return clamped;
+        }
+
+        const validStops = stops
+            .map(function (stop) {
+                return Number.parseInt(stop, 10);
+            })
+            .filter(function (stop) {
+                return Number.isFinite(stop) && stop >= min && stop <= max;
+            });
+
+        if (validStops.length === 0) {
+            return clamped;
+        }
+
+        return validStops.reduce(function (closest, stop) {
+            const distance = Math.abs(stop - clamped);
+            const closestDistance = Math.abs(closest - clamped);
+            if (distance < closestDistance) {
+                return stop;
+            }
+            return closest;
+        }, validStops[0]);
     }
 
     function applyEditMode() {

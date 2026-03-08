@@ -686,8 +686,11 @@ p {
 }
 
 .gallery-preview-link {
+    position: relative;
     display: block;
     margin: -0.85rem -0.85rem 0.75rem;
+    overflow: hidden;
+    border-radius: 10px 10px 0 0;
 }
 
 .gallery-preview-image {
@@ -697,6 +700,55 @@ p {
     object-fit: cover;
     border-radius: 10px 10px 0 0;
     border-bottom: 1px solid var(--border);
+}
+
+.gallery-title-hidden {
+    display: none;
+}
+
+.gallery-visibility-badge {
+    position: absolute;
+    right: 0.45rem;
+    top: 0.45rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--border) 70%, black 30%);
+    background: color-mix(in srgb, var(--card) 80%, black 20%);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    font-size: 0.84rem;
+    line-height: 1;
+    z-index: 2;
+}
+
+.gallery-title-overlay {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1;
+    margin: 0;
+    padding: 0.48rem 0.6rem;
+    color: #f3f0ff;
+    font-size: 1.02rem;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background: rgba(0, 0, 0, 0.45);
+    transform: translateY(100%);
+    opacity: 0;
+    transition: transform 180ms ease, opacity 180ms ease;
+}
+
+.gallery-preview-link:hover .gallery-title-overlay,
+.gallery-preview-link:focus-visible .gallery-title-overlay {
+    transform: translateY(0);
+    opacity: 1;
 }
 
 .thumb-card img,
