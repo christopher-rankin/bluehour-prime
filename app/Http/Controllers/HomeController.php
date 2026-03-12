@@ -33,6 +33,7 @@ class HomeController extends Controller
             ->get();
 
         $recentUploads = $this->recentUploadLinks($user);
+        $quickUploadItems = $this->quickUploadItems($user);
         $galleryCount = $this->accessibleGalleryCount($user);
         $imageCount = $this->accessibleImageCount($user);
         $lastLoginText = $this->lastLoginText($user);
@@ -40,6 +41,7 @@ class HomeController extends Controller
         return view('home', [
             'galleryUpdates' => $galleryUpdates,
             'recentUploads' => $recentUploads,
+            'quickUploadItems' => $quickUploadItems,
             'isPersonalUploads' => (bool) $user,
             'dashboardLayout' => $user?->homepage_widget_layout,
             'archiveStats' => [
@@ -55,7 +57,7 @@ class HomeController extends Controller
         $validated = $request->validate([
             'layout' => ['required', 'array', 'min:1', 'max:24'],
             'layout.*.id' => ['required', 'string', 'max:120'],
-            'layout.*.type' => ['required', 'string', 'in:archive_stats,gallery_updates,recent_uploads'],
+            'layout.*.type' => ['required', 'string', 'in:archive_stats,gallery_updates,quick_upload,recent_uploads'],
             'layout.*.x' => ['required', 'integer', 'min:0', 'max:11'],
             'layout.*.y' => ['required', 'integer', 'min:0', 'max:200'],
             'layout.*.w' => ['required', 'integer', 'min:1', 'max:12'],
@@ -172,6 +174,43 @@ class HomeController extends Controller
         }
 
         return asset('images/bluehour_atlas_icon/bluehour_atlas_icon_transparent_128.png');
+    }
+
+    private function quickUploadItems(?User $user): Collection
+    {
+        if (! $user) {
+            return collect();
+        }
+
+        $gallery = Gallery::query()
+            ->select(['id', 'title', 'slug', 'visibility', 'owner_user_id', 'preview_image_mime_type', 'preview_image_size_bytes'])
+            ->where('owner_user_id', $user->id)
+            ->where('title', 'Quick Upload')
+            ->orderBy('id')
+            ->first();
+
+        if (! $gallery) {
+            return collect();
+        }
+
+        return GalleryImage::query()
+            ->with([
+                'image:id,owner_user_id,original_filename,created_at',
+                'image.variants:id,image_id,variant_type,stored_filename',
+            ])
+            ->where('gallery_id', $gallery->id)
+            ->latest('created_at')
+            ->limit(12)
+            ->get()
+            ->filter(fn (GalleryImage $galleryImage): bool => (bool) $galleryImage->image)
+            ->map(function (GalleryImage $galleryImage) use ($gallery): array {
+                return [
+                    'gallery' => $gallery,
+                    'image' => $galleryImage->image,
+                    'thumb_url' => $this->resolveRecentUploadThumbUrl($gallery, $galleryImage->image),
+                ];
+            })
+            ->values();
     }
 
     private function accessibleGalleryCount(?User $user): int

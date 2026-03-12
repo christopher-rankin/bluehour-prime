@@ -51,6 +51,7 @@ Route::middleware('auth')->group(function (): void {
 
     Route::get('/upload', [UploadController::class, 'create'])->name('upload.create');
     Route::post('/upload', [UploadController::class, 'store'])->name('upload.store');
+    Route::post('/upload/quick', [UploadController::class, 'quickStore'])->name('upload.quick');
 
     Route::get('/library', [LibraryController::class, 'index'])->name('library.index');
     Route::get('/library/images/{image}/thumb', [LibraryController::class, 'thumb'])->name('library.images.thumb');

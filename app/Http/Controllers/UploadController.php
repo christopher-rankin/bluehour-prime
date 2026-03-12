@@ -6,9 +6,13 @@ use App\Models\Gallery;
 use App\Models\GalleryImage;
 use App\Models\Image;
 use App\Models\ImageVariant;
+use App\Models\User;
 use App\Services\ImageService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class UploadController extends Controller
 {
@@ -55,36 +59,10 @@ class UploadController extends Controller
                 }
 
                 try {
-                    $result = $this->imageService->processUpload($file);
+                    $image = $this->storeUploadedImage($file, $request->user()->id);
                 } catch (\Throwable $e) {
                     $skipped[] = $file->getClientOriginalName().' ('.$e->getMessage().')';
                     continue;
-                }
-
-                $image = Image::create([
-                    'owner_user_id' => $request->user()->id,
-                    'original_filename' => $file->getClientOriginalName(),
-                    'stored_filename' => $result['stored_filename'],
-                    'mime_type' => $result['mime_type'],
-                    'width' => $result['width'],
-                    'height' => $result['height'],
-                    'filesize_bytes' => $result['filesize_bytes'],
-                    'checksum' => $result['checksum'],
-                    'original_blob' => $result['original_blob'],
-                    'metadata_json' => $result['metadata_json'],
-                ]);
-
-                foreach ($result['variants'] as $variantType => $variant) {
-                    ImageVariant::create([
-                        'image_id' => $image->id,
-                        'variant_type' => $variantType,
-                        'mime_type' => $variant['mime_type'],
-                        'stored_filename' => $variant['stored_filename'],
-                        'width' => $variant['width'],
-                        'height' => $variant['height'],
-                        'filesize_bytes' => $variant['filesize_bytes'],
-                        'binary_blob' => $variant['binary_blob'],
-                    ]);
                 }
 
                 foreach ($selectedGalleryIds as $galleryId) {
@@ -115,6 +93,63 @@ class UploadController extends Controller
         return redirect()->route('library.index')->with('status', $message);
     }
 
+    public function quickStore(Request $request): JsonResponse
+    {
+        $request->validate([
+            'image' => ['required', 'file', 'max:65536'],
+        ]);
+
+        $file = $request->file('image');
+        if (! $file instanceof UploadedFile) {
+            return response()->json([
+                'message' => 'No image file was provided.',
+            ], 422);
+        }
+
+        if (! $this->imageService->isAllowedFile($file)) {
+            return response()->json([
+                'message' => 'That file type is not supported.',
+            ], 422);
+        }
+
+        try {
+            [$gallery, $createdGallery, $image] = DB::transaction(function () use ($request, $file): array {
+                [$gallery, $createdGallery] = $this->ensureQuickUploadGallery($request->user());
+                $image = $this->storeUploadedImage($file, $request->user()->id);
+
+                $nextSortOrder = ((int) GalleryImage::where('gallery_id', $gallery->id)->max('sort_order')) + 1;
+                GalleryImage::create([
+                    'gallery_id' => $gallery->id,
+                    'image_id' => $image->id,
+                    'sort_order' => $nextSortOrder,
+                ]);
+
+                $gallery->touch();
+
+                return [$gallery->fresh(), $createdGallery, $image->fresh(['variants'])];
+            });
+        } catch (\Throwable $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+
+        return response()->json([
+            'uploaded' => true,
+            'created_gallery' => $createdGallery,
+            'gallery' => [
+                'title' => $gallery->title,
+                'url' => route('galleries.show', $gallery),
+            ],
+            'item' => [
+                'filename' => $image->original_filename,
+                'thumb_url' => route('images.variant', [$gallery, $image, 'thumb']),
+                'show_url' => route('images.show', [$gallery, $image]),
+                'uploaded_at' => $image->created_at?->diffForHumans() ?? 'just now',
+            ],
+        ]);
+    }
+
     private function manageableGalleries(Request $request)
     {
         $user = $request->user();
@@ -140,5 +175,79 @@ class UploadController extends Controller
             ->where('owner_user_id', $user->id)
             ->orderBy('title')
             ->get();
+    }
+
+    private function storeUploadedImage(UploadedFile $file, int $ownerUserId): Image
+    {
+        $result = $this->imageService->processUpload($file);
+
+        $image = Image::create([
+            'owner_user_id' => $ownerUserId,
+            'original_filename' => $file->getClientOriginalName(),
+            'stored_filename' => $result['stored_filename'],
+            'mime_type' => $result['mime_type'],
+            'width' => $result['width'],
+            'height' => $result['height'],
+            'filesize_bytes' => $result['filesize_bytes'],
+            'checksum' => $result['checksum'],
+            'original_blob' => $result['original_blob'],
+            'metadata_json' => $result['metadata_json'],
+        ]);
+
+        foreach ($result['variants'] as $variantType => $variant) {
+            ImageVariant::create([
+                'image_id' => $image->id,
+                'variant_type' => $variantType,
+                'mime_type' => $variant['mime_type'],
+                'stored_filename' => $variant['stored_filename'],
+                'width' => $variant['width'],
+                'height' => $variant['height'],
+                'filesize_bytes' => $variant['filesize_bytes'],
+                'binary_blob' => $variant['binary_blob'],
+            ]);
+        }
+
+        return $image;
+    }
+
+    private function ensureQuickUploadGallery(User $user): array
+    {
+        $gallery = Gallery::query()
+            ->where('owner_user_id', $user->id)
+            ->where('title', 'Quick Upload')
+            ->orderBy('id')
+            ->first();
+
+        if ($gallery) {
+            if ($gallery->visibility !== 'restricted') {
+                $gallery->update(['visibility' => 'restricted']);
+            }
+
+            return [$gallery, false];
+        }
+
+        $gallery = Gallery::create([
+            'title' => 'Quick Upload',
+            'slug' => $this->uniqueGallerySlug('Quick Upload'),
+            'description' => 'Private archive for homepage quick uploads.',
+            'visibility' => 'restricted',
+            'owner_user_id' => $user->id,
+        ]);
+
+        return [$gallery, true];
+    }
+
+    private function uniqueGallerySlug(string $value): string
+    {
+        $base = Str::slug($value) ?: Str::lower(Str::random(8));
+        $slug = $base;
+        $n = 2;
+
+        while (Gallery::where('slug', $slug)->exists()) {
+            $slug = $base.'-'.$n;
+            $n++;
+        }
+
+        return $slug;
     }
 }

@@ -34,13 +34,22 @@
 
     const widgetMeta = {
         gallery_updates: {
-            title: 'Gallery Updates',
+            title: 'Archive Updates',
             defaultW: 6,
             defaultH: 4,
             minW: 4,
             minH: 4,
             widthStops: [4, 6, 8, 10, 12],
             heightStops: [4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24],
+        },
+        quick_upload: {
+            title: 'Quick Upload',
+            defaultW: 6,
+            defaultH: 4,
+            minW: 4,
+            minH: 4,
+            widthStops: [4, 6, 8, 10, 12],
+            heightStops: [4, 5, 6, 8, 10, 12],
         },
         recent_uploads: {
             title: 'Recent Image Uploads',
@@ -55,7 +64,8 @@
 
     const defaultLayout = [
         { id: 'gallery_updates-1', type: 'gallery_updates', x: 0, y: 0, w: 6, h: 4 },
-        { id: 'recent_uploads-1', type: 'recent_uploads', x: 0, y: 4, w: 6, h: 5 },
+        { id: 'quick_upload-1', type: 'quick_upload', x: 6, y: 0, w: 6, h: 4 },
+        { id: 'recent_uploads-1', type: 'recent_uploads', x: 0, y: 4, w: 12, h: 5 },
     ];
 
     let layout = cloneLayout(defaultLayout);
@@ -253,6 +263,8 @@
             render();
             isRenderRecovery = false;
         }
+
+        bindQuickUploadWidgets();
     }
 
     function beginInteraction(event, widgetId, mode) {
@@ -422,6 +434,9 @@
         }
 
         layout = clean;
+        if (!layout.some(function (item) { return item.type === 'quick_upload'; })) {
+            layout.push(createWidget('quick_upload'));
+        }
         settleLayout(clean[0].id);
         normalizeLayoutOrigin();
 
@@ -653,5 +668,122 @@
 
         refresh();
         window.setInterval(refresh, 60000);
+    }
+
+    function bindQuickUploadWidgets() {
+        const forms = document.querySelectorAll('[data-quick-upload-form]');
+        forms.forEach(function (form) {
+            if (form.dataset.quickUploadBound === 'true') {
+                return;
+            }
+
+            form.dataset.quickUploadBound = 'true';
+
+            const input = form.querySelector('[data-quick-upload-input]');
+            const filename = form.querySelector('[data-quick-upload-filename]');
+            const submit = form.querySelector('[data-quick-upload-submit]');
+            const status = form.querySelector('[data-quick-upload-status]');
+
+            const syncSelectedFile = function () {
+                const selected = input?.files && input.files[0] ? input.files[0].name : 'No image selected';
+                if (filename) {
+                    filename.textContent = selected;
+                }
+                if (submit) {
+                    submit.disabled = !(input?.files && input.files[0]);
+                }
+            };
+
+            input?.addEventListener('change', syncSelectedFile);
+            syncSelectedFile();
+
+            form.addEventListener('submit', function (event) {
+                event.preventDefault();
+
+                if (!(input?.files && input.files[0])) {
+                    syncSelectedFile();
+                    return;
+                }
+
+                if (submit) {
+                    submit.disabled = true;
+                    submit.textContent = 'Uploading...';
+                }
+                if (status) {
+                    status.textContent = 'Uploading image...';
+                }
+
+                fetch(form.action, {
+                    method: 'POST',
+                    headers: {
+                        Accept: 'application/json',
+                    },
+                    body: new FormData(form),
+                })
+                    .then(function (response) {
+                        return response.json().then(function (payload) {
+                            if (!response.ok) {
+                                const message = payload && payload.message ? payload.message : 'Quick upload failed.';
+                                throw new Error(message);
+                            }
+                            return payload;
+                        });
+                    })
+                    .then(function (payload) {
+                        if (payload && payload.item) {
+                            prependQuickUploadItem(payload.item);
+                        }
+
+                        form.reset();
+                        syncSelectedFile();
+
+                        if (status) {
+                            status.textContent = payload && payload.gallery
+                                ? 'Uploaded to ' + payload.gallery.title + '.'
+                                : 'Upload complete.';
+                        }
+                    })
+                    .catch(function (error) {
+                        if (status) {
+                            status.textContent = error.message || 'Quick upload failed.';
+                        }
+                        syncSelectedFile();
+                    })
+                    .finally(function () {
+                        if (submit) {
+                            submit.textContent = 'Upload';
+                        }
+                    });
+            });
+        });
+    }
+
+    function prependQuickUploadItem(item) {
+        if (!item || !item.thumb_url || !item.show_url || !item.filename) {
+            return;
+        }
+
+        document.querySelectorAll('[data-quick-upload-list]').forEach(function (list) {
+            const link = document.createElement('a');
+            link.className = 'quick-upload-thumb-link';
+            link.href = item.show_url;
+            link.title = item.filename;
+
+            const image = document.createElement('img');
+            image.className = 'quick-upload-thumb';
+            image.src = item.thumb_url;
+            image.alt = item.filename;
+
+            link.appendChild(image);
+            list.prepend(link);
+
+            while (list.children.length > 12) {
+                list.removeChild(list.lastElementChild);
+            }
+        });
+
+        document.querySelectorAll('[data-quick-upload-empty]').forEach(function (emptyState) {
+            emptyState.hidden = true;
+        });
     }
 })();

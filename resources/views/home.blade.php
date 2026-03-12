@@ -27,7 +27,8 @@
         <div class="dashboard-toolbar" id="dashboard-toolbar">
             <label for="dashboard-widget-type" class="meta">Add Widget</label>
             <select id="dashboard-widget-type">
-                <option value="gallery_updates">Gallery Updates</option>
+                <option value="gallery_updates">Archive Updates</option>
+                <option value="quick_upload">Quick Upload</option>
                 <option value="recent_uploads">Recent Image Uploads</option>
             </select>
             <button id="dashboard-add-widget" type="button">Add Widget</button>
@@ -45,83 +46,30 @@
             data-layout-save-url="{{ auth()->check() ? route('home.layout.update') : '' }}"
             data-csrf-token="{{ csrf_token() }}"
         >
-            <article class="dash-widget" style="grid-column: 1 / span 12; grid-row: 1 / span 4;">
+            <article class="dash-widget" style="grid-column: 1 / span 6; grid-row: 1 / span 4;">
                 <header class="dash-widget-header">
-                    <h3 class="dash-widget-title">Gallery Updates</h3>
+                    <h3 class="dash-widget-title">Archive Updates</h3>
                 </header>
                 <div class="dash-widget-body">
-                    @if ($galleryUpdates->isEmpty())
-                        <p>No recent gallery updates.</p>
-                    @else
-                        <div class="gallery-update-grid">
-                            @foreach ($galleryUpdates as $gallery)
-                                @php
-                                    $ownerName = $gallery->owner?->display_name ?? 'Unknown owner';
-                                @endphp
-                                <article class="gallery-update-card">
-                                    <a class="gallery-update-thumb-link" href="{{ route('galleries.show', $gallery) }}">
-                                        <img
-                                            class="gallery-update-thumb"
-                                            src="{{ $gallery->hasPreviewImage() ? route('galleries.preview', $gallery) : asset('images/bluehour_atlas_icon/bluehour_atlas_icon_transparent_128.png') }}"
-                                            alt="{{ $gallery->title }} preview image"
-                                        >
-                                    </a>
-                                    <div class="gallery-update-body">
-                                        <p class="gallery-update-owner">
-                                            <a href="{{ route('galleries.show', $gallery) }}"><strong>{{ $gallery->title }}</strong></a>
-                                            <span>/</span>
-                                            <em title="{{ $ownerName }}">{{ $ownerName }}</em>
-                                        </p>
-                                        <p class="meta">Updated {{ $gallery->updated_at?->diffForHumans() ?? 'recently' }}</p>
-                                    </div>
-                                </article>
-                            @endforeach
-                        </div>
-                    @endif
+                    @include('home.widgets.archive-updates')
                 </div>
             </article>
 
-            <article class="dash-widget" style="grid-column: 1 / span 12; grid-row: 5 / span 4;">
+            <article class="dash-widget" style="grid-column: 7 / span 6; grid-row: 1 / span 4;">
+                <header class="dash-widget-header">
+                    <h3 class="dash-widget-title">Quick Upload</h3>
+                </header>
+                <div class="dash-widget-body">
+                    @include('home.widgets.quick-upload')
+                </div>
+            </article>
+
+            <article class="dash-widget" style="grid-column: 1 / span 12; grid-row: 5 / span 5;">
                 <header class="dash-widget-header">
                     <h3 class="dash-widget-title">Recent Image Uploads</h3>
                 </header>
                 <div class="dash-widget-body">
-                    @if ($recentUploads->isEmpty())
-                        <p>{{ $isPersonalUploads ? 'No recent uploads yet.' : 'No recent public uploads yet.' }}</p>
-                    @else
-                        <div class="recent-upload-grid">
-                            @foreach ($recentUploads as $link)
-                                @php
-                                    $gallery = $link['gallery'];
-                                    $image = $link['image'];
-                                @endphp
-                                <article class="recent-upload-card">
-                                    <a class="recent-upload-thumb-link" href="{{ route('images.show', [$gallery, $image]) }}">
-                                        <img
-                                            class="recent-upload-thumb"
-                                            src="{{ $link['thumb_url'] }}"
-                                            alt="{{ $image->original_filename }}"
-                                        >
-                                        <span class="recent-upload-hover-preview" aria-hidden="true">
-                                            <img
-                                                src="{{ route('images.variant', [$gallery, $image, 'display']) }}"
-                                                alt="{{ $image->original_filename }} preview"
-                                            >
-                                        </span>
-                                    </a>
-                                    <div class="recent-upload-body">
-                                        <h3 class="recent-upload-title">
-                                            <a href="{{ route('images.show', [$gallery, $image]) }}" title="{{ $image->original_filename }}">
-                                            {{ $image->original_filename }}
-                                            </a>
-                                        </h3>
-                                        <p class="meta">In <a href="{{ route('galleries.show', $gallery) }}">{{ $gallery->title }}</a></p>
-                                        <p class="meta">Uploaded {{ $image->created_at?->diffForHumans() ?? 'recently' }}</p>
-                                    </div>
-                                </article>
-                            @endforeach
-                        </div>
-                    @endif
+                    @include('home.widgets.recent-uploads')
                 </div>
             </article>
         </div>
@@ -129,75 +77,19 @@
 
     <template id="widget-template-gallery_updates">
         <div>
-            @if ($galleryUpdates->isEmpty())
-                <p>No recent gallery updates.</p>
-            @else
-                <div class="gallery-update-grid">
-                    @foreach ($galleryUpdates as $gallery)
-                        @php
-                            $ownerName = $gallery->owner?->display_name ?? 'Unknown owner';
-                        @endphp
-                        <article class="gallery-update-card">
-                            <a class="gallery-update-thumb-link" href="{{ route('galleries.show', $gallery) }}">
-                                <img
-                                    class="gallery-update-thumb"
-                                    src="{{ $gallery->hasPreviewImage() ? route('galleries.preview', $gallery) : asset('images/bluehour_atlas_icon/bluehour_atlas_icon_transparent_128.png') }}"
-                                    alt="{{ $gallery->title }} preview image"
-                                >
-                            </a>
-                            <div class="gallery-update-body">
-                                <p class="gallery-update-owner">
-                                    <a href="{{ route('galleries.show', $gallery) }}"><strong>{{ $gallery->title }}</strong></a>
-                                    <span>/</span>
-                                    <em title="{{ $ownerName }}">{{ $ownerName }}</em>
-                                </p>
-                                <p class="meta">Updated {{ $gallery->updated_at?->diffForHumans() ?? 'recently' }}</p>
-                            </div>
-                        </article>
-                    @endforeach
-                </div>
-            @endif
+            @include('home.widgets.archive-updates')
+        </div>
+    </template>
+
+    <template id="widget-template-quick_upload">
+        <div>
+            @include('home.widgets.quick-upload')
         </div>
     </template>
 
     <template id="widget-template-recent_uploads">
         <div>
-            @if ($recentUploads->isEmpty())
-                <p>{{ $isPersonalUploads ? 'No recent uploads yet.' : 'No recent public uploads yet.' }}</p>
-            @else
-                <div class="recent-upload-grid">
-                    @foreach ($recentUploads as $link)
-                        @php
-                            $gallery = $link['gallery'];
-                            $image = $link['image'];
-                        @endphp
-                        <article class="recent-upload-card">
-                            <a class="recent-upload-thumb-link" href="{{ route('images.show', [$gallery, $image]) }}">
-                                <img
-                                    class="recent-upload-thumb"
-                                    src="{{ $link['thumb_url'] }}"
-                                    alt="{{ $image->original_filename }}"
-                                >
-                                <span class="recent-upload-hover-preview" aria-hidden="true">
-                                    <img
-                                        src="{{ route('images.variant', [$gallery, $image, 'display']) }}"
-                                        alt="{{ $image->original_filename }} preview"
-                                    >
-                                </span>
-                            </a>
-                            <div class="recent-upload-body">
-                                <h3 class="recent-upload-title">
-                                    <a href="{{ route('images.show', [$gallery, $image]) }}" title="{{ $image->original_filename }}">
-                                    {{ $image->original_filename }}
-                                    </a>
-                                </h3>
-                                <p class="meta">In <a href="{{ route('galleries.show', $gallery) }}">{{ $gallery->title }}</a></p>
-                                <p class="meta">Uploaded {{ $image->created_at?->diffForHumans() ?? 'recently' }}</p>
-                            </div>
-                        </article>
-                    @endforeach
-                </div>
-            @endif
+            @include('home.widgets.recent-uploads')
         </div>
     </template>
 @else

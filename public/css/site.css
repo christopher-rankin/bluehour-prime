@@ -91,6 +91,7 @@ a:hover {
     left: var(--header-logo-left);
     width: var(--header-logo-size);
     height: var(--header-logo-size);
+    padding: calc(var(--header-logo-size) * 0.133);
     display: block;
     z-index: 9;
 }
@@ -100,8 +101,6 @@ a:hover {
     height: 100%;
     display: block;
     object-fit: contain;
-    border-radius: 50%;
-    clip-path: circle(49.9% at 50% 50%);
     filter: none;
 }
 
@@ -1044,6 +1043,78 @@ td {
     gap: 0.6rem;
 }
 
+.quick-upload-widget {
+    display: grid;
+    gap: 0.65rem;
+}
+
+.quick-upload-form {
+    display: grid;
+    gap: 0.45rem;
+}
+
+.quick-upload-form-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.quick-upload-browse {
+    position: relative;
+    display: inline-block;
+    border-radius: 6px;
+    padding: 0.45rem 0.75rem;
+    background: var(--accent);
+    color: var(--button-ink);
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.quick-upload-input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.quick-upload-filename {
+    min-width: 0;
+    padding: 0 0.1rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.quick-upload-status,
+.quick-upload-empty {
+    margin: 0;
+}
+
+.quick-upload-thumb-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    align-items: flex-start;
+}
+
+.quick-upload-thumb-link {
+    display: block;
+    width: 58px;
+    height: 58px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--card) 90%, black 10%);
+}
+
+.quick-upload-thumb {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
 .gallery-update-card {
     display: grid;
     grid-template-columns: 90px minmax(0, 1fr);
@@ -1338,6 +1409,11 @@ td {
         --breadcrumb-band-height: 2.35rem;
         --header-content-offset: 65px;
         --content-left-offset: calc((var(--header-logo-size) * 0.5) + 2px);
+    }
+
+    .quick-upload-form-row {
+        grid-template-columns: 1fr;
+        align-items: stretch;
     }
 }
 

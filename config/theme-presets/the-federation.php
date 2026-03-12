@@ -8,7 +8,7 @@ return [
         'card' => '#f1f4f7',
         'ink' => '#1e2833',
         'muted' => '#566677',
-        'accent' => '#5f84ad',
+        'accent' => '#57514f',
         'border' => '#8e9aac',
         'header-bg' => '#d0d8e2',
         'bg-glow' => '#e4eaf0',

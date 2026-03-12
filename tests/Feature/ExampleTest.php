@@ -18,8 +18,9 @@ class ExampleTest extends TestCase
         $response->assertSee('Sign in to your account');
         $response->assertSee('Register for an account');
         $response->assertSee('Bluehour Atlas');
-        $response->assertDontSee('Gallery Updates');
+        $response->assertDontSee('Archive Updates');
         $response->assertDontSee('Recent Image Uploads');
+        $response->assertDontSee('Quick Upload');
         $response->assertSee('Sign in to Bluehour Atlas');
         $response->assertSee('name="email"', false);
         $response->assertSee('name="password"', false);
@@ -35,7 +36,8 @@ class ExampleTest extends TestCase
         $response = $this->actingAs($user)->get('/');
 
         $response->assertOk();
-        $response->assertSee('Gallery Updates');
+        $response->assertSee('Archive Updates');
+        $response->assertSee('Quick Upload');
         $response->assertSee('Recent Image Uploads');
         $response->assertSee('id="dashboard-cancel-toggle" hidden', false);
     }
@@ -70,6 +72,7 @@ class ExampleTest extends TestCase
             'layout' => [
                 ['id' => 'archive_stats-1', 'type' => 'archive_stats', 'x' => 0, 'y' => 0, 'w' => 4, 'h' => 3],
                 ['id' => 'gallery_updates-1', 'type' => 'gallery_updates', 'x' => 4, 'y' => 0, 'w' => 8, 'h' => 6],
+                ['id' => 'quick_upload-1', 'type' => 'quick_upload', 'x' => 0, 'y' => 6, 'w' => 4, 'h' => 4],
             ],
         ];
 
