@@ -11,12 +11,12 @@
         </div>
         @if ($canManage)
             <div class="card-actions">
-                <a class="btn-link" href="{{ route('galleries.edit', $gallery) }}">Edit Gallery</a>
+                <a class="btn-link" href="{{ route('galleries.edit', $gallery) }}">Edit Archive Entry</a>
                 @if (auth()->id() === (int) $gallery->owner_user_id)
-                    <form method="post" action="{{ route('galleries.destroy', $gallery) }}" class="inline-form" onsubmit="return confirm('Delete this gallery permanently? This cannot be undone.');">
+                    <form method="post" action="{{ route('galleries.destroy', $gallery) }}" class="inline-form" onsubmit="return confirm('Delete this archive entry permanently? This cannot be undone.');">
                         @csrf
                         @method('DELETE')
-                        <button type="submit">Delete Gallery</button>
+                        <button type="submit">Delete Archive Entry</button>
                     </form>
                 @endif
             </div>
@@ -24,7 +24,7 @@
     </div>
 
     @if ($galleryImages->isEmpty())
-        <p>No images in this gallery.</p>
+        <p>No images in this archive entry.</p>
     @else
         <div class="thumb-grid">
             @foreach ($galleryImages as $item)

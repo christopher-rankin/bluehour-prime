@@ -1,16 +1,16 @@
 @extends('layouts.app')
 
-@section('title', 'Assign Galleries')
+@section('title', 'Assign Archive Entries')
 
 @section('content')
 <section class="gallery-select-shell">
-    <h1>Assign Galleries</h1>
+    <h1>Assign Archive Entries</h1>
     <p><strong>{{ $image->original_filename }}</strong></p>
 
     <form method="post" action="{{ route('library.images.galleries.update', $image) }}" class="stack-form">
         @csrf
         <fieldset>
-            <legend>Galleries</legend>
+            <legend>Archive Entries</legend>
             <div class="gallery-select-grid">
                 @foreach ($galleries as $gallery)
                     <label class="gallery-select-card">

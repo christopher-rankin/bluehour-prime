@@ -19,7 +19,7 @@
                     <p>{{ $image->original_filename }}</p>
                     <p class="meta">{{ $image->width }}x{{ $image->height }}</p>
                     <div class="card-actions">
-                        <a class="btn-link" href="{{ route('library.images.galleries.edit', $image) }}">Manage Galleries</a>
+                        <a class="btn-link" href="{{ route('library.images.galleries.edit', $image) }}">Manage Archive Entries</a>
                         @if (auth()->id() === (int) $image->owner_user_id)
                             <form method="post" action="{{ route('library.images.destroy', $image) }}" class="inline-form" onsubmit="return confirm('Delete this image permanently? This cannot be undone.');">
                                 @csrf

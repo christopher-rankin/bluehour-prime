@@ -144,6 +144,8 @@ a:hover {
     flex-wrap: wrap;
     gap: calc(0.95rem + 5px);
     margin-top: 0;
+    position: relative;
+    top: -5px;
     margin-left: auto;
 }
 
@@ -321,6 +323,7 @@ a:hover {
     gap: 0.35rem;
     font-size: 0.9rem;
     width: 100%;
+    margin-left: -10px;
 }
 
 .breadcrumb-link {
@@ -1441,6 +1444,7 @@ td {
 
     .primary-nav {
         margin-top: 0;
+        top: 0;
         display: grid;
         gap: 0.45rem;
         justify-items: end;
@@ -1477,6 +1481,10 @@ td {
     .breadcrumb-row {
         padding-top: 0.35rem;
         padding-left: 0;
+    }
+
+    .breadcrumbs {
+        margin-left: 0;
     }
 
     .content-shell {

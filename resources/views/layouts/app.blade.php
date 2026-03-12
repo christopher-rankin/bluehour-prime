@@ -2,6 +2,8 @@
 @php
     $defaultTheme = config('themes.default', 'light');
     $activeTheme = auth()->check() ? auth()->user()->preferredTheme() : $defaultTheme;
+    $currentUser = auth()->user();
+    $avatarTooltip = null;
 
     $route = request()->route();
     $routeName = $route?->getName() ?? '';
@@ -25,9 +27,29 @@
         ];
     };
 
+    if ($currentUser) {
+        $formattedName = trim(implode(' ', array_filter([
+            $currentUser->title,
+            $currentUser->first_name,
+            $currentUser->last_name,
+        ], fn ($part) => filled($part))));
+
+        if ($formattedName === '') {
+            $formattedName = $currentUser->display_name;
+        }
+
+        $avatarTooltip = $formattedName."\n".$currentUser->email;
+    }
+
     if ($routeName !== 'home') {
         if (request()->routeIs('galleries.index')) {
-            $addCrumb('Galleries', route('galleries.index'), true);
+            $addCrumb('The Archive', route('galleries.index'), true);
+        } elseif (request()->routeIs('expeditions.*')) {
+            $addCrumb('Expeditions', route('expeditions.index'), true);
+        } elseif (request()->routeIs('logbook.*')) {
+            $addCrumb('Logbook', route('logbook.index'), true);
+        } elseif (request()->routeIs('observations.*')) {
+            $addCrumb('Observations', route('observations.index'), true);
         } elseif (request()->routeIs('account.*')) {
             $addCrumb('Account', route('account.edit'), true);
         } elseif (request()->routeIs('upload.*')) {
@@ -38,16 +60,16 @@
             $addCrumb('Library', route('library.index'));
             $addCrumb('Image '.($image?->id ?? ''), null, true);
         } elseif (request()->routeIs('galleries.create') || request()->routeIs('galleries.store')) {
-            $addCrumb('Galleries', route('galleries.index'));
-            $addCrumb('New Gallery', null, true);
+            $addCrumb('The Archive', route('galleries.index'));
+            $addCrumb('New Archive Entry', null, true);
         } elseif (request()->routeIs('galleries.edit') || request()->routeIs('galleries.update')) {
-            $addCrumb('Galleries', route('galleries.index'));
-            $addCrumb($gallery?->title ?? 'Gallery', null, true);
+            $addCrumb('The Archive', route('galleries.index'));
+            $addCrumb($gallery?->title ?? 'Archive Entry', null, true);
         } elseif (request()->routeIs('galleries.show')) {
-            $addCrumb('Galleries', route('galleries.index'));
-            $addCrumb($gallery?->title ?? 'Gallery', null, true);
+            $addCrumb('The Archive', route('galleries.index'));
+            $addCrumb($gallery?->title ?? 'Archive Entry', null, true);
         } elseif (request()->routeIs('images.show')) {
-            $addCrumb('Galleries', route('galleries.index'));
+            $addCrumb('The Archive', route('galleries.index'));
             if ($gallery) {
                 $addCrumb($gallery->title, route('galleries.show', $gallery));
             }
@@ -104,12 +126,15 @@
                     <span class="menu-item"><a href="{{ route('home') }}">Home</a></span>
                     @auth
                         <span class="menu-item has-submenu">
-                            <button class="menu-trigger" type="button" aria-haspopup="true" aria-expanded="false">Galleries</button>
-                            <span class="submenu" role="menu" aria-label="Galleries">
-                                <a role="menuitem" href="{{ route('galleries.index') }}">My Galleries</a>
-                                <a role="menuitem" href="{{ route('galleries.create') }}">New Gallery</a>
+                            <button class="menu-trigger" type="button" aria-haspopup="true" aria-expanded="false" title="Photo libraries">The Archive</button>
+                            <span class="submenu" role="menu" aria-label="The Archive">
+                                <a role="menuitem" href="{{ route('galleries.index') }}">My Archive</a>
+                                <a role="menuitem" href="{{ route('galleries.create') }}">New Archive Entry</a>
                             </span>
                         </span>
+                        <span class="menu-item"><a href="{{ route('expeditions.index') }}" title="Location shoots">Expeditions</a></span>
+                        <span class="menu-item"><a href="{{ route('logbook.index') }}" title="Photography notes and blog">Logbook</a></span>
+                        <span class="menu-item"><a href="{{ route('observations.index') }}" title="Technical insights">Observations</a></span>
                         <span class="menu-item has-submenu">
                             <button class="menu-trigger" type="button" aria-haspopup="true" aria-expanded="false">Images</button>
                             <span class="submenu" role="menu" aria-label="Images">
@@ -129,7 +154,7 @@
 
                 @auth
                     <span class="nav-user">
-                        <a class="nav-user-link nav-user-avatar-link" href="{{ route('account.edit') }}" aria-label="Open profile">
+                        <a class="nav-user-link nav-user-avatar-link" href="{{ route('account.edit') }}" aria-label="Open profile" title="{{ $avatarTooltip }}">
                             <img class="avatar avatar-sm" src="{{ auth()->user()->avatarUrl(48) }}" alt="{{ auth()->user()->display_name }} avatar">
                         </a>
                     </span>

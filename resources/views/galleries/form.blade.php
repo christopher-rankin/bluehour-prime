@@ -1,10 +1,10 @@
 @extends('layouts.app')
 
-@section('title', $gallery ? 'Edit Gallery' : 'New Gallery')
+@section('title', $gallery ? 'Edit Archive Entry' : 'New Archive Entry')
 
 @section('content')
 <section class="form-shell">
-    <h1>{{ $gallery ? 'Edit Gallery' : 'Create Gallery' }}</h1>
+    <h1>{{ $gallery ? 'Edit Archive Entry' : 'Create Archive Entry' }}</h1>
 
     <form id="gallery-form" method="post" action="{{ $gallery ? route('galleries.update', $gallery) : route('galleries.store') }}" enctype="multipart/form-data" class="stack-form">
         @csrf
@@ -33,7 +33,7 @@
         </label>
 
         <fieldset>
-            <legend>Allowed Users (for private galleries)</legend>
+            <legend>Allowed Users (for private archive entries)</legend>
             <div class="allowed-users-grid">
                 @php
                     $oldPermitted = old('permitted_user_ids');
@@ -65,7 +65,7 @@
         @endphp
 
         <fieldset>
-            <legend>Gallery Preview Image</legend>
+            <legend>Archive Preview Image</legend>
             <div class="stack-form">
                 @if ($hasCurrentPreview)
                     <div class="gallery-preview-current">
@@ -158,5 +158,5 @@
 @endsection
 
 @section('footer_actions')
-    <button type="submit" form="gallery-form">{{ $gallery ? 'Save Changes' : 'Save Gallery' }}</button>
+    <button type="submit" form="gallery-form">{{ $gallery ? 'Save Changes' : 'Save Archive Entry' }}</button>
 @endsection

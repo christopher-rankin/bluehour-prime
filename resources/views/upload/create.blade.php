@@ -17,7 +17,7 @@
         </section>
 
         <fieldset>
-            <legend>Add uploaded files to galleries</legend>
+            <legend>Add uploaded files to archive entries</legend>
             @php
                 $selectedGalleryIds = collect(old('gallery_ids', []))->map(fn ($id) => (int) $id)->all();
             @endphp

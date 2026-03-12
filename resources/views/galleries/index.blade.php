@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Galleries')
+@section('title', 'The Archive')
 
 @section('header_stats')
     @include('partials.archive-stats-inline', ['archiveStats' => $archiveStats])
@@ -8,9 +8,9 @@
 
 @section('content')
 <section>
-    <h1>Galleries</h1>
+    <h1>The Archive</h1>
     @if ($galleries->isEmpty())
-        <p>No galleries yet.</p>
+        <p>No archive entries yet.</p>
     @else
         <div class="gallery-grid">
             @foreach ($galleries as $gallery)
@@ -40,12 +40,12 @@
                         @if (auth()->id() === (int) $gallery->owner_user_id)
                             <div class="card-actions">
                                 <form method="get" action="{{ route('galleries.edit', $gallery) }}" class="inline-form">
-                                    <button type="submit">Edit Gallery</button>
+                                    <button type="submit">Edit Entry</button>
                                 </form>
-                                <form method="post" action="{{ route('galleries.destroy', $gallery) }}" class="inline-form" onsubmit="return confirm('Delete this gallery permanently? This cannot be undone.');">
+                                <form method="post" action="{{ route('galleries.destroy', $gallery) }}" class="inline-form" onsubmit="return confirm('Delete this archive entry permanently? This cannot be undone.');">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit">Delete Gallery</button>
+                                    <button type="submit">Delete Entry</button>
                                 </form>
                             </div>
                         @endif
@@ -59,6 +59,6 @@
 
 @section('footer_actions')
     <form method="get" action="{{ route('galleries.create') }}" class="inline-form">
-        <button type="submit">Create Gallery</button>
+        <button type="submit">Create Entry</button>
     </form>
 @endsection
