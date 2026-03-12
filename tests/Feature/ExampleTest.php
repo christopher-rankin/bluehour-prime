@@ -58,7 +58,7 @@ class ExampleTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Last Login');
-        $response->assertSee('Galleries');
+        $response->assertSee('Archives');
         $response->assertSee('Images');
     }
 

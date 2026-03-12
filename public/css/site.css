@@ -100,6 +100,9 @@ a:hover {
     height: 100%;
     display: block;
     object-fit: contain;
+    border-radius: 50%;
+    clip-path: circle(49.9% at 50% 50%);
+    filter: none;
 }
 
 .nav-row {
