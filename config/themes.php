@@ -2,6 +2,7 @@
 
 $bluehourAtlas = require __DIR__.'/theme-presets/bluehour-atlas.php';
 $theFederation = require __DIR__.'/theme-presets/the-federation.php';
+$theFederationBlue = require __DIR__.'/theme-presets/the-federation-blue.php';
 $enterpriseD = require __DIR__.'/theme-presets/enterprise-d.php';
 
 return [
@@ -9,6 +10,7 @@ return [
     'presets' => [
         'bluehour-atlas' => $bluehourAtlas,
         'the-federation' => $theFederation,
+        'the-federation-blue' => $theFederationBlue,
         'enterprise-d' => $enterpriseD,
         'light' => [
             'label' => 'Light',
