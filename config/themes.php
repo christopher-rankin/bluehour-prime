@@ -1,11 +1,15 @@
 <?php
 
 $bluehourAtlas = require __DIR__.'/theme-presets/bluehour-atlas.php';
+$theFederation = require __DIR__.'/theme-presets/the-federation.php';
+$enterpriseD = require __DIR__.'/theme-presets/enterprise-d.php';
 
 return [
     'default' => 'bluehour-atlas',
     'presets' => [
         'bluehour-atlas' => $bluehourAtlas,
+        'the-federation' => $theFederation,
+        'enterprise-d' => $enterpriseD,
         'light' => [
             'label' => 'Light',
             'tokens' => [
@@ -21,6 +25,13 @@ return [
                 'button-ink' => '#ffffff',
                 'link' => '#1a4aa8',
                 'link-visited' => '#9b5ea8',
+                'header-line-top' => '#ffffff',
+                'header-line-mid' => '#ced5d2',
+                'header-line-bottom' => '#84938e',
+                'shadow-rgb' => '55 69 73',
+                'overlay-rgb' => '18 28 34',
+                'overlay-ink' => '#f7f9fb',
+                'lightbox-rgb' => '24 36 42',
             ],
         ],
         'dark' => [
@@ -38,6 +49,13 @@ return [
                 'button-ink' => '#07100d',
                 'link' => '#8ddbc3',
                 'link-visited' => '#c8dd9f',
+                'header-line-top' => '#cfe7dd',
+                'header-line-mid' => '#5b8578',
+                'header-line-bottom' => '#15231f',
+                'shadow-rgb' => '3 8 7',
+                'overlay-rgb' => '7 10 12',
+                'overlay-ink' => '#eef6f2',
+                'lightbox-rgb' => '6 10 11',
             ],
         ],
     ],
