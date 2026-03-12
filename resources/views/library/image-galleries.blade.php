@@ -17,7 +17,7 @@
                         <input type="checkbox" name="gallery_ids[]" value="{{ $gallery->id }}" @checked(in_array($gallery->id, $selectedGalleryIds, true))>
                         <img
                             class="gallery-select-thumb"
-                            src="{{ $gallery->hasPreviewImage() ? route('galleries.preview', $gallery) : asset('images/bluehour_archive_icon/bluehour_archive_icon_transparent_128.png') }}"
+                            src="{{ $gallery->hasPreviewImage() ? route('galleries.preview', $gallery) : asset('images/bluehour_atlas_icon/bluehour_atlas_icon_transparent_128.png') }}"
                             alt="{{ $gallery->title }} preview image"
                         >
                         <span class="gallery-select-title">{{ $gallery->title }}</span>

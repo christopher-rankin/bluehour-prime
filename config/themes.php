@@ -1,11 +1,11 @@
 <?php
 
-$bluehourArchive = require __DIR__.'/theme-presets/bluehour-archive.php';
+$bluehourAtlas = require __DIR__.'/theme-presets/bluehour-atlas.php';
 
 return [
-    'default' => 'bluehour-archive',
+    'default' => 'bluehour-atlas',
     'presets' => [
-        'bluehour-archive' => $bluehourArchive,
+        'bluehour-atlas' => $bluehourAtlas,
         'light' => [
             'label' => 'Light',
             'tokens' => [

@@ -17,10 +17,10 @@ class ExampleTest extends TestCase
         $response->assertOk();
         $response->assertSee('Sign in to your account');
         $response->assertSee('Register for an account');
-        $response->assertSee('Bluehour Archive');
+        $response->assertSee('Bluehour Atlas');
         $response->assertDontSee('Gallery Updates');
         $response->assertDontSee('Recent Image Uploads');
-        $response->assertSee('Sign in to Bluehour Archive');
+        $response->assertSee('Sign in to Bluehour Atlas');
         $response->assertSee('name="email"', false);
         $response->assertSee('name="password"', false);
         $response->assertDontSee('aria-label="Breadcrumb"', false);

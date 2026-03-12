@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Bluehour Archive | Home')
+@section('title', 'Bluehour Atlas | Home')
 
 @section('header_stats')
     @auth
@@ -40,7 +40,7 @@
             data-columns="12"
             data-row-height="44"
             data-grid-gap="10"
-            data-storage-key="bluehour-dashboard-{{ auth()->id() ?? 'guest' }}"
+            data-storage-key="bluehour-atlas-dashboard-{{ auth()->id() ?? 'guest' }}"
             data-initial-layout='@json($dashboardLayout)'
             data-layout-save-url="{{ auth()->check() ? route('home.layout.update') : '' }}"
             data-csrf-token="{{ csrf_token() }}"
@@ -62,7 +62,7 @@
                                     <a class="gallery-update-thumb-link" href="{{ route('galleries.show', $gallery) }}">
                                         <img
                                             class="gallery-update-thumb"
-                                            src="{{ $gallery->hasPreviewImage() ? route('galleries.preview', $gallery) : asset('images/bluehour_archive_icon/bluehour_archive_icon_transparent_128.png') }}"
+                                            src="{{ $gallery->hasPreviewImage() ? route('galleries.preview', $gallery) : asset('images/bluehour_atlas_icon/bluehour_atlas_icon_transparent_128.png') }}"
                                             alt="{{ $gallery->title }} preview image"
                                         >
                                     </a>
@@ -141,7 +141,7 @@
                             <a class="gallery-update-thumb-link" href="{{ route('galleries.show', $gallery) }}">
                                 <img
                                     class="gallery-update-thumb"
-                                    src="{{ $gallery->hasPreviewImage() ? route('galleries.preview', $gallery) : asset('images/bluehour_archive_icon/bluehour_archive_icon_transparent_128.png') }}"
+                                    src="{{ $gallery->hasPreviewImage() ? route('galleries.preview', $gallery) : asset('images/bluehour_atlas_icon/bluehour_atlas_icon_transparent_128.png') }}"
                                     alt="{{ $gallery->title }} preview image"
                                 >
                             </a>
@@ -204,7 +204,7 @@
     <section class="guest-home-shell">
         <article class="dash-widget guest-signin-widget">
             <header class="dash-widget-header">
-                <h3 class="dash-widget-title">Sign in to Bluehour Archive</h3>
+                <h3 class="dash-widget-title">Sign in to Bluehour Atlas</h3>
             </header>
             <div class="dash-widget-body">
                 <form method="post" action="{{ route('login.submit') }}" class="stack-form guest-signin-form">

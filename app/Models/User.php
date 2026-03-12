@@ -91,13 +91,19 @@ class User extends Authenticatable
     {
         $defaultTheme = (string) config('themes.default', 'light');
         $allowedThemes = array_keys(config('themes.presets', []));
+        $themePreference = $this->theme_preference;
+
+        // Preserve legacy preference values after the Bluehour rename.
+        if ($themePreference === 'bluehour-archive') {
+            $themePreference = 'bluehour-atlas';
+        }
 
         if (count($allowedThemes) === 0) {
             $allowedThemes = [$defaultTheme];
         }
 
-        return in_array($this->theme_preference, $allowedThemes, true)
-            ? $this->theme_preference
+        return in_array($themePreference, $allowedThemes, true)
+            ? $themePreference
             : $defaultTheme;
     }
 }

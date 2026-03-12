@@ -3,7 +3,7 @@
 @endphp
 <div
     class="archive-stats-inline"
-    aria-label="Archive statistics"
+    aria-label="Atlas statistics"
     @if ($liveStatsUrl)
         data-live-stats-url="{{ $liveStatsUrl }}"
     @endif

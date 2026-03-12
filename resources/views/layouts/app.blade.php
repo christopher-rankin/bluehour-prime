@@ -78,7 +78,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', 'Bluehour Archive')</title>
+    <title>@yield('title', 'Bluehour Atlas')</title>
     <style>
         @include('layouts.theme-vars')
     </style>
@@ -87,18 +87,18 @@
 <body class="{{ $isGuestHome ? 'is-guest-home' : '' }}">
 <header class="site-header">
     <div class="container nav-row">
-        <a class="header-logo-link" href="{{ route('home') }}" aria-label="Bluehour Archive Home" title="Bluehour Archive">
+        <a class="header-logo-link" href="{{ route('home') }}" aria-label="Bluehour Atlas Home" title="Bluehour Atlas">
             <img
                 class="header-logo-image"
-                src="{{ asset('images/bluehour_archive_icon/bluehour_archive_icon_transparent_256.png') }}"
-                alt="Bluehour Archive icon"
+                src="{{ asset('images/bluehour_atlas_icon/bluehour_atlas_icon_transparent_256.png') }}"
+                alt="Bluehour Atlas icon"
             >
         </a>
 
         <div class="nav-shell">
             <div class="top-nav-row">
                 @if ($isGuestHome)
-                    <a class="menu-app-name" href="{{ route('home') }}">Bluehour Archive</a>
+                    <a class="menu-app-name" href="{{ route('home') }}">Bluehour Atlas</a>
                 @endif
                 <nav class="primary-nav" aria-label="Primary">
                     <span class="menu-item"><a href="{{ route('home') }}">Home</a></span>
