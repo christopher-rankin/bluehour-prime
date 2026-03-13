@@ -686,6 +686,7 @@
             const widget = form.closest('.quick-upload-widget');
             const applyButton = widget?.querySelector('[data-quick-upload-apply]');
             const cancelButton = widget?.querySelector('[data-quick-upload-cancel]');
+            const list = widget?.querySelector('[data-quick-upload-list]');
 
             const syncSelectedFile = function () {
                 const selected = input?.files && input.files[0] ? input.files[0].name : 'No image selected';
@@ -842,26 +843,71 @@
                     });
             });
 
+            list?.addEventListener('click', function (event) {
+                const removeButton = event.target.closest('[data-quick-upload-remove]');
+                if (!removeButton) {
+                    return;
+                }
+
+                event.preventDefault();
+
+                const removeUrl = removeButton.dataset.removeUrl;
+                const draftId = removeButton.dataset.draftId;
+                if (!removeUrl || !draftId) {
+                    return;
+                }
+
+                setQuickUploadBusy(true);
+                if (status) {
+                    status.textContent = 'Discarding staged image...';
+                }
+
+                fetch(removeUrl, {
+                    method: 'POST',
+                    headers: {
+                        Accept: 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                    },
+                })
+                    .then(function (response) {
+                        return response.json().then(function (payload) {
+                            if (!response.ok) {
+                                const message = payload && payload.message ? payload.message : 'Could not discard staged image.';
+                                throw new Error(message);
+                            }
+                            return payload;
+                        });
+                    })
+                    .then(function (payload) {
+                        removeQuickUploadItem(payload && payload.draft_id ? payload.draft_id : draftId);
+                        if (status) {
+                            const count = payload && typeof payload.draft_count === 'number' ? payload.draft_count : countQuickUploadItems();
+                            status.textContent = count > 0
+                                ? count + ' staged upload' + (count === 1 ? '' : 's') + ' remaining.'
+                                : 'No staged quick uploads left.';
+                        }
+                    })
+                    .catch(function (error) {
+                        if (status) {
+                            status.textContent = error.message || 'Could not discard staged image.';
+                        }
+                    })
+                    .finally(function () {
+                        setQuickUploadBusy(false);
+                    });
+            });
+
             syncSelectedFile();
         });
     }
 
     function prependQuickUploadItem(item) {
-        if (!item || !item.thumb_url || !item.filename) {
+        if (!item || !item.thumb_url || !item.filename || !item.id) {
             return;
         }
 
         document.querySelectorAll('[data-quick-upload-list]').forEach(function (list) {
-            const thumb = document.createElement('span');
-            thumb.className = 'quick-upload-thumb-link';
-            thumb.title = item.filename;
-
-            const image = document.createElement('img');
-            image.className = 'quick-upload-thumb';
-            image.src = item.thumb_url;
-            image.alt = item.filename;
-
-            thumb.appendChild(image);
+            const thumb = buildQuickUploadThumb(item);
             list.prepend(thumb);
 
             while (list.children.length > 12) {
@@ -875,6 +921,22 @@
         document.querySelectorAll('[data-quick-upload-empty]').forEach(function (emptyState) {
             emptyState.hidden = true;
         });
+    }
+
+    function removeQuickUploadItem(draftId) {
+        document.querySelectorAll('[data-quick-upload-item][data-draft-id="' + String(draftId) + '"]').forEach(function (item) {
+            item.remove();
+        });
+
+        if (countQuickUploadItems() === 0) {
+            document.querySelectorAll('[data-quick-upload-actions]').forEach(function (actions) {
+                actions.hidden = true;
+            });
+
+            document.querySelectorAll('[data-quick-upload-empty]').forEach(function (emptyState) {
+                emptyState.hidden = false;
+            });
+        }
     }
 
     function clearQuickUploadItems() {
@@ -893,5 +955,37 @@
         document.querySelectorAll('[data-quick-upload-filename]').forEach(function (field) {
             field.textContent = 'No image selected';
         });
+    }
+
+    function countQuickUploadItems() {
+        const firstList = document.querySelector('[data-quick-upload-list]');
+        return firstList ? firstList.querySelectorAll('[data-quick-upload-item]').length : 0;
+    }
+
+    function buildQuickUploadThumb(item) {
+        const thumb = document.createElement('span');
+        thumb.className = 'quick-upload-thumb-link';
+        thumb.title = item.filename;
+        thumb.dataset.quickUploadItem = '';
+        thumb.dataset.draftId = String(item.id);
+
+        const discardButton = document.createElement('button');
+        discardButton.type = 'button';
+        discardButton.className = 'quick-upload-thumb-discard';
+        discardButton.dataset.quickUploadRemove = '';
+        discardButton.dataset.removeUrl = item.remove_url || ('/upload/quick/drafts/' + encodeURIComponent(item.id) + '/discard');
+        discardButton.dataset.draftId = String(item.id);
+        discardButton.setAttribute('aria-label', 'Discard ' + item.filename);
+        discardButton.title = 'Discard ' + item.filename;
+        discardButton.textContent = 'x';
+
+        const image = document.createElement('img');
+        image.className = 'quick-upload-thumb';
+        image.src = item.thumb_url;
+        image.alt = item.filename;
+
+        thumb.append(discardButton, image);
+
+        return thumb;
     }
 })();

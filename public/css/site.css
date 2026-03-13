@@ -1100,6 +1100,7 @@ td {
 }
 
 .quick-upload-thumb-link {
+    position: relative;
     display: block;
     width: 58px;
     height: 58px;
@@ -1107,6 +1108,33 @@ td {
     border-radius: 8px;
     overflow: hidden;
     background: color-mix(in srgb, var(--card) 90%, black 10%);
+}
+
+.quick-upload-thumb-discard {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    z-index: 1;
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    padding: 0;
+    border-radius: 999px;
+    background: rgb(var(--overlay-rgb, 0 0 0) / 0.72);
+    color: var(--overlay-ink, #fff);
+    font-size: 11px;
+    line-height: 1;
+    display: grid;
+    place-items: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 140ms ease;
+}
+
+.quick-upload-thumb-link:hover .quick-upload-thumb-discard,
+.quick-upload-thumb-link:focus-within .quick-upload-thumb-discard {
+    opacity: 1;
+    pointer-events: auto;
 }
 
 .quick-upload-thumb {

@@ -202,6 +202,22 @@ class UploadController extends Controller
         ]);
     }
 
+    public function quickDiscardDraft(Request $request, QuickUploadDraft $draft): JsonResponse
+    {
+        if ((int) $draft->owner_user_id !== (int) $request->user()->id) {
+            abort(403);
+        }
+
+        $draftId = $draft->id;
+        $draft->delete();
+
+        return response()->json([
+            'discarded' => true,
+            'draft_id' => $draftId,
+            'draft_count' => QuickUploadDraft::where('owner_user_id', $request->user()->id)->count(),
+        ]);
+    }
+
     public function quickDraftThumb(Request $request, QuickUploadDraft $draft)
     {
         if ((int) $draft->owner_user_id !== (int) $request->user()->id) {

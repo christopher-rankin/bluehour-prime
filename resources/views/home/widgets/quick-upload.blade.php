@@ -25,7 +25,18 @@
 
     <div class="quick-upload-thumb-list" data-quick-upload-list>
         @foreach ($quickUploadDrafts as $item)
-            <span class="quick-upload-thumb-link" title="{{ $item['filename'] }}">
+            <span class="quick-upload-thumb-link" data-quick-upload-item data-draft-id="{{ $item['id'] }}" title="{{ $item['filename'] }}">
+                <button
+                    type="button"
+                    class="quick-upload-thumb-discard"
+                    data-quick-upload-remove
+                    data-remove-url="{{ $item['remove_url'] }}"
+                    data-draft-id="{{ $item['id'] }}"
+                    aria-label="Discard {{ $item['filename'] }}"
+                    title="Discard {{ $item['filename'] }}"
+                >
+                    x
+                </button>
                 <img
                     class="quick-upload-thumb"
                     src="{{ $item['thumb_url'] }}"

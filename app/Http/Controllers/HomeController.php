@@ -196,6 +196,7 @@ class HomeController extends Controller
                     'id' => $draft->id,
                     'filename' => $draft->original_filename,
                     'thumb_url' => route('upload.quick.draft.thumb', $draft),
+                    'remove_url' => route('upload.quick.draft.discard', $draft),
                 ];
             })
             ->values();
