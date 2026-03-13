@@ -410,7 +410,13 @@
             const w = interaction.originW + Math.round(dx / stepX);
             const h = interaction.originH + Math.round(dy / stepY);
             widget.w = snapToStops(w, meta.widthStops, meta.minW, columns - widget.x);
-            widget.h = snapToStops(h, widgetHeightStops(widget), meta.minH, 24);
+            widget.h = snapToStopsDirectional(
+                h,
+                widgetHeightStops(widget),
+                meta.minH,
+                24,
+                h > interaction.originH ? 'up' : (h < interaction.originH ? 'down' : 'nearest')
+            );
         }
 
         resolveAnchorPlacement(widget.id);
@@ -972,6 +978,43 @@
             }
             return closest;
         }, validStops[0]);
+    }
+
+    function snapToStopsDirectional(value, stops, min, max, direction) {
+        const clamped = clamp(value, min, max);
+        if (!Array.isArray(stops) || stops.length === 0) {
+            return clamped;
+        }
+
+        const validStops = stops
+            .map(function (stop) {
+                return Number.parseInt(stop, 10);
+            })
+            .filter(function (stop) {
+                return Number.isFinite(stop) && stop >= min && stop <= max;
+            })
+            .sort(function (a, b) {
+                return a - b;
+            });
+
+        if (validStops.length === 0) {
+            return clamped;
+        }
+
+        if (direction === 'up') {
+            return validStops.find(function (stop) {
+                return stop >= clamped;
+            }) || validStops[validStops.length - 1];
+        }
+
+        if (direction === 'down') {
+            const descending = validStops.slice().reverse();
+            return descending.find(function (stop) {
+                return stop <= clamped;
+            }) || validStops[0];
+        }
+
+        return snapToStops(clamped, validStops, min, max);
     }
 
     function applyEditMode() {

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Gallery;
 use App\Models\GalleryImage;
 use App\Models\ImageVariant;
 use App\Models\User;
@@ -25,6 +26,11 @@ class AccountController extends Controller
         $gravatarCandidates = $this->avatarService->gravatarCandidates($gravatarEmail);
         $nameParts = $this->splitDisplayName((string) $user->display_name);
         $backgroundPreference = $this->backgroundPreferenceState($user);
+        $selectedBackgroundGalleryId = $this->selectedBackgroundGalleryId(
+            $user,
+            isset($backgroundPreference['selected_image_id']) ? (int) $backgroundPreference['selected_image_id'] : null,
+            old('background_gallery_id') !== null ? (int) old('background_gallery_id') : null
+        );
 
         return view('account.edit', [
             'user' => $user,
@@ -32,11 +38,17 @@ class AccountController extends Controller
             'gravatarCandidates' => $gravatarCandidates,
             'themeOptions' => $this->themeOptions(),
             'backgroundTextureOptions' => $this->backgroundTextureOptions(),
-            'backgroundImageOptions' => $this->backgroundImageOptions($user, $backgroundPreference['selected_image_id']),
+            'backgroundGalleryOptions' => $this->backgroundGalleryOptions($user, $selectedBackgroundGalleryId),
+            'backgroundImageOptions' => $this->backgroundImageOptions(
+                $user,
+                $selectedBackgroundGalleryId,
+                $backgroundPreference['selected_image_id']
+            ),
             'themeBackgroundTexture' => $this->themeBackgroundTexture($user->preferredTheme()),
             'selectedBackgroundSource' => old('background_source', $backgroundPreference['source']),
             'selectedBackgroundTexture' => old('background_texture_slug', $backgroundPreference['texture_slug']),
             'selectedBackgroundImageId' => (int) old('background_image_id', $backgroundPreference['selected_image_id'] ?? 0),
+            'selectedBackgroundGalleryId' => (int) ($selectedBackgroundGalleryId ?? 0),
             'currentBackgroundImageUrl' => $backgroundPreference['image_url'],
             'titleOptions' => $this->titleOptions(),
             'selectedTitle' => old('title', (string) ($user->title ?? '')),
@@ -68,6 +80,7 @@ class AccountController extends Controller
             'gravatar_email' => ['nullable', 'email', 'max:255'],
             'gravatar_url' => ['nullable', 'url', 'max:2048'],
             'background_source' => ['required', Rule::in(['none', 'image', 'texture'])],
+            'background_gallery_id' => ['nullable', 'integer'],
             'background_image_id' => ['nullable', 'integer'],
             'background_texture_slug' => ['nullable', Rule::in(array_keys($this->backgroundTextureOptions()))],
         ]);
@@ -260,6 +273,30 @@ class AccountController extends Controller
         ]);
     }
 
+    public function backgroundGalleryImages(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $selectedGalleryId = $this->normalizedAccessibleBackgroundGalleryId(
+            $user,
+            $request->filled('gallery_id') ? (int) $request->input('gallery_id') : null
+        );
+        $selectedImageId = $this->normalizedAccessibleBackgroundImageId(
+            $user,
+            $request->filled('selected_image_id') ? (int) $request->input('selected_image_id') : null
+        );
+        $imageOptions = $this->backgroundImageOptions($user, $selectedGalleryId, $selectedImageId);
+
+        return response()->json([
+            'gallery_id' => $selectedGalleryId,
+            'image_count' => count($imageOptions),
+            'html' => view('account.partials.background-image-options', [
+                'backgroundImageOptions' => $imageOptions,
+                'selectedBackgroundGalleryId' => (int) ($selectedGalleryId ?? 0),
+                'selectedBackgroundImageId' => (int) ($selectedImageId ?? 0),
+            ])->render(),
+        ]);
+    }
+
     private function themeOptions(): array
     {
         $themeOptions = config('themes.presets', []);
@@ -346,14 +383,56 @@ class AccountController extends Controller
         ];
     }
 
-    private function backgroundImageOptions(User $user, ?int $selectedImageId = null): array
+    private function backgroundGalleryOptions(User $user, ?int $selectedGalleryId = null): array
     {
+        $galleries = GalleryImage::query()
+            ->with('gallery:id,title,slug,visibility,owner_user_id')
+            ->orderByDesc('created_at')
+            ->get()
+            ->filter(function (GalleryImage $galleryImage) use ($user): bool {
+                return (bool) $galleryImage->gallery
+                    && $galleryImage->gallery->isViewableBy($user);
+            })
+            ->map(fn (GalleryImage $galleryImage): ?Gallery => $galleryImage->gallery)
+            ->filter()
+            ->unique('id')
+            ->sortBy('title', SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
+
+        if ($selectedGalleryId && ! $galleries->contains(fn (Gallery $gallery): bool => (int) $gallery->id === $selectedGalleryId)) {
+            $selectedGallery = Gallery::query()
+                ->select(['id', 'title', 'slug', 'visibility', 'owner_user_id'])
+                ->where('id', $selectedGalleryId)
+                ->whereHas('galleryImages')
+                ->first();
+
+            if ($selectedGallery && $selectedGallery->isViewableBy($user)) {
+                $galleries->prepend($selectedGallery);
+            }
+        }
+
+        return $galleries
+            ->map(fn (Gallery $gallery): array => [
+                'id' => $gallery->id,
+                'title' => $gallery->title,
+            ])
+            ->values()
+            ->all();
+    }
+
+    private function backgroundImageOptions(User $user, ?int $selectedGalleryId = null, ?int $selectedImageId = null): array
+    {
+        if (! $selectedGalleryId) {
+            return [];
+        }
+
         $links = GalleryImage::query()
             ->with([
                 'gallery:id,title,slug,visibility,owner_user_id',
                 'image:id,owner_user_id,original_filename,created_at',
                 'image.variants:id,image_id,variant_type,stored_filename',
             ])
+            ->where('gallery_id', $selectedGalleryId)
             ->orderByDesc('created_at')
             ->limit(120)
             ->get()
@@ -404,6 +483,46 @@ class AccountController extends Controller
             })
             ->values()
             ->all();
+    }
+
+    private function selectedBackgroundGalleryId(User $user, ?int $selectedImageId = null, ?int $requestedGalleryId = null): ?int
+    {
+        $normalizedRequestedGalleryId = $this->normalizedAccessibleBackgroundGalleryId($user, $requestedGalleryId);
+        if ($normalizedRequestedGalleryId) {
+            return $normalizedRequestedGalleryId;
+        }
+
+        if (! $selectedImageId) {
+            return null;
+        }
+
+        $galleryImage = GalleryImage::query()
+            ->with('gallery:id,title,slug,visibility,owner_user_id')
+            ->where('image_id', $selectedImageId)
+            ->latest('created_at')
+            ->get()
+            ->first(function (GalleryImage $link) use ($user): bool {
+                return (bool) $link->gallery && $link->gallery->isViewableBy($user);
+            });
+
+        return $galleryImage?->gallery ? (int) $galleryImage->gallery->id : null;
+    }
+
+    private function normalizedAccessibleBackgroundGalleryId(User $user, ?int $galleryId): ?int
+    {
+        if (! $galleryId || $galleryId <= 0) {
+            return null;
+        }
+
+        $gallery = Gallery::query()
+            ->select(['id', 'title', 'slug', 'visibility', 'owner_user_id'])
+            ->where('id', $galleryId)
+            ->whereHas('galleryImages')
+            ->first();
+
+        return $gallery && $gallery->isViewableBy($user)
+            ? (int) $gallery->id
+            : null;
     }
 
     private function normalizedAccessibleBackgroundImageId(User $user, mixed $imageId): ?int

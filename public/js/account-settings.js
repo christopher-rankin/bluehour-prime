@@ -2,9 +2,10 @@
     const form = document.querySelector('[data-account-settings-form]');
     const saveButton = document.querySelector('[data-account-save-button]');
     const themeSelect = document.querySelector('[data-theme-preference-select]');
-    const textureSelect = document.querySelector('[data-account-background-texture-select]');
     const backgroundStatus = document.querySelector('[data-account-background-status]');
     const themeStatus = document.querySelector('[data-account-theme-status]');
+    const gallerySelect = document.querySelector('[data-account-background-gallery-select]');
+    const imageBrowser = document.querySelector('[data-account-background-image-browser]');
     const body = document.body;
 
     if (!form || !saveButton || !themeSelect || !body) {
@@ -16,6 +17,7 @@
     let isSubmitting = false;
     let themeRequestInFlight = false;
     let backgroundRequestInFlight = false;
+    let galleryImagesRequestInFlight = false;
     let saveButtonSyncTimer = null;
 
     function getCsrfToken() {
@@ -28,20 +30,32 @@
         return inputToken ? inputToken.value : '';
     }
 
-    function backgroundRadios() {
+    function backgroundSourceRadios() {
         return Array.from(form.querySelectorAll('input[name="background_source"]'));
     }
 
     function currentBackgroundSource() {
-        const checked = backgroundRadios().find(function (field) {
+        const checked = backgroundSourceRadios().find(function (field) {
             return field.checked;
         });
 
         return checked ? checked.value : 'none';
     }
 
+    function backgroundTextureOptions() {
+        return Array.from(form.querySelectorAll('[data-account-background-texture-option]'));
+    }
+
+    function selectedBackgroundTextureSlug() {
+        const checked = backgroundTextureOptions().find(function (field) {
+            return field.checked;
+        });
+
+        return checked ? checked.value : '';
+    }
+
     function selectedBackgroundImageId() {
-        const checked = Array.from(form.querySelectorAll('input[name="background_image_id"]')).find(function (field) {
+        const checked = Array.from(form.querySelectorAll('[data-account-background-image-option]')).find(function (field) {
             return field.checked;
         });
 
@@ -67,7 +81,11 @@
 
     function updateSaveButtonState() {
         const isDirty = JSON.stringify(savedSnapshot) !== JSON.stringify(serializeSavableFields());
-        saveButton.disabled = isSubmitting || themeRequestInFlight || backgroundRequestInFlight || !isDirty;
+        saveButton.disabled = isSubmitting
+            || themeRequestInFlight
+            || backgroundRequestInFlight
+            || galleryImagesRequestInFlight
+            || !isDirty;
     }
 
     function serializeSavableFields() {
@@ -79,11 +97,7 @@
                 return;
             }
 
-            if (element.name === 'theme_preference') {
-                return;
-            }
-
-            if (element.name === 'background_texture_slug') {
+            if (element.name === 'theme_preference' || element.name === 'background_texture_slug' || element.name === 'background_gallery_id') {
                 return;
             }
 
@@ -112,9 +126,9 @@
 
             if (element.type === 'radio') {
                 if (!Object.prototype.hasOwnProperty.call(fields, element.name)) {
-                    const checked = elements.filter(function (field) {
+                    const checked = elements.find(function (field) {
                         return field && field.name === element.name && field.type === 'radio' && field.checked;
-                    })[0];
+                    });
                     fields[element.name] = checked ? checked.value : '';
                 }
                 return;
@@ -140,6 +154,17 @@
         return fields;
     }
 
+    function syncSavedSnapshot() {
+        savedSnapshot = serializeSavableFields();
+        updateSaveButtonState();
+    }
+
+    function setBackgroundSource(source) {
+        backgroundSourceRadios().forEach(function (radio) {
+            radio.checked = radio.value === source;
+        });
+    }
+
     function applyBackgroundPayload(payload) {
         if (!payload || typeof payload !== 'object') {
             return;
@@ -150,12 +175,12 @@
         const backgroundSource = payload.background_source || 'none';
         const themeBackgroundTexture = payload.theme_background_texture || '';
 
-        backgroundRadios().forEach(function (radio) {
-            radio.checked = radio.value === backgroundSource;
-        });
+        setBackgroundSource(backgroundSource);
 
-        if (textureSelect && typeof payload.background_texture_slug === 'string') {
-            textureSelect.value = payload.background_texture_slug;
+        if (typeof payload.background_texture_slug === 'string') {
+            backgroundTextureOptions().forEach(function (field) {
+                field.checked = field.value === payload.background_texture_slug;
+            });
         }
 
         body.dataset.backgroundSource = backgroundSource;
@@ -217,11 +242,6 @@
         });
     }
 
-    function syncSavedSnapshot() {
-        savedSnapshot = serializeSavableFields();
-        updateSaveButtonState();
-    }
-
     function autoSaveTheme() {
         const nextTheme = themeSelect.value;
         const previousTheme = themeSelect.dataset.currentTheme || document.documentElement.getAttribute('data-theme') || '';
@@ -252,15 +272,11 @@
     }
 
     function autoSaveBackgroundPreference(source, textureSlug) {
-        if (!textureSelect) {
-            return Promise.resolve();
-        }
-
         backgroundRequestInFlight = true;
         updateSaveButtonState();
         setStatus(backgroundStatus, source === 'texture' ? 'Applying background texture...' : 'Theme background restored.');
 
-        return requestJson(textureSelect.dataset.backgroundUpdateUrl || '', {
+        return requestJson(backgroundTextureOptions()[0]?.dataset.backgroundUpdateUrl || '', {
             background_source: source,
             background_texture_slug: textureSlug || '',
         }, 'Could not update background.')
@@ -278,6 +294,56 @@
             });
     }
 
+    function loadBackgroundGalleryImages(selectedGalleryId, selectedImageId) {
+        if (!gallerySelect || !imageBrowser) {
+            return Promise.resolve();
+        }
+
+        if (!selectedGalleryId) {
+            imageBrowser.innerHTML = '<p class="meta">Select an archive to load images you can use for the site background.</p>';
+            scheduleSaveButtonStateSync();
+            return Promise.resolve();
+        }
+
+        const requestUrl = new URL(gallerySelect.dataset.backgroundGalleryImagesUrl || '', window.location.origin);
+        requestUrl.searchParams.set('gallery_id', String(selectedGalleryId));
+        if (selectedImageId) {
+            requestUrl.searchParams.set('selected_image_id', String(selectedImageId));
+        }
+
+        galleryImagesRequestInFlight = true;
+        updateSaveButtonState();
+        setStatus(backgroundStatus, 'Loading archive images...');
+
+        return fetch(requestUrl.toString(), {
+            credentials: 'same-origin',
+            headers: {
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+        })
+            .then(function (response) {
+                return response.json().then(function (payload) {
+                    if (!response.ok) {
+                        throw new Error(payload && payload.message ? payload.message : 'Could not load archive images.');
+                    }
+                    return payload;
+                });
+            })
+            .then(function (payload) {
+                imageBrowser.innerHTML = payload && typeof payload.html === 'string' ? payload.html : '';
+                setStatus(backgroundStatus, '');
+                scheduleSaveButtonStateSync();
+            })
+            .catch(function (error) {
+                setStatus(backgroundStatus, error.message || 'Could not load archive images.');
+            })
+            .finally(function () {
+                galleryImagesRequestInFlight = false;
+                updateSaveButtonState();
+            });
+    }
+
     form.addEventListener('change', function (event) {
         const target = event.target;
         if (!(target instanceof HTMLElement)) {
@@ -289,19 +355,25 @@
             return;
         }
 
-        if (target === textureSelect) {
-            if (!textureSelect.value) {
+        if (target.matches('[data-account-background-texture-option]')) {
+            const selectedTexture = selectedBackgroundTextureSlug();
+            if (!selectedTexture) {
                 setStatus(backgroundStatus, 'Choose a background texture to apply it.');
                 scheduleSaveButtonStateSync();
                 return;
             }
 
-            const textureRadio = form.querySelector('input[name="background_source"][value="texture"]');
-            if (textureRadio) {
-                textureRadio.checked = true;
+            setBackgroundSource('texture');
+            autoSaveBackgroundPreference('texture', selectedTexture);
+            return;
+        }
+
+        if (target === gallerySelect) {
+            if (currentBackgroundSource() !== 'image') {
+                setBackgroundSource('image');
             }
 
-            autoSaveBackgroundPreference('texture', textureSelect.value);
+            loadBackgroundGalleryImages(gallerySelect.value, '');
             return;
         }
 
@@ -313,24 +385,26 @@
             }
 
             if (source === 'texture') {
-                if (textureSelect && textureSelect.value) {
-                    autoSaveBackgroundPreference('texture', textureSelect.value);
+                const selectedTexture = selectedBackgroundTextureSlug();
+                if (selectedTexture) {
+                    autoSaveBackgroundPreference('texture', selectedTexture);
                 } else {
                     setStatus(backgroundStatus, 'Choose a background texture to apply it.');
                 }
                 return;
             }
 
-            setStatus(backgroundStatus, '');
-            scheduleSaveButtonStateSync();
+            if (gallerySelect && gallerySelect.value) {
+                loadBackgroundGalleryImages(gallerySelect.value, selectedBackgroundImageId());
+            } else {
+                setStatus(backgroundStatus, 'Select an archive to choose a background image.');
+                scheduleSaveButtonStateSync();
+            }
             return;
         }
 
         if (target.matches('[data-account-background-image-option]')) {
-            const imageRadio = form.querySelector('input[name="background_source"][value="image"]');
-            if (imageRadio) {
-                imageRadio.checked = true;
-            }
+            setBackgroundSource('image');
             setStatus(backgroundStatus, '');
             scheduleSaveButtonStateSync();
             return;
@@ -345,7 +419,7 @@
             return;
         }
 
-        if (target === themeSelect || target === textureSelect) {
+        if (target === themeSelect || target.matches('[data-account-background-texture-option]')) {
             return;
         }
 

@@ -46,6 +46,7 @@ Route::middleware('auth')->group(function (): void {
     Route::put('/account', [AccountController::class, 'update'])->name('account.update');
     Route::put('/account/theme', [AccountController::class, 'updateTheme'])->name('account.theme');
     Route::put('/account/background-preference', [AccountController::class, 'updateBackgroundPreference'])->name('account.background.preference');
+    Route::get('/account/background-gallery-images', [AccountController::class, 'backgroundGalleryImages'])->name('account.background.gallery-images');
     Route::get('/account/background-image', [AccountController::class, 'backgroundImage'])->name('account.background-image');
 
     Route::get('/galleries/create', [GalleryController::class, 'create'])->name('galleries.create');

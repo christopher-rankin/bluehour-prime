@@ -113,7 +113,7 @@
 
                 <section class="panel">
                     <h2>Background</h2>
-                    <p class="meta">Choose one of your accessible archive images, a built-in texture, or reset back to the theme background.</p>
+                    <p class="meta">Choose a built-in texture, or pick an archive and then an image from it for the site background.</p>
                     @if ($themeBackgroundTexture)
                         <p class="meta">This theme includes a default texture when no personal background is selected.</p>
                     @endif
@@ -124,32 +124,52 @@
                     </label>
 
                     <label class="option-row">
+                        <input type="radio" name="background_source" value="texture" @checked($selectedBackgroundSource === 'texture')>
+                        Use a background texture
+                    </label>
+                    <div class="account-background-texture-grid">
+                        @foreach ($backgroundTextureOptions as $textureSlug => $texture)
+                            <label class="account-background-texture-option">
+                                <input
+                                    type="radio"
+                                    name="background_texture_slug"
+                                    value="{{ $textureSlug }}"
+                                    data-account-background-texture-option
+                                    data-background-update-url="{{ route('account.background.preference') }}"
+                                    @checked($selectedBackgroundTexture === $textureSlug)
+                                >
+                                <span class="texture-swatch account-background-texture-swatch" data-texture="{{ $textureSlug }}"></span>
+                                <span class="account-background-texture-label">{{ $texture['label'] }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+
+                    <label class="option-row">
                         <input type="radio" name="background_source" value="image" @checked($selectedBackgroundSource === 'image')>
                         Use one of my accessible images
                     </label>
-
-                    @if (count($backgroundImageOptions) === 0)
-                        <p class="meta">No accessible images are available yet. Upload an image to the site first, then it can be used here.</p>
-                    @else
-                        <div class="account-background-image-grid" data-account-background-image-grid>
-                            @foreach ($backgroundImageOptions as $backgroundImage)
-                                <label class="account-background-image-option">
-                                    <input
-                                        type="radio"
-                                        name="background_image_id"
-                                        value="{{ $backgroundImage['id'] }}"
-                                        data-account-background-image-option
-                                        @checked($selectedBackgroundImageId === (int) $backgroundImage['id'])
-                                    >
-                                    <span class="account-background-image-frame">
-                                        <img src="{{ $backgroundImage['thumb_url'] }}" alt="{{ $backgroundImage['filename'] }}">
-                                    </span>
-                                    <span class="account-background-image-label">{{ $backgroundImage['filename'] }}</span>
-                                    <span class="meta">{{ $backgroundImage['gallery_title'] }}</span>
-                                </label>
+                    <label>Archive
+                        <select
+                            name="background_gallery_id"
+                            data-account-background-gallery-select
+                            data-background-gallery-images-url="{{ route('account.background.gallery-images') }}"
+                        >
+                            <option value="">Select an archive</option>
+                            @foreach ($backgroundGalleryOptions as $galleryOption)
+                                <option value="{{ $galleryOption['id'] }}" @selected($selectedBackgroundGalleryId === (int) $galleryOption['id'])>
+                                    {{ $galleryOption['title'] }}
+                                </option>
                             @endforeach
-                        </div>
-                    @endif
+                        </select>
+                    </label>
+
+                    <div data-account-background-image-browser>
+                        @include('account.partials.background-image-options', [
+                            'backgroundImageOptions' => $backgroundImageOptions,
+                            'selectedBackgroundGalleryId' => $selectedBackgroundGalleryId,
+                            'selectedBackgroundImageId' => $selectedBackgroundImageId,
+                        ])
+                    </div>
 
                     @if ($currentBackgroundImageUrl)
                         <div class="account-background-preview">
@@ -158,32 +178,6 @@
                         </div>
                     @endif
 
-                    <label class="option-row">
-                        <input type="radio" name="background_source" value="texture" @checked($selectedBackgroundSource === 'texture')>
-                        Use a background texture
-                    </label>
-                    <label>Background Texture
-                        <select
-                            name="background_texture_slug"
-                            data-account-background-texture-select
-                            data-background-update-url="{{ route('account.background.preference') }}"
-                        >
-                            <option value="">Select a texture</option>
-                            @foreach ($backgroundTextureOptions as $textureSlug => $texture)
-                                <option value="{{ $textureSlug }}" @selected($selectedBackgroundTexture === $textureSlug)>
-                                    {{ $texture['label'] }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </label>
-
-                    <div class="account-background-texture-list">
-                        @foreach ($backgroundTextureOptions as $textureSlug => $texture)
-                            <p class="meta">
-                                <strong>{{ $texture['label'] }}:</strong> {{ $texture['description'] }}
-                            </p>
-                        @endforeach
-                    </div>
                     <span class="meta account-theme-status" data-account-background-status aria-live="polite"></span>
                 </section>
             </div>

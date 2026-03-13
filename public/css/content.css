@@ -490,9 +490,45 @@ td {
     border: 1px solid var(--border);
 }
 
-.account-background-texture-list {
+.account-background-texture-grid {
     display: grid;
-    gap: 0.15rem;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 0.65rem;
+    margin: 0.25rem 0 0.6rem;
+}
+
+.account-background-texture-option {
+    display: grid;
+    gap: 0.38rem;
+    align-content: start;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--card) 94%, white 6%);
+    padding: 0.45rem;
+    cursor: pointer;
+}
+
+.account-background-texture-option input {
+    width: auto;
+    margin: 0;
+}
+
+.account-background-texture-swatch {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    border-radius: 10px;
+    border: 1px solid color-mix(in srgb, var(--border) 72%, black 28%);
+}
+
+.account-background-texture-label {
+    display: block;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.account-background-texture-option:has(input:checked) {
+    border-color: color-mix(in srgb, var(--accent) 65%, var(--border) 35%);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
 .gallery-preview-image-picker .meta {

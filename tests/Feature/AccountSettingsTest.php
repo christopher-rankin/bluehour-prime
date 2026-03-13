@@ -306,4 +306,84 @@ class AccountSettingsTest extends TestCase
             'background_image_id' => null,
         ]);
     }
+
+    public function test_background_gallery_images_endpoint_returns_only_selected_archive_images(): void
+    {
+        $user = User::factory()->create();
+        $galleryA = Gallery::create([
+            'title' => 'Archive A',
+            'slug' => 'archive-a',
+            'description' => 'First archive',
+            'visibility' => 'restricted',
+            'owner_user_id' => $user->id,
+        ]);
+        $galleryB = Gallery::create([
+            'title' => 'Archive B',
+            'slug' => 'archive-b',
+            'description' => 'Second archive',
+            'visibility' => 'restricted',
+            'owner_user_id' => $user->id,
+        ]);
+
+        $imageA = Image::create([
+            'owner_user_id' => $user->id,
+            'original_filename' => 'archive-a.jpg',
+            'stored_filename' => 'archive-a-original.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 1600,
+            'height' => 900,
+            'filesize_bytes' => 120000,
+            'checksum' => str_repeat('b', 64),
+            'original_blob' => 'archive-a-original',
+            'metadata_json' => [],
+        ]);
+        $imageB = Image::create([
+            'owner_user_id' => $user->id,
+            'original_filename' => 'archive-b.jpg',
+            'stored_filename' => 'archive-b-original.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 1600,
+            'height' => 900,
+            'filesize_bytes' => 120000,
+            'checksum' => str_repeat('c', 64),
+            'original_blob' => 'archive-b-original',
+            'metadata_json' => [],
+        ]);
+
+        foreach ([[$imageA, 'a'], [$imageB, 'b']] as [$image, $suffix]) {
+            ImageVariant::create([
+                'image_id' => $image->id,
+                'variant_type' => 'thumb',
+                'mime_type' => 'image/jpeg',
+                'stored_filename' => 'background-'.$suffix.'-thumb.jpg',
+                'width' => 400,
+                'height' => 300,
+                'filesize_bytes' => 12345,
+                'binary_blob' => 'background-'.$suffix.'-thumb',
+            ]);
+        }
+
+        GalleryImage::create([
+            'gallery_id' => $galleryA->id,
+            'image_id' => $imageA->id,
+            'sort_order' => 1,
+        ]);
+        GalleryImage::create([
+            'gallery_id' => $galleryB->id,
+            'image_id' => $imageB->id,
+            'sort_order' => 1,
+        ]);
+
+        $response = $this->actingAs($user)->getJson(route('account.background.gallery-images', [
+            'gallery_id' => $galleryA->id,
+        ]));
+
+        $response->assertOk();
+        $response->assertJson([
+            'gallery_id' => $galleryA->id,
+            'image_count' => 1,
+        ]);
+        $response->assertSee('archive-a.jpg', false);
+        $response->assertDontSee('archive-b.jpg', false);
+    }
 }
