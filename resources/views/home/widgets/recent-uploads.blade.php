@@ -1,14 +1,28 @@
 @if ($recentUploads->isEmpty())
     <p>{{ $isPersonalUploads ? 'No recent uploads yet.' : 'No recent public uploads yet.' }}</p>
 @else
-    <div class="recent-upload-grid">
+    <div class="recent-upload-grid" data-recent-upload-grid>
         @foreach ($recentUploads as $link)
             @php
                 $gallery = $link['gallery'];
                 $image = $link['image'];
             @endphp
             <article class="recent-upload-card">
-                <a class="recent-upload-thumb-link" href="{{ route('images.show', [$gallery, $image]) }}">
+                <div class="recent-upload-thumb-shell">
+                    @if (!empty($link['delete_url']))
+                        <button
+                            type="button"
+                            class="quick-upload-thumb-discard recent-upload-delete"
+                            data-recent-upload-delete
+                            data-delete-url="{{ $link['delete_url'] }}"
+                            data-filename="{{ $image->original_filename }}"
+                            aria-label="Delete {{ $image->original_filename }}"
+                            title="Delete {{ $image->original_filename }}"
+                        >
+                            &times;
+                        </button>
+                    @endif
+                    <a class="recent-upload-thumb-link" href="{{ route('images.show', [$gallery, $image]) }}">
                     <img
                         class="recent-upload-thumb"
                         src="{{ $link['thumb_url'] }}"
@@ -20,7 +34,8 @@
                             alt="{{ $image->original_filename }} preview"
                         >
                     </span>
-                </a>
+                    </a>
+                </div>
                 <div class="recent-upload-body">
                     <h3 class="recent-upload-title">
                         <a href="{{ route('images.show', [$gallery, $image]) }}" title="{{ $image->original_filename }}">

@@ -125,6 +125,16 @@ class User extends Authenticatable
         return filled($this->background_image_id);
     }
 
+    public function hasUploadedBackgroundImage(): bool
+    {
+        return filled($this->background_image_path);
+    }
+
+    public function hasPreferredBackgroundImage(): bool
+    {
+        return $this->hasSelectedBackgroundImage() || $this->hasUploadedBackgroundImage();
+    }
+
     public function preferredBackgroundTexture(): ?string
     {
         $texture = $this->background_texture_slug;

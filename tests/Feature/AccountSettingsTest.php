@@ -2,6 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\Gallery;
+use App\Models\GalleryImage;
+use App\Models\Image;
+use App\Models\ImageVariant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -172,12 +176,54 @@ class AccountSettingsTest extends TestCase
         ]);
     }
 
-    public function test_user_can_upload_a_background_image(): void
+    public function test_user_can_select_an_accessible_site_image_as_background(): void
     {
-        Storage::fake('local');
-
         $user = User::factory()->create([
             'avatar_source' => 'none',
+        ]);
+        $gallery = Gallery::create([
+            'title' => 'Background Choices',
+            'slug' => 'background-choices',
+            'description' => 'Background image selector test',
+            'visibility' => 'restricted',
+            'owner_user_id' => $user->id,
+        ]);
+        $image = Image::create([
+            'owner_user_id' => $user->id,
+            'original_filename' => 'background.jpg',
+            'stored_filename' => 'background-original.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 1600,
+            'height' => 900,
+            'filesize_bytes' => 120000,
+            'checksum' => str_repeat('a', 64),
+            'original_blob' => 'background-original-bytes',
+            'metadata_json' => [],
+        ]);
+        ImageVariant::create([
+            'image_id' => $image->id,
+            'variant_type' => 'thumb',
+            'mime_type' => 'image/jpeg',
+            'stored_filename' => 'background-thumb.jpg',
+            'width' => 400,
+            'height' => 300,
+            'filesize_bytes' => 12345,
+            'binary_blob' => 'background-thumb-bytes',
+        ]);
+        ImageVariant::create([
+            'image_id' => $image->id,
+            'variant_type' => 'display',
+            'mime_type' => 'image/jpeg',
+            'stored_filename' => 'background-display.jpg',
+            'width' => 1400,
+            'height' => 900,
+            'filesize_bytes' => 45678,
+            'binary_blob' => 'background-display-bytes',
+        ]);
+        GalleryImage::create([
+            'gallery_id' => $gallery->id,
+            'image_id' => $image->id,
+            'sort_order' => 1,
         ]);
 
         $response = $this->actingAs($user)->put(route('account.update'), [
@@ -188,18 +234,19 @@ class AccountSettingsTest extends TestCase
             'theme_preference' => 'light',
             'avatar_source' => 'none',
             'background_source' => 'image',
-            'background_image_upload' => UploadedFile::fake()->image('background.jpg', 1600, 900),
+            'background_image_id' => $image->id,
         ]);
 
         $response->assertRedirect(route('account.edit'));
 
         $user->refresh();
-        $this->assertNotNull($user->background_image_path);
+        $this->assertSame($image->id, $user->background_image_id);
         $this->assertNull($user->background_texture_slug);
-        Storage::disk('local')->assertExists($user->background_image_path);
+        $this->assertNull($user->background_image_path);
 
         $backgroundResponse = $this->actingAs($user)->get(route('account.background-image'));
         $backgroundResponse->assertOk();
+        $backgroundResponse->assertContent('background-display-bytes');
     }
 
     public function test_user_can_select_background_texture_and_clear_uploaded_background_image(): void
@@ -229,5 +276,34 @@ class AccountSettingsTest extends TestCase
         $this->assertSame('star-chart-grid', $user->background_texture_slug);
         $this->assertNull($user->background_image_path);
         Storage::disk('local')->assertMissing('backgrounds/existing-bg.jpg');
+    }
+
+    public function test_background_texture_can_be_updated_live_without_full_form_submit(): void
+    {
+        $user = User::factory()->create([
+            'theme_preference' => 'the-federation-blue',
+            'background_image_id' => null,
+            'background_image_path' => null,
+            'background_texture_slug' => null,
+        ]);
+
+        $response = $this->actingAs($user)->putJson(route('account.background.preference'), [
+            'background_source' => 'texture',
+            'background_texture_slug' => 'star-chart-grid',
+        ]);
+
+        $response->assertOk();
+        $response->assertJson([
+            'saved' => true,
+            'background_source' => 'texture',
+            'background_texture' => 'star-chart-grid',
+            'theme_background_texture' => 'ion-mesh',
+        ]);
+
+        $this->assertDatabaseHas('users', [
+            'id' => $user->id,
+            'background_texture_slug' => 'star-chart-grid',
+            'background_image_id' => null,
+        ]);
     }
 }

@@ -66,6 +66,12 @@ class QuickUploadTest extends TestCase
             'original_filename' => 'corridor.jpg',
         ]);
         $this->assertDatabaseCount('quick_upload_drafts', 0);
+
+        $statsResponse = $this->actingAs($user)->getJson(route('home.stats'));
+        $statsResponse->assertOk();
+        $statsResponse->assertJson([
+            'accessible_image_count_text' => '1',
+        ]);
     }
 
     public function test_quick_upload_cancel_discards_staged_images(): void

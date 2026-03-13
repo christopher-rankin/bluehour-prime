@@ -8,9 +8,12 @@
     const editToggleButton = document.getElementById('dashboard-edit-toggle');
     const cancelButton = document.getElementById('dashboard-cancel-toggle');
     const liveStatsContainer = document.querySelector('.archive-stats-inline[data-live-stats-url]');
+    let refreshLiveStats = function () {
+        return Promise.resolve();
+    };
 
     if (liveStatsContainer) {
-        startLiveStatsPolling(liveStatsContainer);
+        refreshLiveStats = startLiveStatsPolling(liveStatsContainer);
     }
 
     if (!grid || !shell) {
@@ -331,6 +334,7 @@
         }
 
         bindQuickUploadWidgets();
+        bindRecentUploadWidgets();
         bindWidgetSettingsButtons();
         if (!isEditMode) {
             refreshDynamicWidgetInstances();
@@ -636,6 +640,7 @@
         }
         grid.innerHTML = fallbackMarkup;
         bindQuickUploadWidgets();
+        bindRecentUploadWidgets();
         bindWidgetSettingsButtons();
     }
 
@@ -802,7 +807,9 @@
     function startLiveStatsPolling(container) {
         const url = container.dataset.liveStatsUrl;
         if (!url) {
-            return;
+            return function () {
+                return Promise.resolve();
+            };
         }
 
         const applyPayload = function (payload) {
@@ -820,7 +827,7 @@
         };
 
         const refresh = function () {
-            fetch(url, {
+            return fetch(url, {
                 headers: { Accept: 'application/json' },
             })
                 .then(function (response) {
@@ -839,6 +846,7 @@
 
         refresh();
         window.setInterval(refresh, 60000);
+        return refresh;
     }
 
     function bindQuickUploadWidgets() {
@@ -945,6 +953,7 @@
                         );
                         refreshDashboardWidgets(['recent_uploads', 'gallery_updates']);
                         refreshWidgetInstancesByType(['archive_viewer']);
+                        refreshLiveStats();
                     })
                     .catch(function (error) {
                         updateQuickUploadStatus(error.message || 'Could not apply staged uploads.');
@@ -1039,6 +1048,67 @@
 
             syncQuickUploadControlsState();
             updateQuickUploadStatus(describeQuickUploadQueue());
+        });
+    }
+
+    function bindRecentUploadWidgets() {
+        document.querySelectorAll('[data-recent-upload-grid]').forEach(function (gridElement) {
+            if (gridElement.dataset.recentUploadsBound === 'true') {
+                return;
+            }
+
+            gridElement.dataset.recentUploadsBound = 'true';
+
+            gridElement.addEventListener('click', function (event) {
+                const deleteButton = event.target.closest('[data-recent-upload-delete]');
+                if (!deleteButton) {
+                    return;
+                }
+
+                event.preventDefault();
+
+                const deleteUrl = deleteButton.dataset.deleteUrl;
+                if (!deleteUrl) {
+                    return;
+                }
+
+                const filename = deleteButton.dataset.filename || 'this image';
+                if (!window.confirm('Delete ' + filename + '? This cannot be undone.')) {
+                    return;
+                }
+
+                deleteButton.disabled = true;
+
+                fetch(deleteUrl, {
+                    method: 'DELETE',
+                    headers: {
+                        Accept: 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                })
+                    .then(function (response) {
+                        return response.json().catch(function () {
+                            return {};
+                        }).then(function (payload) {
+                            if (!response.ok) {
+                                const message = payload && payload.message ? payload.message : 'Could not delete image.';
+                                throw new Error(message);
+                            }
+                            return payload;
+                        });
+                    })
+                    .then(function () {
+                        setToolbarStatus('');
+                        refreshDashboardWidgets(['recent_uploads', 'gallery_updates']);
+                        refreshWidgetInstancesByType(['archive_viewer']);
+                        refreshLiveStats();
+                    })
+                    .catch(function (error) {
+                        deleteButton.disabled = false;
+                        setToolbarStatus(error.message || 'Could not delete image.');
+                    });
+            });
         });
     }
 
@@ -1141,6 +1211,8 @@
                     document.querySelectorAll('.dash-widget[data-widget-type="' + type + '"] .dash-widget-body').forEach(function (body) {
                         body.innerHTML = payload.html;
                     });
+                    bindQuickUploadWidgets();
+                    bindRecentUploadWidgets();
                 })
                 .catch(function () {
                     // Keep the current widget contents if refresh fails.

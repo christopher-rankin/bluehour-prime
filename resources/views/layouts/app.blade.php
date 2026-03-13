@@ -6,6 +6,8 @@
     $avatarTooltip = null;
     $activeBackgroundTexture = null;
     $activeBackgroundImageUrl = null;
+    $activeBackgroundSource = 'none';
+    $themeBackgroundTexture = null;
 
     $route = request()->route();
     $routeName = $route?->getName() ?? '';
@@ -41,10 +43,18 @@
         }
 
         $avatarTooltip = $formattedName."\n".$currentUser->email;
-        $activeBackgroundImageUrl = $currentUser->hasUploadedBackgroundImage()
-            ? route('account.background-image', ['v' => $currentUser->updated_at?->timestamp ?? 0])
-            : null;
-        $activeBackgroundTexture = $activeBackgroundImageUrl ? null : $currentUser->preferredBackgroundTexture();
+        $themeBackgroundTexture = config('themes.presets.'.$activeTheme.'.background_texture');
+        $themeBackgroundTexture = is_string($themeBackgroundTexture) ? $themeBackgroundTexture : null;
+
+        if ($currentUser->hasPreferredBackgroundImage()) {
+            $activeBackgroundImageUrl = route('account.background-image', ['v' => $currentUser->updated_at?->timestamp ?? 0]);
+            $activeBackgroundSource = 'image';
+        } elseif ($currentUser->preferredBackgroundTexture()) {
+            $activeBackgroundTexture = $currentUser->preferredBackgroundTexture();
+            $activeBackgroundSource = 'texture';
+        } elseif ($themeBackgroundTexture) {
+            $activeBackgroundTexture = $themeBackgroundTexture;
+        }
     }
 
     if ($routeName !== 'home') {
@@ -115,8 +125,10 @@
 </head>
 <body
     class="{{ $isGuestHome ? 'is-guest-home' : '' }}"
+    data-background-source="{{ $activeBackgroundSource }}"
     data-background-image="{{ $activeBackgroundImageUrl ? 'true' : 'false' }}"
     data-background-texture="{{ $activeBackgroundTexture ?? '' }}"
+    data-theme-background-texture="{{ $themeBackgroundTexture ?? '' }}"
     @if ($activeBackgroundImageUrl)
         style="--site-background-image: url('{{ $activeBackgroundImageUrl }}');"
     @endif

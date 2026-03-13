@@ -59,6 +59,76 @@ class OwnerContentDeletionTest extends TestCase
         $this->assertDatabaseMissing('image_variants', ['image_id' => $image->id]);
     }
 
+    public function test_owner_can_delete_a_recent_upload_via_json_and_stats_update(): void
+    {
+        $owner = User::factory()->create();
+        $gallery = Gallery::create([
+            'title' => 'Recent Uploads Gallery',
+            'slug' => 'recent-uploads-gallery',
+            'description' => 'Recent uploads test gallery',
+            'visibility' => 'restricted',
+            'owner_user_id' => $owner->id,
+        ]);
+
+        $image = Image::create([
+            'owner_user_id' => $owner->id,
+            'original_filename' => 'recent-delete.jpg',
+            'stored_filename' => 'recent-delete-original.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 1200,
+            'height' => 900,
+            'filesize_bytes' => 12345,
+            'checksum' => str_repeat('d', 64),
+            'original_blob' => 'original-delete-bytes',
+            'metadata_json' => [],
+        ]);
+
+        ImageVariant::create([
+            'image_id' => $image->id,
+            'variant_type' => 'thumb',
+            'mime_type' => 'image/jpeg',
+            'stored_filename' => 'recent-delete-thumb.jpg',
+            'width' => 420,
+            'height' => 315,
+            'filesize_bytes' => 4567,
+            'binary_blob' => 'thumb-delete-bytes',
+        ]);
+        ImageVariant::create([
+            'image_id' => $image->id,
+            'variant_type' => 'display',
+            'mime_type' => 'image/jpeg',
+            'stored_filename' => 'recent-delete-display.jpg',
+            'width' => 1600,
+            'height' => 1200,
+            'filesize_bytes' => 8901,
+            'binary_blob' => 'display-delete-bytes',
+        ]);
+        GalleryImage::create([
+            'gallery_id' => $gallery->id,
+            'image_id' => $image->id,
+            'sort_order' => 1,
+        ]);
+
+        $homeResponse = $this->actingAs($owner)->get(route('home'));
+        $homeResponse->assertOk();
+        $homeResponse->assertSee('data-recent-upload-delete', false);
+
+        $deleteResponse = $this->actingAs($owner)
+            ->deleteJson(route('library.images.destroy', $image));
+
+        $deleteResponse->assertOk();
+        $deleteResponse->assertJson([
+            'deleted' => true,
+            'image_id' => $image->id,
+        ]);
+
+        $statsResponse = $this->actingAs($owner)->getJson(route('home.stats'));
+        $statsResponse->assertOk();
+        $statsResponse->assertJson([
+            'accessible_image_count_text' => '0',
+        ]);
+    }
+
     public function test_non_owner_cannot_delete_someone_elses_image(): void
     {
         $owner = User::factory()->create();

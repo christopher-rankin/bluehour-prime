@@ -568,8 +568,13 @@ body[data-background-texture]:not([data-background-texture=""]) .content-shell {
 .archive-stats-inline-item {
     display: inline-flex;
     align-items: baseline;
-    gap: 0.35rem;
+    gap: 0.18rem;
     white-space: nowrap;
+}
+
+.archive-stats-inline .stats-key {
+    min-width: auto;
+    margin-right: 0.18rem;
 }
 
 .home-auth-cta {
@@ -1191,6 +1196,84 @@ td {
     margin: 0.2rem 0 0.4rem;
 }
 
+.account-settings-theme-panel {
+    margin-bottom: 0.85rem;
+}
+
+.account-settings-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.85rem;
+    align-items: start;
+}
+
+.account-settings-column {
+    display: grid;
+    gap: 0.85rem;
+    min-width: 0;
+}
+
+.account-settings-profile-panel {
+    display: grid;
+    gap: 0.7rem;
+}
+
+.account-background-image-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 0.65rem;
+    margin: 0.25rem 0 0.5rem;
+}
+
+.account-background-image-option {
+    display: grid;
+    align-content: start;
+    gap: 0.34rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--card) 94%, white 6%);
+    padding: 0.45rem;
+    cursor: pointer;
+}
+
+.account-background-image-option input {
+    width: auto;
+    margin: 0;
+}
+
+.account-background-image-frame {
+    display: block;
+    overflow: hidden;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: color-mix(in srgb, var(--card) 84%, black 16%);
+}
+
+.account-background-image-frame img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+}
+
+.account-background-image-label {
+    display: block;
+    font-weight: 700;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.account-background-image-option:has(input:checked) {
+    border-color: color-mix(in srgb, var(--accent) 65%, var(--border) 35%);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+@media (max-width: 960px) {
+    .account-settings-columns {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
 .account-background-preview img {
     display: block;
     width: min(100%, 360px);
@@ -1627,6 +1710,10 @@ td {
     overflow: hidden;
 }
 
+.recent-upload-thumb-shell {
+    position: relative;
+}
+
 .dash-widget[data-widget-type="recent_uploads"][data-card-style="image-frame"] .recent-upload-card {
     padding: 0.35rem;
     border-radius: 14px;
@@ -1667,6 +1754,17 @@ td {
     border-bottom: 1px solid var(--border);
     background: color-mix(in srgb, var(--card) 90%, black 10%);
     overflow: visible;
+}
+
+.recent-upload-delete {
+    top: 4px;
+    right: 4px;
+}
+
+.recent-upload-thumb-shell:hover .recent-upload-delete,
+.recent-upload-thumb-shell:focus-within .recent-upload-delete {
+    opacity: 1;
+    pointer-events: auto;
 }
 
 .recent-upload-thumb {

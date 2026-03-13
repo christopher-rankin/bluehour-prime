@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\GalleryImage;
+use App\Models\ImageVariant;
 use App\Models\User;
 use App\Services\AvatarService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -21,6 +24,7 @@ class AccountController extends Controller
         $gravatarEmail = old('gravatar_email', $user->gravatar_email ?: $user->email);
         $gravatarCandidates = $this->avatarService->gravatarCandidates($gravatarEmail);
         $nameParts = $this->splitDisplayName((string) $user->display_name);
+        $backgroundPreference = $this->backgroundPreferenceState($user);
 
         return view('account.edit', [
             'user' => $user,
@@ -28,6 +32,12 @@ class AccountController extends Controller
             'gravatarCandidates' => $gravatarCandidates,
             'themeOptions' => $this->themeOptions(),
             'backgroundTextureOptions' => $this->backgroundTextureOptions(),
+            'backgroundImageOptions' => $this->backgroundImageOptions($user, $backgroundPreference['selected_image_id']),
+            'themeBackgroundTexture' => $this->themeBackgroundTexture($user->preferredTheme()),
+            'selectedBackgroundSource' => old('background_source', $backgroundPreference['source']),
+            'selectedBackgroundTexture' => old('background_texture_slug', $backgroundPreference['texture_slug']),
+            'selectedBackgroundImageId' => (int) old('background_image_id', $backgroundPreference['selected_image_id'] ?? 0),
+            'currentBackgroundImageUrl' => $backgroundPreference['image_url'],
             'titleOptions' => $this->titleOptions(),
             'selectedTitle' => old('title', (string) ($user->title ?? '')),
             'firstName' => old('first_name', (string) ($user->first_name ?: $nameParts['first_name'])),
@@ -58,7 +68,7 @@ class AccountController extends Controller
             'gravatar_email' => ['nullable', 'email', 'max:255'],
             'gravatar_url' => ['nullable', 'url', 'max:2048'],
             'background_source' => ['required', Rule::in(['none', 'image', 'texture'])],
-            'background_image_upload' => ['nullable', 'file', 'image', 'max:16384'],
+            'background_image_id' => ['nullable', 'integer'],
             'background_texture_slug' => ['nullable', Rule::in(array_keys($this->backgroundTextureOptions()))],
         ]);
 
@@ -137,19 +147,25 @@ class AccountController extends Controller
 
         $backgroundSource = $data['background_source'];
         if ($backgroundSource === 'image') {
-            if (! $request->hasFile('background_image_upload') && empty($user->background_image_path)) {
+            $selectedImageId = $this->normalizedAccessibleBackgroundImageId(
+                $user,
+                isset($data['background_image_id']) ? (int) $data['background_image_id'] : null
+            );
+
+            if (! $selectedImageId && ! $user->hasUploadedBackgroundImage()) {
                 return back()
-                    ->withErrors(['background_image_upload' => 'Please upload a background image.'])
+                    ->withErrors(['background_image_id' => 'Please choose one of your accessible images.'])
                     ->withInput();
             }
 
-            if ($request->hasFile('background_image_upload')) {
+            if ($selectedImageId) {
                 $this->deleteUploadedBackgroundImage($user);
-                $update['background_image_path'] = $request->file('background_image_upload')->store('backgrounds', 'local');
+                $update['background_image_path'] = null;
             } else {
                 $update['background_image_path'] = $user->background_image_path;
             }
 
+            $update['background_image_id'] = $selectedImageId;
             $update['background_texture_slug'] = null;
         } elseif ($backgroundSource === 'texture') {
             $selectedTexture = (string) ($data['background_texture_slug'] ?? '');
@@ -160,10 +176,12 @@ class AccountController extends Controller
             }
 
             $this->deleteUploadedBackgroundImage($user);
+            $update['background_image_id'] = null;
             $update['background_image_path'] = null;
             $update['background_texture_slug'] = $selectedTexture;
         } else {
             $this->deleteUploadedBackgroundImage($user);
+            $update['background_image_id'] = null;
             $update['background_image_path'] = null;
             $update['background_texture_slug'] = null;
         }
@@ -181,24 +199,65 @@ class AccountController extends Controller
         return redirect()->route('account.edit')->with('status', 'Account settings updated.');
     }
 
-    public function updateTheme(Request $request)
+    public function updateTheme(Request $request): JsonResponse|\Illuminate\Http\RedirectResponse
     {
         $data = $request->validate([
             'theme_preference' => ['required', Rule::in($this->themeKeys())],
         ]);
 
-        $request->user()->update([
+        $user = $request->user();
+        $user->update([
             'theme_preference' => $data['theme_preference'],
         ]);
+
+        $backgroundPayload = $this->resolvedBackgroundPayload($user->fresh(), $data['theme_preference']);
 
         if ($request->expectsJson()) {
             return response()->json([
                 'saved' => true,
                 'theme_preference' => $data['theme_preference'],
+                'theme_background_texture' => $backgroundPayload['theme_background_texture'],
+                'background_source' => $backgroundPayload['background_source'],
+                'background_image_url' => $backgroundPayload['background_image_url'],
+                'background_texture' => $backgroundPayload['background_texture'],
             ]);
         }
 
         return back()->with('status', 'Theme updated.');
+    }
+
+    public function updateBackgroundPreference(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $data = $request->validate([
+            'background_source' => ['required', Rule::in(['none', 'texture'])],
+            'background_texture_slug' => ['nullable', Rule::in(array_keys($this->backgroundTextureOptions()))],
+        ]);
+
+        if ($data['background_source'] === 'texture' && empty($data['background_texture_slug'])) {
+            return response()->json([
+                'message' => 'Please choose a background texture.',
+            ], 422);
+        }
+
+        $user->update([
+            'background_image_id' => null,
+            'background_image_path' => null,
+            'background_texture_slug' => $data['background_source'] === 'texture'
+                ? (string) $data['background_texture_slug']
+                : null,
+        ]);
+
+        $backgroundPayload = $this->resolvedBackgroundPayload($user->fresh());
+
+        return response()->json([
+            'saved' => true,
+            'background_source' => $backgroundPayload['background_source'],
+            'background_texture' => $backgroundPayload['background_texture'],
+            'background_image_url' => $backgroundPayload['background_image_url'],
+            'theme_background_texture' => $backgroundPayload['theme_background_texture'],
+            'background_texture_slug' => $user->preferredBackgroundTexture(),
+        ]);
     }
 
     private function themeOptions(): array
@@ -225,6 +284,145 @@ class AccountController extends Controller
     private function backgroundTextureOptions(): array
     {
         return config('backgrounds.textures', []);
+    }
+
+    private function themeBackgroundTexture(string $themeKey): ?string
+    {
+        $texture = config('themes.presets.'.$themeKey.'.background_texture');
+
+        return is_string($texture) && array_key_exists($texture, $this->backgroundTextureOptions())
+            ? $texture
+            : null;
+    }
+
+    private function backgroundPreferenceState(User $user): array
+    {
+        $selectedImageId = $this->normalizedAccessibleBackgroundImageId($user, $user->background_image_id);
+        $imageUrl = $selectedImageId || $user->hasUploadedBackgroundImage()
+            ? route('account.background-image', ['v' => $user->updated_at?->timestamp ?? 0])
+            : null;
+
+        if ($selectedImageId || $user->hasUploadedBackgroundImage()) {
+            return [
+                'source' => 'image',
+                'selected_image_id' => $selectedImageId,
+                'texture_slug' => null,
+                'image_url' => $imageUrl,
+            ];
+        }
+
+        $texture = $user->preferredBackgroundTexture();
+        if ($texture) {
+            return [
+                'source' => 'texture',
+                'selected_image_id' => null,
+                'texture_slug' => $texture,
+                'image_url' => null,
+            ];
+        }
+
+        return [
+            'source' => 'none',
+            'selected_image_id' => null,
+            'texture_slug' => null,
+            'image_url' => null,
+        ];
+    }
+
+    private function resolvedBackgroundPayload(User $user, ?string $themeKey = null): array
+    {
+        $theme = $themeKey ?: $user->preferredTheme();
+        $preference = $this->backgroundPreferenceState($user);
+        $themeBackgroundTexture = $this->themeBackgroundTexture($theme);
+        $activeTexture = $preference['source'] === 'texture'
+            ? $preference['texture_slug']
+            : ($preference['source'] === 'none' ? $themeBackgroundTexture : null);
+
+        return [
+            'background_source' => $preference['source'],
+            'background_image_url' => $preference['source'] === 'image' ? $preference['image_url'] : null,
+            'background_texture' => $activeTexture,
+            'theme_background_texture' => $themeBackgroundTexture,
+        ];
+    }
+
+    private function backgroundImageOptions(User $user, ?int $selectedImageId = null): array
+    {
+        $links = GalleryImage::query()
+            ->with([
+                'gallery:id,title,slug,visibility,owner_user_id',
+                'image:id,owner_user_id,original_filename,created_at',
+                'image.variants:id,image_id,variant_type,stored_filename',
+            ])
+            ->orderByDesc('created_at')
+            ->limit(120)
+            ->get()
+            ->filter(function (GalleryImage $galleryImage) use ($user): bool {
+                $gallery = $galleryImage->gallery;
+
+                return (bool) $gallery
+                    && (bool) $galleryImage->image
+                    && $gallery->isViewableBy($user);
+            })
+            ->unique('image_id')
+            ->values();
+
+        if ($selectedImageId && ! $links->contains(fn (GalleryImage $galleryImage): bool => (int) $galleryImage->image_id === $selectedImageId)) {
+            $selectedLink = GalleryImage::query()
+                ->with([
+                    'gallery:id,title,slug,visibility,owner_user_id',
+                    'image:id,owner_user_id,original_filename,created_at',
+                    'image.variants:id,image_id,variant_type,stored_filename',
+                ])
+                ->where('image_id', $selectedImageId)
+                ->latest('created_at')
+                ->get()
+                ->first(function (GalleryImage $galleryImage) use ($user): bool {
+                    return (bool) $galleryImage->gallery
+                        && (bool) $galleryImage->image
+                        && $galleryImage->gallery->isViewableBy($user);
+                });
+
+            if ($selectedLink) {
+                $links->prepend($selectedLink);
+            }
+        }
+
+        return $links
+            ->take(48)
+            ->map(function (GalleryImage $galleryImage): array {
+                $gallery = $galleryImage->gallery;
+                $image = $galleryImage->image;
+
+                return [
+                    'id' => $image->id,
+                    'filename' => $image->original_filename,
+                    'gallery_title' => $gallery->title,
+                    'thumb_url' => route('images.variant', [$gallery, $image, 'thumb']),
+                    'display_url' => route('images.variant', [$gallery, $image, 'display']),
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    private function normalizedAccessibleBackgroundImageId(User $user, mixed $imageId): ?int
+    {
+        $normalizedId = (int) $imageId;
+        if ($normalizedId <= 0) {
+            return null;
+        }
+
+        $galleryImage = GalleryImage::query()
+            ->with('gallery:id,title,slug,visibility,owner_user_id')
+            ->where('image_id', $normalizedId)
+            ->latest('created_at')
+            ->get()
+            ->first(function (GalleryImage $link) use ($user): bool {
+                return (bool) $link->gallery && $link->gallery->isViewableBy($user);
+            });
+
+        return $galleryImage ? $normalizedId : null;
     }
 
     private function titleOptions(): array
@@ -345,7 +543,33 @@ class AccountController extends Controller
     {
         $user = $request->user();
 
-        if (! $user || empty($user->background_image_path)) {
+        if (! $user) {
+            abort(404);
+        }
+
+        $selectedImageId = $this->normalizedAccessibleBackgroundImageId($user, $user->background_image_id);
+        if ($selectedImageId) {
+            $variant = ImageVariant::query()
+                ->where('image_id', $selectedImageId)
+                ->where('variant_type', 'display')
+                ->first()
+                ?: ImageVariant::query()
+                    ->where('image_id', $selectedImageId)
+                    ->where('variant_type', 'thumb')
+                    ->first();
+
+            if (! $variant || empty($variant->binary_blob)) {
+                abort(404);
+            }
+
+            return response($variant->binary_blob, 200, [
+                'Content-Type' => $variant->mime_type ?: 'image/jpeg',
+                'Content-Length' => (string) strlen($variant->binary_blob),
+                'Cache-Control' => 'private, max-age=3600',
+            ]);
+        }
+
+        if (empty($user->background_image_path)) {
             abort(404);
         }
 
@@ -376,4 +600,5 @@ class AccountController extends Controller
 
         Storage::disk('local')->delete($user->background_image_path);
     }
+
 }

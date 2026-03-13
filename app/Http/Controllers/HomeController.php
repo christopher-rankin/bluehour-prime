@@ -326,7 +326,7 @@ class HomeController extends Controller
             })
             ->unique('image_id')
             ->take(12)
-            ->map(function (GalleryImage $galleryImage): array {
+            ->map(function (GalleryImage $galleryImage) use ($user): array {
                 $gallery = $galleryImage->gallery;
                 $image = $galleryImage->image;
 
@@ -334,6 +334,9 @@ class HomeController extends Controller
                     'gallery' => $gallery,
                     'image' => $image,
                     'thumb_url' => $this->resolveRecentUploadThumbUrl($gallery, $image),
+                    'delete_url' => $image->isManageableBy($user)
+                        ? route('library.images.destroy', $image)
+                        : null,
                 ];
             })
             ->values();

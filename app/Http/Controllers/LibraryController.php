@@ -137,6 +137,13 @@ class LibraryController extends Controller
             Gallery::whereIn('id', $galleryIds)->update(['updated_at' => now()]);
         }
 
+        if ($request->expectsJson()) {
+            return response()->json([
+                'deleted' => true,
+                'image_id' => $image->id,
+            ]);
+        }
+
         return redirect()->route('library.index')->with('status', 'Image deleted.');
     }
 

@@ -2,6 +2,7 @@
 
 return [
     'label' => 'The Federation Blue',
+    'background_texture' => 'ion-mesh',
     'tokens' => [
         'bg' => '#233141',
         'page-bg' => '#1a2435',
