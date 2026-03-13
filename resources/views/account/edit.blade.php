@@ -6,6 +6,14 @@
 @php
     $selectedAvatarSource = old('avatar_source', $user->avatar_source ?: 'none');
     $selectedGravatarUrl = old('gravatar_url', $user->gravatar_url ?: ($gravatarCandidates[0]['url'] ?? ''));
+    $selectedBackgroundSource = old(
+        'background_source',
+        $user->hasUploadedBackgroundImage() ? 'image' : ($user->preferredBackgroundTexture() ? 'texture' : 'none')
+    );
+    $selectedBackgroundTexture = old('background_texture_slug', $user->preferredBackgroundTexture() ?? '');
+    $currentBackgroundImageUrl = $user->hasUploadedBackgroundImage()
+        ? route('account.background-image', ['v' => $user->updated_at?->timestamp ?? 0])
+        : null;
 @endphp
 <section class="form-shell">
     <h1>Account Settings</h1>
@@ -101,6 +109,52 @@
                     @endforeach
                 </div>
             @endif
+        </section>
+
+        <section class="panel">
+            <h2>Background</h2>
+            <p class="meta">Choose a custom background image, one of the built-in textures, or reset back to the theme background.</p>
+
+            <label class="option-row">
+                <input type="radio" name="background_source" value="none" @checked($selectedBackgroundSource === 'none')>
+                Use theme background only
+            </label>
+
+            <label class="option-row">
+                <input type="radio" name="background_source" value="image" @checked($selectedBackgroundSource === 'image')>
+                Use a custom background image
+            </label>
+            <input type="file" name="background_image_upload" accept="image/*">
+
+            @if ($currentBackgroundImageUrl)
+                <div class="account-background-preview">
+                    <img src="{{ $currentBackgroundImageUrl }}" alt="Current background image preview">
+                    <p class="meta">Current uploaded background image</p>
+                </div>
+            @endif
+
+            <label class="option-row">
+                <input type="radio" name="background_source" value="texture" @checked($selectedBackgroundSource === 'texture')>
+                Use a background texture
+            </label>
+            <label>Background Texture
+                <select name="background_texture_slug">
+                    <option value="">Select a texture</option>
+                    @foreach ($backgroundTextureOptions as $textureSlug => $texture)
+                        <option value="{{ $textureSlug }}" @selected($selectedBackgroundTexture === $textureSlug)>
+                            {{ $texture['label'] }}
+                        </option>
+                    @endforeach
+                </select>
+            </label>
+
+            <div class="account-background-texture-list">
+                @foreach ($backgroundTextureOptions as $textureSlug => $texture)
+                    <p class="meta">
+                        <strong>{{ $texture['label'] }}:</strong> {{ $texture['description'] }}
+                    </p>
+                @endforeach
+            </div>
         </section>
     </form>
 </section>

@@ -97,6 +97,7 @@ class AccountSettingsTest extends TestCase
             'avatar_source' => 'gravatar',
             'gravatar_email' => 'person@example.com',
             'gravatar_url' => 'https://secure.gravatar.com/avatar/photo-2.jpg',
+            'background_source' => 'none',
         ]);
 
         $response->assertRedirect(route('account.edit'));
@@ -130,6 +131,7 @@ class AccountSettingsTest extends TestCase
             'theme_preference' => 'light',
             'avatar_source' => 'upload',
             'avatar_upload' => UploadedFile::fake()->image('avatar.jpg', 320, 320),
+            'background_source' => 'none',
         ]);
 
         $response->assertRedirect(route('account.edit'));
@@ -159,6 +161,7 @@ class AccountSettingsTest extends TestCase
             'email' => 'new@example.com',
             'theme_preference' => 'light',
             'avatar_source' => 'none',
+            'background_source' => 'none',
         ]);
 
         $response->assertRedirect(route('login'));
@@ -167,5 +170,64 @@ class AccountSettingsTest extends TestCase
             'id' => $user->id,
             'email' => 'new@example.com',
         ]);
+    }
+
+    public function test_user_can_upload_a_background_image(): void
+    {
+        Storage::fake('local');
+
+        $user = User::factory()->create([
+            'avatar_source' => 'none',
+        ]);
+
+        $response = $this->actingAs($user)->put(route('account.update'), [
+            'title' => null,
+            'first_name' => (string) ($user->first_name ?: 'User'),
+            'last_name' => (string) ($user->last_name ?: 'Example'),
+            'email' => $user->email,
+            'theme_preference' => 'light',
+            'avatar_source' => 'none',
+            'background_source' => 'image',
+            'background_image_upload' => UploadedFile::fake()->image('background.jpg', 1600, 900),
+        ]);
+
+        $response->assertRedirect(route('account.edit'));
+
+        $user->refresh();
+        $this->assertNotNull($user->background_image_path);
+        $this->assertNull($user->background_texture_slug);
+        Storage::disk('local')->assertExists($user->background_image_path);
+
+        $backgroundResponse = $this->actingAs($user)->get(route('account.background-image'));
+        $backgroundResponse->assertOk();
+    }
+
+    public function test_user_can_select_background_texture_and_clear_uploaded_background_image(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('backgrounds/existing-bg.jpg', 'background-bytes');
+
+        $user = User::factory()->create([
+            'avatar_source' => 'none',
+            'background_image_path' => 'backgrounds/existing-bg.jpg',
+        ]);
+
+        $response = $this->actingAs($user)->put(route('account.update'), [
+            'title' => null,
+            'first_name' => (string) ($user->first_name ?: 'User'),
+            'last_name' => (string) ($user->last_name ?: 'Example'),
+            'email' => $user->email,
+            'theme_preference' => 'light',
+            'avatar_source' => 'none',
+            'background_source' => 'texture',
+            'background_texture_slug' => 'star-chart-grid',
+        ]);
+
+        $response->assertRedirect(route('account.edit'));
+
+        $user->refresh();
+        $this->assertSame('star-chart-grid', $user->background_texture_slug);
+        $this->assertNull($user->background_image_path);
+        Storage::disk('local')->assertMissing('backgrounds/existing-bg.jpg');
     }
 }

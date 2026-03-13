@@ -4,6 +4,8 @@
     $activeTheme = auth()->check() ? auth()->user()->preferredTheme() : $defaultTheme;
     $currentUser = auth()->user();
     $avatarTooltip = null;
+    $activeBackgroundTexture = null;
+    $activeBackgroundImageUrl = null;
 
     $route = request()->route();
     $routeName = $route?->getName() ?? '';
@@ -39,6 +41,10 @@
         }
 
         $avatarTooltip = $formattedName."\n".$currentUser->email;
+        $activeBackgroundImageUrl = $currentUser->hasUploadedBackgroundImage()
+            ? route('account.background-image', ['v' => $currentUser->updated_at?->timestamp ?? 0])
+            : null;
+        $activeBackgroundTexture = $activeBackgroundImageUrl ? null : $currentUser->preferredBackgroundTexture();
     }
 
     if ($routeName !== 'home') {
@@ -107,7 +113,14 @@
     </style>
     <link rel="stylesheet" href="{{ asset('css/site.css') }}?v={{ filemtime(public_path('css/site.css')) }}">
 </head>
-<body class="{{ $isGuestHome ? 'is-guest-home' : '' }}">
+<body
+    class="{{ $isGuestHome ? 'is-guest-home' : '' }}"
+    data-background-image="{{ $activeBackgroundImageUrl ? 'true' : 'false' }}"
+    data-background-texture="{{ $activeBackgroundTexture ?? '' }}"
+    @if ($activeBackgroundImageUrl)
+        style="--site-background-image: url('{{ $activeBackgroundImageUrl }}');"
+    @endif
+>
 <header class="site-header">
     <div class="container nav-row">
         <a class="header-logo-link" href="{{ route('home') }}" aria-label="Bluehour Atlas Home" title="Bluehour Atlas">
@@ -217,8 +230,8 @@
             @auth
                 @yield('footer_actions')
                 @if (request()->routeIs('home'))
-                    <button type="button" id="dashboard-cancel-toggle" hidden>Cancel Changes</button>
-                    <button type="button" id="dashboard-edit-toggle" data-label-view="Edit Layout" data-label-edit="Save Changes">Edit Layout</button>
+                    <button type="button" id="dashboard-edit-toggle" data-label-view="Edit Page" data-label-edit="Apply">Edit Page</button>
+                    <button type="button" id="dashboard-cancel-toggle" hidden>Cancel</button>
                 @endif
                 <form method="post" action="{{ route('logout') }}" class="inline-form nav-logout">
                     @csrf

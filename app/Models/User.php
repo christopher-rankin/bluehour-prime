@@ -28,6 +28,8 @@ class User extends Authenticatable
         'gravatar_url',
         'theme_preference',
         'homepage_widget_layout',
+        'background_image_path',
+        'background_texture_slug',
     ];
 
     protected $hidden = [
@@ -110,5 +112,20 @@ class User extends Authenticatable
         return in_array($themePreference, $allowedThemes, true)
             ? $themePreference
             : $defaultTheme;
+    }
+
+    public function hasUploadedBackgroundImage(): bool
+    {
+        return filled($this->background_image_path);
+    }
+
+    public function preferredBackgroundTexture(): ?string
+    {
+        $texture = $this->background_texture_slug;
+        $allowedTextures = array_keys(config('backgrounds.textures', []));
+
+        return in_array($texture, $allowedTextures, true)
+            ? $texture
+            : null;
     }
 }

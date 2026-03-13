@@ -41,6 +41,8 @@ class UserFactory extends Factory
             'gravatar_email' => null,
             'gravatar_url' => null,
             'theme_preference' => 'light',
+            'background_image_path' => null,
+            'background_texture_slug' => null,
             'remember_token' => Str::random(10),
         ];
     }

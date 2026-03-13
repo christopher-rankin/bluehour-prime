@@ -27,6 +27,7 @@ class AccountController extends Controller
             'gravatarEmail' => $gravatarEmail,
             'gravatarCandidates' => $gravatarCandidates,
             'themeOptions' => $this->themeOptions(),
+            'backgroundTextureOptions' => $this->backgroundTextureOptions(),
             'titleOptions' => $this->titleOptions(),
             'selectedTitle' => old('title', (string) ($user->title ?? '')),
             'firstName' => old('first_name', (string) ($user->first_name ?: $nameParts['first_name'])),
@@ -56,6 +57,9 @@ class AccountController extends Controller
             'avatar_upload' => ['nullable', 'file', 'image', 'max:8192'],
             'gravatar_email' => ['nullable', 'email', 'max:255'],
             'gravatar_url' => ['nullable', 'url', 'max:2048'],
+            'background_source' => ['required', Rule::in(['none', 'image', 'texture'])],
+            'background_image_upload' => ['nullable', 'file', 'image', 'max:16384'],
+            'background_texture_slug' => ['nullable', Rule::in(array_keys($this->backgroundTextureOptions()))],
         ]);
 
         $normalizedEmail = (string) $data['email'];
@@ -131,6 +135,39 @@ class AccountController extends Controller
             $update['gravatar_url'] = null;
         }
 
+        $backgroundSource = $data['background_source'];
+        if ($backgroundSource === 'image') {
+            if (! $request->hasFile('background_image_upload') && empty($user->background_image_path)) {
+                return back()
+                    ->withErrors(['background_image_upload' => 'Please upload a background image.'])
+                    ->withInput();
+            }
+
+            if ($request->hasFile('background_image_upload')) {
+                $this->deleteUploadedBackgroundImage($user);
+                $update['background_image_path'] = $request->file('background_image_upload')->store('backgrounds', 'local');
+            } else {
+                $update['background_image_path'] = $user->background_image_path;
+            }
+
+            $update['background_texture_slug'] = null;
+        } elseif ($backgroundSource === 'texture') {
+            $selectedTexture = (string) ($data['background_texture_slug'] ?? '');
+            if ($selectedTexture === '') {
+                return back()
+                    ->withErrors(['background_texture_slug' => 'Please choose a background texture.'])
+                    ->withInput();
+            }
+
+            $this->deleteUploadedBackgroundImage($user);
+            $update['background_image_path'] = null;
+            $update['background_texture_slug'] = $selectedTexture;
+        } else {
+            $this->deleteUploadedBackgroundImage($user);
+            $update['background_image_path'] = null;
+            $update['background_texture_slug'] = null;
+        }
+
         $user->update($update);
 
         if ($emailChanged) {
@@ -183,6 +220,11 @@ class AccountController extends Controller
     private function themeKeys(): array
     {
         return array_keys($this->themeOptions());
+    }
+
+    private function backgroundTextureOptions(): array
+    {
+        return config('backgrounds.textures', []);
     }
 
     private function titleOptions(): array
@@ -299,6 +341,24 @@ class AccountController extends Controller
         ]);
     }
 
+    public function backgroundImage(Request $request)
+    {
+        $user = $request->user();
+
+        if (! $user || empty($user->background_image_path)) {
+            abort(404);
+        }
+
+        $disk = Storage::disk('local');
+        if (! $disk->exists($user->background_image_path)) {
+            abort(404);
+        }
+
+        return response()->file($disk->path($user->background_image_path), [
+            'Cache-Control' => 'public, max-age=86400',
+        ]);
+    }
+
     private function deleteUploadedAvatar(User $user): void
     {
         if ($user->avatar_source !== 'upload' || empty($user->avatar_path)) {
@@ -306,5 +366,14 @@ class AccountController extends Controller
         }
 
         Storage::disk('local')->delete($user->avatar_path);
+    }
+
+    private function deleteUploadedBackgroundImage(User $user): void
+    {
+        if (empty($user->background_image_path)) {
+            return;
+        }
+
+        Storage::disk('local')->delete($user->background_image_path);
     }
 }

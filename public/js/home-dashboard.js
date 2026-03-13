@@ -142,6 +142,11 @@
             return;
         }
 
+        if (!isLayoutDirty()) {
+            syncEditActionState();
+            return;
+        }
+
         saveLayoutToProfile();
     }
 
@@ -180,6 +185,10 @@
         setToolbarStatus('');
         render();
     });
+
+    function isLayoutDirty() {
+        return JSON.stringify(layoutForSave()) !== JSON.stringify(cloneLayout(editStartLayout));
+    }
 
     function createWidget(type) {
         const meta = widgetMeta[type];
@@ -326,6 +335,7 @@
         if (!isEditMode) {
             refreshDynamicWidgetInstances();
         }
+        syncEditActionState();
     }
 
     function beginInteraction(event, widgetId, mode) {
@@ -540,7 +550,10 @@
         saveInFlight = true;
         if (editToggleButton) {
             editToggleButton.disabled = true;
-            editToggleButton.textContent = 'Saving...';
+            editToggleButton.textContent = 'Applying...';
+        }
+        if (cancelButton) {
+            cancelButton.disabled = true;
         }
 
         fetch(layoutSaveUrl, {
@@ -575,9 +588,7 @@
             })
             .finally(function () {
                 saveInFlight = false;
-                if (editToggleButton) {
-                    editToggleButton.disabled = false;
-                }
+                syncEditActionState();
             });
     }
 
@@ -649,6 +660,18 @@
     function setToolbarStatus(message) {
         if (toolbarStatus) {
             toolbarStatus.textContent = message || '';
+        }
+    }
+
+    function syncEditActionState() {
+        const layoutIsDirty = isLayoutDirty();
+
+        if (editToggleButton) {
+            editToggleButton.disabled = saveInFlight || (isEditMode && !layoutIsDirty);
+        }
+
+        if (cancelButton) {
+            cancelButton.disabled = saveInFlight || !isEditMode || !layoutIsDirty;
         }
     }
 
@@ -747,16 +770,17 @@
         shell.classList.toggle('is-view-mode', !isEditMode);
 
         if (editToggleButton) {
-            const viewLabel = editToggleButton.dataset.labelView || 'Edit Layout';
-            const editLabel = editToggleButton.dataset.labelEdit || 'Save Changes';
+            const viewLabel = editToggleButton.dataset.labelView || 'Edit Page';
+            const editLabel = editToggleButton.dataset.labelEdit || 'Apply';
             editToggleButton.textContent = isEditMode ? editLabel : viewLabel;
             editToggleButton.setAttribute('aria-pressed', isEditMode ? 'true' : 'false');
         }
 
         if (cancelButton) {
             cancelButton.hidden = !isEditMode;
-            cancelButton.disabled = !isEditMode;
         }
+
+        syncEditActionState();
     }
 
     function handleCancelClick(event) {
