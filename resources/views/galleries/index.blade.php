@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'The Archive')
+@section('title', 'My Archives')
 
 @section('header_stats')
     @include('partials.archive-stats-inline', ['archiveStats' => $archiveStats])
@@ -8,7 +8,7 @@
 
 @section('content')
 <section>
-    <h1>The Archive</h1>
+    <h1>My Archives</h1>
     @if ($galleries->isEmpty())
         <p>No archive entries yet.</p>
     @else
@@ -43,12 +43,12 @@
                         @if (auth()->id() === (int) $gallery->owner_user_id)
                             <div class="card-actions">
                                 <form method="get" action="{{ route('galleries.edit', $gallery) }}" class="inline-form">
-                                    <button type="submit">Edit Entry</button>
+                                    <button type="submit">Edit</button>
                                 </form>
                                 <form method="post" action="{{ route('galleries.destroy', $gallery) }}" class="inline-form" onsubmit="return confirm('Delete this archive entry permanently? This cannot be undone.');">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit">Delete Entry</button>
+                                    <button type="submit">Delete</button>
                                 </form>
                             </div>
                         @endif
@@ -62,6 +62,6 @@
 
 @section('footer_actions')
     <form method="get" action="{{ route('galleries.create') }}" class="inline-form">
-        <button type="submit">Create Entry</button>
+        <button type="submit">New Archive</button>
     </form>
 @endsection

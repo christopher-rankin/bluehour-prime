@@ -31,7 +31,7 @@ class ExampleTest extends TestCase
         $response->assertSee('name="email"', false);
         $response->assertSee('name="password"', false);
         $response->assertDontSee('aria-label="Breadcrumb"', false);
-        $response->assertDontSee('>The Archive<', false);
+        $response->assertDontSee('>My Archives<', false);
         $response->assertDontSee('>Images<', false);
     }
 
@@ -113,7 +113,7 @@ class ExampleTest extends TestCase
         $response = $this->get(route('galleries.index'));
 
         $response->assertOk();
-        $response->assertSee('The Archive');
+        $response->assertSee('My Archives');
         $response->assertSee('Last Login');
         $response->assertSee('Not signed in');
     }

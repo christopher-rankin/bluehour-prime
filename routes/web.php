@@ -8,10 +8,12 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImageController;
 use App\Http\Controllers\LibraryController;
 use App\Http\Controllers\UploadController;
+use App\Models\Gallery;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
-Route::get('/galleries', [GalleryController::class, 'index'])->name('galleries.index');
+Route::redirect('/galleries', '/archives', 301);
+Route::get('/archives', [GalleryController::class, 'index'])->name('galleries.index');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -49,11 +51,15 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/account/background-gallery-images', [AccountController::class, 'backgroundGalleryImages'])->name('account.background.gallery-images');
     Route::get('/account/background-image', [AccountController::class, 'backgroundImage'])->name('account.background-image');
 
-    Route::get('/galleries/create', [GalleryController::class, 'create'])->name('galleries.create');
-    Route::post('/galleries', [GalleryController::class, 'store'])->name('galleries.store');
-    Route::get('/galleries/{gallery}/edit', [GalleryController::class, 'edit'])->name('galleries.edit');
-    Route::put('/galleries/{gallery}', [GalleryController::class, 'update'])->name('galleries.update');
-    Route::delete('/galleries/{gallery}', [GalleryController::class, 'destroy'])->name('galleries.destroy');
+    Route::redirect('/galleries/create', '/archives/create', 301);
+    Route::get('/archives/create', [GalleryController::class, 'create'])->name('galleries.create');
+    Route::post('/archives', [GalleryController::class, 'store'])->name('galleries.store');
+    Route::get('/galleries/{gallery}/edit', fn (Gallery $gallery) => redirect()->route('galleries.edit', $gallery, 301));
+    Route::get('/archives/{gallery}/edit', [GalleryController::class, 'edit'])->name('galleries.edit');
+    Route::put('/galleries/{gallery}', [GalleryController::class, 'update']);
+    Route::put('/archives/{gallery}', [GalleryController::class, 'update'])->name('galleries.update');
+    Route::delete('/galleries/{gallery}', [GalleryController::class, 'destroy']);
+    Route::delete('/archives/{gallery}', [GalleryController::class, 'destroy'])->name('galleries.destroy');
 
     Route::get('/upload', [UploadController::class, 'create'])->name('upload.create');
     Route::post('/upload', [UploadController::class, 'store'])->name('upload.store');

@@ -59,7 +59,7 @@
 
     if ($routeName !== 'home') {
         if (request()->routeIs('galleries.index')) {
-            $addCrumb('The Archive', route('galleries.index'), true);
+            $addCrumb('My Archives', route('galleries.index'), true);
         } elseif (request()->routeIs('expeditions.*')) {
             $addCrumb('Expeditions', route('expeditions.index'), true);
         } elseif (request()->routeIs('logbook.*')) {
@@ -76,16 +76,16 @@
             $addCrumb('Library', route('library.index'));
             $addCrumb('Image '.($image?->id ?? ''), null, true);
         } elseif (request()->routeIs('galleries.create') || request()->routeIs('galleries.store')) {
-            $addCrumb('The Archive', route('galleries.index'));
-            $addCrumb('New Archive Entry', null, true);
+            $addCrumb('My Archives', route('galleries.index'));
+            $addCrumb('New Archive', null, true);
         } elseif (request()->routeIs('galleries.edit') || request()->routeIs('galleries.update')) {
-            $addCrumb('The Archive', route('galleries.index'));
-            $addCrumb($gallery?->title ?? 'Archive Entry', null, true);
+            $addCrumb('My Archives', route('galleries.index'));
+            $addCrumb($gallery?->title ?? 'Archive', null, true);
         } elseif (request()->routeIs('galleries.show')) {
-            $addCrumb('The Archive', route('galleries.index'));
-            $addCrumb($gallery?->title ?? 'Archive Entry', null, true);
+            $addCrumb('My Archives', route('galleries.index'));
+            $addCrumb($gallery?->title ?? 'Archive', null, true);
         } elseif (request()->routeIs('images.show')) {
-            $addCrumb('The Archive', route('galleries.index'));
+            $addCrumb('My Archives', route('galleries.index'));
             if ($gallery) {
                 $addCrumb($gallery->title, route('galleries.show', $gallery));
             }
@@ -159,7 +159,7 @@
                             <button class="menu-trigger" type="button" aria-haspopup="true" aria-expanded="false" title="Photo libraries">Archives</button>
                             <span class="submenu" role="menu" aria-label="Archives">
                                 <a role="menuitem" href="{{ route('galleries.index') }}">My Archives</a>
-                                <a role="menuitem" href="{{ route('galleries.create') }}">New Archive Entry</a>
+                                <a role="menuitem" href="{{ route('galleries.create') }}">New Archive</a>
                             </span>
                         </span>
                         <span class="menu-item"><a href="{{ route('expeditions.index') }}" title="Location shoots">Expeditions</a></span>

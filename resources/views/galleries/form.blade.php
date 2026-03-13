@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', $gallery ? 'Edit Archive Entry' : 'New Archive Entry')
+@section('title', $gallery ? 'Edit Archive' : 'New Archive')
 
 @section('content')
 <section class="form-shell">
