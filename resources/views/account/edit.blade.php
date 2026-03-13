@@ -21,24 +21,6 @@
         @csrf
         @method('PUT')
 
-        <section class="panel account-settings-theme-panel">
-            <label>Theme Preference
-            <select
-                name="theme_preference"
-                data-theme-preference-select
-                data-theme-update-url="{{ route('account.theme') }}"
-                data-current-theme="{{ $user->preferredTheme() }}"
-            >
-                @foreach ($themeOptions as $themeKey => $theme)
-                    <option value="{{ $themeKey }}" @selected(old('theme_preference', $user->preferredTheme()) === $themeKey)>
-                        {{ $theme['label'] ?? \Illuminate\Support\Str::headline($themeKey) }}
-                    </option>
-                @endforeach
-            </select>
-            <span class="meta account-theme-status" data-account-theme-status aria-live="polite"></span>
-            </label>
-        </section>
-
         <div class="account-settings-columns">
             <div class="account-settings-column">
                 <section class="panel account-settings-profile-panel">
@@ -111,6 +93,24 @@
             </div>
 
             <div class="account-settings-column">
+                <section class="panel account-settings-theme-panel">
+                    <label>Theme Preference
+                    <select
+                        name="theme_preference"
+                        data-theme-preference-select
+                        data-theme-update-url="{{ route('account.theme') }}"
+                        data-current-theme="{{ $user->preferredTheme() }}"
+                    >
+                        @foreach ($themeOptions as $themeKey => $theme)
+                            <option value="{{ $themeKey }}" @selected(old('theme_preference', $user->preferredTheme()) === $themeKey)>
+                                {{ $theme['label'] ?? \Illuminate\Support\Str::headline($themeKey) }}
+                            </option>
+                        @endforeach
+                    </select>
+                    <span class="meta account-theme-status" data-account-theme-status aria-live="polite"></span>
+                    </label>
+                </section>
+
                 <section class="panel">
                     <h2>Background</h2>
                     <p class="meta">Choose one of your accessible archive images, a built-in texture, or reset back to the theme background.</p>

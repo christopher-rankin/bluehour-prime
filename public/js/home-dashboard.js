@@ -804,11 +804,23 @@
         }
 
         if (widget.type === 'recent_uploads') {
-            return measuredCardHeightStops(widget, '.recent-upload-grid', '.recent-upload-card', meta.heightStops, meta.minH);
+            return measuredCardHeightStops(
+                widget,
+                '.recent-upload-grid',
+                '.recent-upload-card',
+                meta.heightStops,
+                meta.minH
+            );
         }
 
         if (widget.type === 'archive_viewer') {
-            return measuredCardHeightStops(widget, '.archive-viewer-grid', '.archive-viewer-card', meta.heightStops, meta.minH);
+            return measuredCardHeightStops(
+                widget,
+                '.archive-viewer-grid',
+                '.archive-viewer-card',
+                meta.heightStops,
+                meta.minH
+            );
         }
 
         return meta.heightStops;
@@ -818,36 +830,19 @@
         const widgetElement = widget && widget.id
             ? document.querySelector('.dash-widget[data-widget-id="' + widget.id + '"]')
             : null;
-        const body = widgetElement?.querySelector('.dash-widget-body');
-        const gridElement = widgetElement?.querySelector(gridSelector);
-        const card = widgetElement?.querySelector(cardSelector);
+        const measurement = measureWidgetRowHeights(widgetElement, gridSelector, cardSelector);
 
-        if (!widgetElement || !body || !gridElement || !card) {
+        if (!measurement) {
             return fallbackStops;
         }
-
-        const bodyStyles = window.getComputedStyle(body);
-        const gridStyles = window.getComputedStyle(gridElement);
-        const widgetHeight = Math.ceil(widgetElement.getBoundingClientRect().height);
-        const bodyHeight = Math.ceil(body.getBoundingClientRect().height);
-        const staticChrome = Math.max(0, widgetHeight - bodyHeight);
-        const bodyChrome = (Number.parseFloat(bodyStyles.paddingTop || '0') || 0)
-            + (Number.parseFloat(bodyStyles.paddingBottom || '0') || 0);
-        const gridChrome = (Number.parseFloat(gridStyles.paddingTop || '0') || 0)
-            + (Number.parseFloat(gridStyles.paddingBottom || '0') || 0);
-        const cardHeight = Math.ceil(card.getBoundingClientRect().height);
-        const rowGap = Number.parseFloat(gridStyles.rowGap || gridStyles.gap || '0') || 0;
-        const stops = [];
-
-        for (let rowCount = 1; rowCount <= 8; rowCount += 1) {
-            const bodyPixels = bodyChrome
-                + gridChrome
-                + (cardHeight * rowCount)
-                + (Math.max(0, rowCount - 1) * rowGap)
-                + 16;
-            const pixels = staticChrome + bodyPixels;
-            stops.push(gridUnitsForPixels(pixels));
-        }
+        const stops = measurement.rowBottoms.slice(0, 8).map(function (rowBottom) {
+            const pixels = measurement.staticChrome
+                + measurement.bodyBeforeGrid
+                + measurement.bodyAfterGrid
+                + rowBottom
+                + measurement.gridTrailingSpace;
+            return gridUnitsForPixels(pixels);
+        });
 
         const normalized = Array.from(new Set(stops.filter(function (stop) {
             return Number.isFinite(stop) && stop >= minUnits;
@@ -856,6 +851,91 @@
         });
 
         return normalized.length > 0 ? normalized : fallbackStops;
+    }
+
+    function measureWidgetRowHeights(widgetElement, gridSelector, cardSelector) {
+        if (!widgetElement) {
+            return null;
+        }
+
+        const widgetWidth = Math.ceil(widgetElement.getBoundingClientRect().width);
+        if (!widgetWidth) {
+            return null;
+        }
+
+        const clone = widgetElement.cloneNode(true);
+        clone.style.position = 'absolute';
+        clone.style.left = '-99999px';
+        clone.style.top = '0';
+        clone.style.width = String(widgetWidth) + 'px';
+        clone.style.height = 'auto';
+        clone.style.minHeight = '0';
+        clone.style.gridColumn = 'auto';
+        clone.style.gridRow = 'auto';
+        clone.style.visibility = 'hidden';
+        clone.style.pointerEvents = 'none';
+        clone.style.zIndex = '-1';
+
+        const cloneBody = clone.querySelector('.dash-widget-body');
+        if (cloneBody) {
+            cloneBody.style.overflow = 'visible';
+            cloneBody.style.height = 'auto';
+            cloneBody.style.maxHeight = 'none';
+            cloneBody.style.flex = '0 0 auto';
+        }
+
+        const cloneResizeHandle = clone.querySelector('.dash-widget-resize');
+        if (cloneResizeHandle) {
+            cloneResizeHandle.remove();
+        }
+
+        document.body.appendChild(clone);
+
+        try {
+            const measuredBody = clone.querySelector('.dash-widget-body');
+            const measuredGrid = clone.querySelector(gridSelector);
+            const cards = Array.from(clone.querySelectorAll(cardSelector));
+
+            if (!measuredBody || !measuredGrid || cards.length === 0) {
+                return null;
+            }
+
+            const widgetRect = clone.getBoundingClientRect();
+            const bodyRect = measuredBody.getBoundingClientRect();
+            const gridRect = measuredGrid.getBoundingClientRect();
+
+            const staticChrome = Math.max(0, Math.ceil(widgetRect.height - bodyRect.height));
+            const bodyBeforeGrid = Math.max(0, Math.ceil(gridRect.top - bodyRect.top));
+            const bodyAfterGrid = Math.max(0, Math.ceil(bodyRect.bottom - gridRect.bottom));
+
+            const rowBottoms = [];
+            const rowMap = new Map();
+
+            cards.forEach(function (card) {
+                const rowTop = Math.round(card.offsetTop);
+                const rowBottom = Math.ceil(card.offsetTop + card.offsetHeight);
+                rowMap.set(rowTop, Math.max(rowMap.get(rowTop) || 0, rowBottom));
+            });
+
+            Array.from(rowMap.keys()).sort(function (a, b) {
+                return a - b;
+            }).forEach(function (rowTop) {
+                rowBottoms.push(rowMap.get(rowTop) || 0);
+            });
+
+            const fullContentBottom = Math.max(0, ...Array.from(rowMap.values()));
+            const gridTrailingSpace = Math.max(0, Math.ceil(gridRect.height - fullContentBottom));
+
+            return {
+                staticChrome: staticChrome,
+                bodyBeforeGrid: bodyBeforeGrid,
+                bodyAfterGrid: bodyAfterGrid,
+                rowBottoms: rowBottoms,
+                gridTrailingSpace: gridTrailingSpace,
+            };
+        } finally {
+            clone.remove();
+        }
     }
 
     function gridUnitsForPixels(pixels) {
