@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\HomeWidgetPreference;
 use App\Models\QuickUploadDraft;
 use App\Models\User;
+use App\Models\WidgetCardStyle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -141,6 +143,85 @@ class ExampleTest extends TestCase
 
         $user->refresh();
         $this->assertSame($payload['layout'], $user->homepage_widget_layout);
+    }
+
+    public function test_homepage_layout_rejects_duplicate_archive_updates_widgets(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->putJson(route('home.layout.update'), [
+            'layout' => [
+                ['id' => 'gallery_updates-1', 'type' => 'gallery_updates', 'x' => 0, 'y' => 0, 'w' => 6, 'h' => 4],
+                ['id' => 'gallery_updates-2', 'type' => 'gallery_updates', 'x' => 6, 'y' => 0, 'w' => 6, 'h' => 4],
+                ['id' => 'quick_upload-1', 'type' => 'quick_upload', 'x' => 0, 'y' => 4, 'w' => 6, 'h' => 4],
+            ],
+        ]);
+
+        $response->assertStatus(422);
+        $response->assertJson([
+            'message' => 'Only one Archive Updates widget can be added to the home page.',
+        ]);
+    }
+
+    public function test_homepage_layout_rejects_duplicate_recent_uploads_widgets(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->putJson(route('home.layout.update'), [
+            'layout' => [
+                ['id' => 'quick_upload-1', 'type' => 'quick_upload', 'x' => 0, 'y' => 0, 'w' => 6, 'h' => 4],
+                ['id' => 'recent_uploads-1', 'type' => 'recent_uploads', 'x' => 0, 'y' => 4, 'w' => 12, 'h' => 5],
+                ['id' => 'recent_uploads-2', 'type' => 'recent_uploads', 'x' => 0, 'y' => 9, 'w' => 12, 'h' => 5],
+            ],
+        ]);
+
+        $response->assertStatus(422);
+        $response->assertJson([
+            'message' => 'Only one Recent Image Uploads widget can be added to the home page.',
+        ]);
+    }
+
+    public function test_user_can_save_widget_style_preference_in_database(): void
+    {
+        $user = User::factory()->create();
+
+        $style = WidgetCardStyle::where('widget_type', 'gallery_updates')
+            ->where('slug', 'archive-panel')
+            ->firstOrFail();
+
+        $response = $this->actingAs($user)->putJson(route('home.widget.settings', ['widgetId' => 'gallery_updates-1']), [
+            'style_slug' => 'archive-panel',
+            'settings' => [],
+        ]);
+
+        $response->assertOk();
+        $response->assertJsonPath('preference.style_slug', 'archive-panel');
+
+        $this->assertDatabaseHas('home_widget_preferences', [
+            'user_id' => $user->id,
+            'widget_id' => 'gallery_updates-1',
+            'widget_type' => 'gallery_updates',
+            'widget_card_style_id' => $style->id,
+        ]);
+    }
+
+    public function test_widget_card_styles_are_seeded_for_dashboard_widgets(): void
+    {
+        $this->assertDatabaseHas('widget_card_styles', [
+            'widget_type' => 'gallery_updates',
+            'slug' => 'archive-strip',
+            'label' => 'Archive Strip',
+        ]);
+        $this->assertDatabaseHas('widget_card_styles', [
+            'widget_type' => 'recent_uploads',
+            'slug' => 'image-poster',
+            'label' => 'Image Poster',
+        ]);
+        $this->assertDatabaseHas('widget_card_styles', [
+            'widget_type' => 'quick_upload',
+            'slug' => 'thumb-tray',
+            'label' => 'Thumb Tray',
+        ]);
     }
 
     public function test_authenticated_user_can_fetch_dashboard_widget_markup(): void

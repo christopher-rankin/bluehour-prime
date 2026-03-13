@@ -33,6 +33,7 @@
             </select>
             <button id="dashboard-add-widget" type="button">Add Widget</button>
             <button id="dashboard-reset-layout" type="button" class="dashboard-reset-btn">Reset Layout</button>
+            <p class="meta dashboard-toolbar-status" id="dashboard-toolbar-status" aria-live="polite"></p>
         </div>
 
         <div
@@ -43,8 +44,11 @@
             data-grid-gap="10"
             data-storage-key="bluehour-atlas-dashboard-{{ auth()->id() ?? 'guest' }}"
             data-initial-layout='@json($dashboardLayout)'
+            data-widget-preferences='@json($widgetPreferences)'
+            data-widget-card-styles='@json($widgetCardStyles)'
             data-layout-save-url="{{ auth()->check() ? route('home.layout.update') : '' }}"
             data-widget-refresh-base-url="{{ auth()->check() ? url('/home/widgets') : '' }}"
+            data-widget-settings-base-url="{{ auth()->check() ? url('/home/widgets') : '' }}"
             data-csrf-token="{{ csrf_token() }}"
         >
             <article class="dash-widget" data-widget-type="gallery_updates" style="grid-column: 1 / span 6; grid-row: 1 / span 4;">

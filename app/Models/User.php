@@ -66,6 +66,11 @@ class User extends Authenticatable
         return $this->hasMany(StarRating::class);
     }
 
+    public function homeWidgetPreferences()
+    {
+        return $this->hasMany(HomeWidgetPreference::class);
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === 'admin';

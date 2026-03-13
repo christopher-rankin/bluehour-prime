@@ -18,6 +18,7 @@ use Illuminate\Support\Str;
 
 class UploadController extends Controller
 {
+    private const DREAMHOST_WEB_UPLOAD_MAX_BYTES = 629145600;
     private const QUICK_UPLOAD_MAX_STAGED = 10;
 
     public function __construct(private readonly ImageService $imageService)
@@ -33,9 +34,11 @@ class UploadController extends Controller
 
     public function store(Request $request)
     {
+        $maxUploadKilobytes = $this->uploadValidationKilobytes();
+
         $request->validate([
             'images' => ['required', 'array', 'min:1'],
-            'images.*' => ['file', 'max:65536'],
+            'images.*' => ['file', 'max:'.$maxUploadKilobytes],
             'gallery_ids' => ['array'],
             'gallery_ids.*' => ['integer'],
         ]);
@@ -99,8 +102,10 @@ class UploadController extends Controller
 
     public function quickStore(Request $request): JsonResponse
     {
+        $maxUploadKilobytes = $this->uploadValidationKilobytes();
+
         $request->validate([
-            'image' => ['required', 'file', 'max:65536'],
+            'image' => ['required', 'file', 'max:'.$maxUploadKilobytes],
         ]);
 
         $file = $request->file('image');
@@ -409,5 +414,34 @@ class UploadController extends Controller
         }
 
         return $slug;
+    }
+
+    private function uploadValidationKilobytes(): int
+    {
+        $effectiveBytes = min(
+            self::DREAMHOST_WEB_UPLOAD_MAX_BYTES,
+            $this->phpIniBytes('upload_max_filesize'),
+            $this->phpIniBytes('post_max_size')
+        );
+
+        return max(1, (int) floor($effectiveBytes / 1024));
+    }
+
+    private function phpIniBytes(string $directive): int
+    {
+        $rawValue = trim((string) ini_get($directive));
+        if ($rawValue === '') {
+            return PHP_INT_MAX;
+        }
+
+        $unit = strtolower(substr($rawValue, -1));
+        $number = (float) $rawValue;
+
+        return match ($unit) {
+            'g' => (int) round($number * 1024 * 1024 * 1024),
+            'm' => (int) round($number * 1024 * 1024),
+            'k' => (int) round($number * 1024),
+            default => (int) round((float) $rawValue),
+        };
     }
 }

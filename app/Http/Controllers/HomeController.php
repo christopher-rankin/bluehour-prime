@@ -4,15 +4,29 @@ namespace App\Http\Controllers;
 
 use App\Models\Gallery;
 use App\Models\GalleryImage;
+use App\Models\HomeWidgetPreference;
 use App\Models\Image;
 use App\Models\QuickUploadDraft;
 use App\Models\User;
+use App\Models\WidgetCardStyle;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\Rule;
 
 class HomeController extends Controller
 {
+    private const DEFAULT_DASHBOARD_LAYOUT = [
+        ['id' => 'gallery_updates-1', 'type' => 'gallery_updates', 'x' => 0, 'y' => 0, 'w' => 6, 'h' => 4],
+        ['id' => 'quick_upload-1', 'type' => 'quick_upload', 'x' => 6, 'y' => 0, 'w' => 6, 'h' => 4],
+        ['id' => 'recent_uploads-1', 'type' => 'recent_uploads', 'x' => 0, 'y' => 4, 'w' => 12, 'h' => 5],
+    ];
+
+    private const SINGLE_INSTANCE_WIDGET_TYPES = [
+        'gallery_updates' => 'Only one Archive Updates widget can be added to the home page.',
+        'recent_uploads' => 'Only one Recent Image Uploads widget can be added to the home page.',
+    ];
+
     public function index(Request $request)
     {
         $user = $request->user();
@@ -38,6 +52,8 @@ class HomeController extends Controller
         $galleryCount = $this->accessibleGalleryCount($user);
         $imageCount = $this->accessibleImageCount($user);
         $lastLoginText = $this->lastLoginText($user);
+        $widgetCardStyles = $this->widgetCardStyles();
+        $widgetPreferences = $this->widgetPreferences($user, $widgetCardStyles);
 
         return view('home', [
             'galleryUpdates' => $galleryUpdates,
@@ -45,6 +61,8 @@ class HomeController extends Controller
             'quickUploadDrafts' => $quickUploadDrafts,
             'isPersonalUploads' => (bool) $user,
             'dashboardLayout' => $user?->homepage_widget_layout,
+            'widgetCardStyles' => $widgetCardStyles,
+            'widgetPreferences' => $widgetPreferences,
             'archiveStats' => [
                 'last_login_text' => $lastLoginText,
                 'accessible_gallery_count' => $galleryCount,
@@ -70,8 +88,16 @@ class HomeController extends Controller
             abort(401);
         }
 
-        $user->homepage_widget_layout = array_values($validated['layout']);
+        $layout = array_values($validated['layout']);
+        if ($message = $this->singleInstanceRuleMessage($layout)) {
+            return response()->json([
+                'message' => $message,
+            ], 422);
+        }
+
+        $user->homepage_widget_layout = $layout;
         $user->save();
+        $this->syncWidgetPreferences($user, $layout);
 
         return response()->json([
             'saved' => true,
@@ -135,6 +161,60 @@ class HomeController extends Controller
         }
 
         abort(404);
+    }
+
+    public function updateWidgetSettings(Request $request, string $widgetId)
+    {
+        $user = $request->user();
+        if (! $user) {
+            abort(401);
+        }
+
+        $layout = $this->effectiveDashboardLayout($user);
+        $widget = collect($layout)->firstWhere('id', $widgetId);
+        if (! is_array($widget)) {
+            return response()->json([
+                'message' => 'That widget could not be found on your home page.',
+            ], 404);
+        }
+
+        $widgetType = (string) ($widget['type'] ?? '');
+        $data = $request->validate([
+            'style_slug' => [
+                'nullable',
+                'string',
+                Rule::exists('widget_card_styles', 'slug')->where(function ($query) use ($widgetType) {
+                    $query->where('widget_type', $widgetType);
+                }),
+            ],
+            'settings' => ['nullable', 'array'],
+        ]);
+
+        $style = $data['style_slug'] ?? null
+            ? WidgetCardStyle::where('widget_type', $widgetType)->where('slug', $data['style_slug'])->first()
+            : $this->defaultWidgetCardStyle($widgetType);
+
+        $preference = HomeWidgetPreference::updateOrCreate(
+            [
+                'user_id' => $user->id,
+                'widget_id' => $widgetId,
+            ],
+            [
+                'widget_type' => $widgetType,
+                'widget_card_style_id' => $style?->id,
+                'settings_json' => (array) ($data['settings'] ?? []),
+            ]
+        );
+
+        return response()->json([
+            'saved' => true,
+            'preference' => [
+                'widget_id' => $preference->widget_id,
+                'widget_type' => $preference->widget_type,
+                'style_slug' => $style?->slug,
+                'settings' => $preference->settings_json ?? [],
+            ],
+        ]);
     }
 
     private function viewableGalleriesQuery(?User $user): Builder
@@ -243,6 +323,144 @@ class HomeController extends Controller
                 ];
             })
             ->values();
+    }
+
+    private function widgetCardStyles(): array
+    {
+        return WidgetCardStyle::query()
+            ->orderBy('widget_type')
+            ->orderByDesc('is_default')
+            ->orderBy('label')
+            ->get()
+            ->groupBy('widget_type')
+            ->map(fn (Collection $group): array => $group->map(function (WidgetCardStyle $style): array {
+                return [
+                    'slug' => $style->slug,
+                    'label' => $style->label,
+                    'description' => $style->description,
+                    'is_default' => $style->is_default,
+                ];
+            })->values()->all())
+            ->all();
+    }
+
+    private function widgetPreferences(?User $user, array $widgetCardStyles): array
+    {
+        if (! $user) {
+            return [];
+        }
+
+        $preferences = $user->homeWidgetPreferences()
+            ->with('cardStyle')
+            ->get()
+            ->keyBy('widget_id')
+            ->map(function (HomeWidgetPreference $preference): array {
+                return [
+                    'widget_id' => $preference->widget_id,
+                    'widget_type' => $preference->widget_type,
+                    'style_slug' => $preference->cardStyle?->slug,
+                    'settings' => $preference->settings_json ?? [],
+                ];
+            })
+            ->all();
+
+        foreach ($this->effectiveDashboardLayout($user) as $widget) {
+            $widgetId = (string) ($widget['id'] ?? '');
+            $widgetType = (string) ($widget['type'] ?? '');
+            if ($widgetId === '' || $widgetType === '' || isset($preferences[$widgetId])) {
+                continue;
+            }
+
+            $preferences[$widgetId] = [
+                'widget_id' => $widgetId,
+                'widget_type' => $widgetType,
+                'style_slug' => $this->defaultWidgetCardStyleSlug($widgetType, $widgetCardStyles),
+                'settings' => [],
+            ];
+        }
+
+        return $preferences;
+    }
+
+    private function syncWidgetPreferences(User $user, array $layout): void
+    {
+        $widgetIds = collect($layout)->pluck('id')->filter()->values();
+
+        $stylesByType = WidgetCardStyle::query()
+            ->whereIn('widget_type', collect($layout)->pluck('type')->filter()->unique()->values())
+            ->get()
+            ->groupBy('widget_type');
+
+        foreach ($layout as $widget) {
+            $widgetId = (string) ($widget['id'] ?? '');
+            $widgetType = (string) ($widget['type'] ?? '');
+            if ($widgetId === '' || $widgetType === '') {
+                continue;
+            }
+
+            $defaultStyle = $stylesByType->get($widgetType, collect())->firstWhere('is_default', true);
+
+            HomeWidgetPreference::updateOrCreate(
+                [
+                    'user_id' => $user->id,
+                    'widget_id' => $widgetId,
+                ],
+                [
+                    'widget_type' => $widgetType,
+                    'widget_card_style_id' => HomeWidgetPreference::query()
+                        ->where('user_id', $user->id)
+                        ->where('widget_id', $widgetId)
+                        ->value('widget_card_style_id') ?: $defaultStyle?->id,
+                ]
+            );
+        }
+
+        HomeWidgetPreference::query()
+            ->where('user_id', $user->id)
+            ->whereNotIn('widget_id', $widgetIds)
+            ->delete();
+    }
+
+    private function effectiveDashboardLayout(User $user): array
+    {
+        $layout = $user->homepage_widget_layout;
+        if (! is_array($layout) || count($layout) === 0) {
+            return self::DEFAULT_DASHBOARD_LAYOUT;
+        }
+
+        return $layout;
+    }
+
+    private function defaultWidgetCardStyle(string $widgetType): ?WidgetCardStyle
+    {
+        return WidgetCardStyle::query()
+            ->where('widget_type', $widgetType)
+            ->orderByDesc('is_default')
+            ->orderBy('label')
+            ->first();
+    }
+
+    private function defaultWidgetCardStyleSlug(string $widgetType, array $widgetCardStyles): ?string
+    {
+        foreach (($widgetCardStyles[$widgetType] ?? []) as $style) {
+            if (($style['is_default'] ?? false) === true) {
+                return $style['slug'] ?? null;
+            }
+        }
+
+        return null;
+    }
+
+    private function singleInstanceRuleMessage(array $layout): ?string
+    {
+        foreach (self::SINGLE_INSTANCE_WIDGET_TYPES as $widgetType => $message) {
+            $count = collect($layout)->where('type', $widgetType)->count();
+            if ($count > 1) {
+                return $message;
+            }
+        }
+
+        return null;
     }
 
     private function accessibleGalleryCount(?User $user): int

@@ -4,6 +4,7 @@
     const addButton = document.getElementById('dashboard-add-widget');
     const resetButton = document.getElementById('dashboard-reset-layout');
     const widgetTypeSelect = document.getElementById('dashboard-widget-type');
+    const toolbarStatus = document.getElementById('dashboard-toolbar-status');
     const editToggleButton = document.getElementById('dashboard-edit-toggle');
     const cancelButton = document.getElementById('dashboard-cancel-toggle');
     const liveStatsContainer = document.querySelector('.archive-stats-inline[data-live-stats-url]');
@@ -28,11 +29,18 @@
     const rowHeight = Number.parseInt(grid.dataset.rowHeight || '56', 10);
     const gap = Number.parseInt(grid.dataset.gridGap || '12', 10);
     const initialLayoutRaw = grid.dataset.initialLayout || '';
+    const initialWidgetPreferencesRaw = grid.dataset.widgetPreferences || '{}';
+    const widgetCardStylesRaw = grid.dataset.widgetCardStyles || '{}';
     const layoutSaveUrl = grid.dataset.layoutSaveUrl || '';
     const widgetRefreshBaseUrl = grid.dataset.widgetRefreshBaseUrl || '';
+    const widgetSettingsBaseUrl = grid.dataset.widgetSettingsBaseUrl || '';
     const csrfToken = grid.dataset.csrfToken || '';
     const fallbackMarkup = grid.innerHTML;
     const maxQuickUploadItems = 10;
+    const singleInstanceWidgetMessages = {
+        gallery_updates: 'Only one Archive Updates widget can be added to the home page.',
+        recent_uploads: 'Only one Recent Image Uploads widget can be added to the home page.',
+    };
 
     const widgetMeta = {
         gallery_updates: {
@@ -69,6 +77,9 @@
         { id: 'quick_upload-1', type: 'quick_upload', x: 6, y: 0, w: 6, h: 4 },
         { id: 'recent_uploads-1', type: 'recent_uploads', x: 0, y: 4, w: 12, h: 5 },
     ];
+
+    let widgetPreferences = parseJsonObject(initialWidgetPreferencesRaw);
+    const widgetCardStyles = parseJsonObject(widgetCardStylesRaw);
 
     let layout = cloneLayout(defaultLayout);
     try {
@@ -125,9 +136,16 @@
             return;
         }
 
+        if (singleInstanceWidgetMessages[type] && layout.some(function (widget) { return widget.type === type; })) {
+            setToolbarStatus(singleInstanceWidgetMessages[type]);
+            return;
+        }
+
         const model = createWidget(type);
         layout.push(model);
         settleLayout(model.id);
+        ensureWidgetPreference(model);
+        setToolbarStatus('');
         render();
     });
 
@@ -137,6 +155,7 @@
         }
 
         layout = cloneLayout(defaultLayout);
+        setToolbarStatus('');
         render();
     });
 
@@ -180,6 +199,7 @@
                 widgetElement.style.gridColumn = String(widget.x + 1) + ' / span ' + String(widget.w);
                 widgetElement.style.gridRow = String(widget.y + 1) + ' / span ' + String(widget.h);
                 widgetElement.dataset.widgetId = widget.id;
+                applyWidgetPresentation(widgetElement, widget);
 
                 const header = document.createElement('header');
                 header.className = 'dash-widget-header';
@@ -448,7 +468,7 @@
             return cloneLayout(defaultLayout);
         }
 
-        layout = clean;
+        layout = enforceSingleInstanceLayout(clean);
         if (!layout.some(function (item) { return item.type === 'quick_upload'; })) {
             layout.push(createWidget('quick_upload'));
         }
@@ -507,19 +527,24 @@
             body: JSON.stringify({ layout: layoutForSave() }),
         })
             .then(function (response) {
-                if (!response.ok) {
-                    throw new Error('Unable to save layout');
-                }
-                return response.json();
+                return response.json().catch(function () {
+                    return {};
+                }).then(function (payload) {
+                    if (!response.ok) {
+                        throw new Error(payload && payload.message ? payload.message : 'Unable to save layout');
+                    }
+                    return payload;
+                });
             })
             .then(function () {
                 editStartLayout = cloneLayout(layout);
                 isEditMode = false;
                 applyEditMode();
+                setToolbarStatus('');
                 render();
             })
-            .catch(function () {
-                window.alert('Could not save homepage layout. Please try again.');
+            .catch(function (error) {
+                setToolbarStatus(error.message || 'Could not save homepage layout.');
                 applyEditMode();
             })
             .finally(function () {
@@ -575,6 +600,64 @@
         grid.innerHTML = fallbackMarkup;
         bindQuickUploadWidgets();
         bindWidgetSettingsButtons();
+    }
+
+    function parseJsonObject(value) {
+        try {
+            const parsed = JSON.parse(value || '{}');
+            return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch (_error) {
+            return {};
+        }
+    }
+
+    function setToolbarStatus(message) {
+        if (toolbarStatus) {
+            toolbarStatus.textContent = message || '';
+        }
+    }
+
+    function enforceSingleInstanceLayout(inputLayout) {
+        const seen = {};
+
+        return inputLayout.filter(function (item) {
+            if (!singleInstanceWidgetMessages[item.type]) {
+                return true;
+            }
+            if (seen[item.type]) {
+                return false;
+            }
+            seen[item.type] = true;
+            return true;
+        });
+    }
+
+    function ensureWidgetPreference(widget) {
+        if (!widget || !widget.id || !widget.type || widgetPreferences[widget.id]) {
+            return;
+        }
+
+        widgetPreferences[widget.id] = {
+            widget_id: widget.id,
+            widget_type: widget.type,
+            style_slug: defaultStyleSlugForWidgetType(widget.type),
+            settings: {},
+        };
+    }
+
+    function applyWidgetPresentation(widgetElement, widget) {
+        ensureWidgetPreference(widget);
+        const preference = widgetPreferences[widget.id] || {};
+        widgetElement.dataset.cardStyle = preference.style_slug || defaultStyleSlugForWidgetType(widget.type) || '';
+    }
+
+    function defaultStyleSlugForWidgetType(widgetType) {
+        const styles = Array.isArray(widgetCardStyles[widgetType]) ? widgetCardStyles[widgetType] : [];
+        const defaultStyle = styles.find(function (style) {
+            return style && style.is_default;
+        });
+
+        return defaultStyle && defaultStyle.slug ? defaultStyle.slug : '';
     }
 
     function clamp(value, min, max) {
@@ -642,6 +725,7 @@
         layout = cloneLayout(editStartLayout);
         isEditMode = false;
         applyEditMode();
+        setToolbarStatus('');
         render();
     }
 
@@ -1054,13 +1138,26 @@
             button.addEventListener('click', function (event) {
                 event.preventDefault();
                 event.stopPropagation();
-                toggleWidgetSettingsPopover(button, event.clientX, event.clientY);
+                if (isEditMode) {
+                    setToolbarStatus('Save or cancel homepage layout changes before editing widget settings.');
+                    return;
+                }
+                toggleWidgetSettingsPopover(button, event.clientX, event.clientY, button.closest('.dash-widget'));
             });
         });
     }
 
-    function toggleWidgetSettingsPopover(button, clientX, clientY) {
+    function toggleWidgetSettingsPopover(button, clientX, clientY, widgetElement) {
         const popover = getWidgetSettingsPopover();
+        const widgetId = widgetElement?.dataset.widgetId || '';
+        const widgetType = widgetElement?.dataset.widgetType || '';
+        const styles = Array.isArray(widgetCardStyles[widgetType]) ? widgetCardStyles[widgetType] : [];
+        const preference = widgetPreferences[widgetId] || {
+            widget_id: widgetId,
+            widget_type: widgetType,
+            style_slug: defaultStyleSlugForWidgetType(widgetType),
+            settings: {},
+        };
 
         if (!button.dataset.settingsButtonId) {
             button.dataset.settingsButtonId = Math.random().toString(36).slice(2, 10);
@@ -1073,6 +1170,24 @@
 
         popover.querySelector('[data-widget-settings-popover-title]').textContent =
             (button.dataset.widgetSettingsTitle || 'Widget') + ' Settings';
+        const styleSelect = popover.querySelector('[data-widget-settings-style]');
+        const saveButton = popover.querySelector('[data-widget-settings-save]');
+        const status = popover.querySelector('[data-widget-settings-status]');
+
+        styleSelect.innerHTML = '';
+        styles.forEach(function (style) {
+            const option = document.createElement('option');
+            option.value = style.slug;
+            option.textContent = style.label;
+            styleSelect.appendChild(option);
+        });
+        styleSelect.value = preference.style_slug || defaultStyleSlugForWidgetType(widgetType) || '';
+        styleSelect.disabled = styles.length === 0;
+        saveButton.disabled = styles.length === 0;
+        status.textContent = styles.length === 0 ? 'No saved styles available for this widget yet.' : '';
+        popover.dataset.widgetId = widgetId;
+        popover.dataset.widgetType = widgetType;
+
         popover.hidden = false;
         popover.dataset.anchorButtonId = button.dataset.settingsButtonId;
 
@@ -1106,11 +1221,34 @@
         title.className = 'widget-settings-popover-title';
         title.dataset.widgetSettingsPopoverTitle = '';
 
-        const body = document.createElement('p');
-        body.textContent = 'Settings panel coming soon.';
+        const styleLabel = document.createElement('label');
+        styleLabel.className = 'widget-settings-popover-field';
+        styleLabel.textContent = 'Card Style';
 
-        popover.append(title, body);
+        const styleSelect = document.createElement('select');
+        styleSelect.dataset.widgetSettingsStyle = '';
+        styleLabel.appendChild(styleSelect);
+
+        const status = document.createElement('p');
+        status.className = 'meta';
+        status.dataset.widgetSettingsStatus = '';
+
+        const actions = document.createElement('div');
+        actions.className = 'widget-settings-popover-actions';
+
+        const saveButton = document.createElement('button');
+        saveButton.type = 'button';
+        saveButton.dataset.widgetSettingsSave = '';
+        saveButton.textContent = 'Save';
+
+        actions.appendChild(saveButton);
+
+        popover.append(title, styleLabel, status, actions);
         document.body.appendChild(popover);
+
+        saveButton.addEventListener('click', function () {
+            saveWidgetSettings(popover);
+        });
 
         document.addEventListener('click', function (event) {
             if (popover.hidden) {
@@ -1145,5 +1283,79 @@
         document.querySelectorAll('[data-widget-settings-button]').forEach(function (button) {
             button.setAttribute('aria-expanded', 'false');
         });
+    }
+
+    function saveWidgetSettings(popover) {
+        const widgetId = popover.dataset.widgetId || '';
+        const widgetType = popover.dataset.widgetType || '';
+        const styleSelect = popover.querySelector('[data-widget-settings-style]');
+        const status = popover.querySelector('[data-widget-settings-status]');
+        const saveButton = popover.querySelector('[data-widget-settings-save]');
+        const selectedStyle = styleSelect?.value || defaultStyleSlugForWidgetType(widgetType);
+
+        if (!widgetId || !widgetType || !widgetSettingsBaseUrl) {
+            if (status) {
+                status.textContent = 'Widget settings are unavailable right now.';
+            }
+            return;
+        }
+
+        if (saveButton) {
+            saveButton.disabled = true;
+        }
+        if (styleSelect) {
+            styleSelect.disabled = true;
+        }
+        if (status) {
+            status.textContent = 'Saving settings...';
+        }
+
+        fetch(widgetSettingsBaseUrl + '/' + encodeURIComponent(widgetId) + '/settings', {
+            method: 'PUT',
+            headers: {
+                Accept: 'application/json',
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: JSON.stringify({
+                style_slug: selectedStyle,
+                settings: {},
+            }),
+        })
+            .then(function (response) {
+                return response.json().catch(function () {
+                    return {};
+                }).then(function (payload) {
+                    if (!response.ok) {
+                        throw new Error(payload && payload.message ? payload.message : 'Could not save widget settings.');
+                    }
+                    return payload;
+                });
+            })
+            .then(function (payload) {
+                if (payload && payload.preference && payload.preference.widget_id) {
+                    widgetPreferences[payload.preference.widget_id] = payload.preference;
+                    document.querySelectorAll('.dash-widget[data-widget-id="' + payload.preference.widget_id + '"]').forEach(function (widgetElement) {
+                        widgetElement.dataset.cardStyle = payload.preference.style_slug || defaultStyleSlugForWidgetType(widgetType);
+                    });
+                }
+                if (status) {
+                    status.textContent = 'Settings saved.';
+                }
+            })
+            .catch(function (error) {
+                if (status) {
+                    status.textContent = error.message || 'Could not save widget settings.';
+                }
+            })
+            .finally(function () {
+                if (saveButton) {
+                    saveButton.disabled = false;
+                }
+                if (styleSelect) {
+                    styleSelect.disabled = false;
+                }
+            });
     }
 })();
