@@ -28,6 +28,7 @@ class User extends Authenticatable
         'gravatar_url',
         'theme_preference',
         'homepage_widget_layout',
+        'background_image_id',
         'background_image_path',
         'background_texture_slug',
     ];
@@ -114,9 +115,14 @@ class User extends Authenticatable
             : $defaultTheme;
     }
 
-    public function hasUploadedBackgroundImage(): bool
+    public function backgroundImage()
     {
-        return filled($this->background_image_path);
+        return $this->belongsTo(Image::class, 'background_image_id');
+    }
+
+    public function hasSelectedBackgroundImage(): bool
+    {
+        return filled($this->background_image_id);
     }
 
     public function preferredBackgroundTexture(): ?string
