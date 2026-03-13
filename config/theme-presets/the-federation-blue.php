@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'label' => 'The Federation Blue',
+    'label' => 'The Final Frontier',
     'background_texture' => 'ion-mesh',
     'tokens' => [
         'bg' => '#233141',

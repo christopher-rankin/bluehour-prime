@@ -81,6 +81,10 @@
         box-shadow: none;
     }
 
+    .top-nav-row::before {
+        content: none;
+    }
+
     .primary-nav {
         margin-top: 0;
         top: 0;

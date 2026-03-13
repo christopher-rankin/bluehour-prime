@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'label' => 'The Federation',
+    'label' => 'Federation Slate',
     'tokens' => [
         'bg' => '#d5dce4',
         'page-bg' => '#b2bcc9',
