@@ -1,7 +1,7 @@
 @if ($recentUploads->isEmpty())
     <p>{{ $isPersonalUploads ? 'No recent uploads yet.' : 'No recent public uploads yet.' }}</p>
 @else
-    <div class="recent-upload-grid" data-recent-upload-grid>
+    <div class="recent-upload-grid" data-managed-image-grid>
         @foreach ($recentUploads as $link)
             @php
                 $gallery = $link['gallery'];
@@ -13,7 +13,7 @@
                         <button
                             type="button"
                             class="quick-upload-thumb-discard recent-upload-delete"
-                            data-recent-upload-delete
+                            data-image-delete
                             data-delete-url="{{ $link['delete_url'] }}"
                             data-filename="{{ $image->original_filename }}"
                             aria-label="Delete {{ $image->original_filename }}"

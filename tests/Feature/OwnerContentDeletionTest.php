@@ -111,7 +111,7 @@ class OwnerContentDeletionTest extends TestCase
 
         $homeResponse = $this->actingAs($owner)->get(route('home'));
         $homeResponse->assertOk();
-        $homeResponse->assertSee('data-recent-upload-delete', false);
+        $homeResponse->assertSee('data-image-delete', false);
 
         $deleteResponse = $this->actingAs($owner)
             ->deleteJson(route('library.images.destroy', $image));

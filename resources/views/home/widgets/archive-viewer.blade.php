@@ -17,19 +17,34 @@
         @if ($images->isEmpty())
             <p class="archive-viewer-empty">This archive does not have any images to show yet.</p>
         @else
-            <div class="archive-viewer-grid">
+            <div class="archive-viewer-grid" data-managed-image-grid>
                 @foreach ($images as $link)
                     @php
                         $image = $link['image'];
                     @endphp
                     <article class="archive-viewer-card">
-                        <a class="archive-viewer-thumb-link" href="{{ route('images.show', [$gallery, $image]) }}">
-                            <img
-                                class="archive-viewer-thumb"
-                                src="{{ $link['thumb_url'] }}"
-                                alt="{{ $image->original_filename }}"
-                            >
-                        </a>
+                        <div class="archive-viewer-thumb-shell">
+                            @if (!empty($link['delete_url']))
+                                <button
+                                    type="button"
+                                    class="quick-upload-thumb-discard recent-upload-delete"
+                                    data-image-delete
+                                    data-delete-url="{{ $link['delete_url'] }}"
+                                    data-filename="{{ $image->original_filename }}"
+                                    aria-label="Delete {{ $image->original_filename }}"
+                                    title="Delete {{ $image->original_filename }}"
+                                >
+                                    &times;
+                                </button>
+                            @endif
+                            <a class="archive-viewer-thumb-link" href="{{ route('images.show', [$gallery, $image]) }}">
+                                <img
+                                    class="archive-viewer-thumb"
+                                    src="{{ $link['thumb_url'] }}"
+                                    alt="{{ $image->original_filename }}"
+                                >
+                            </a>
+                        </div>
                         <div class="archive-viewer-body">
                             <h5 class="archive-viewer-image-title">
                                 <a href="{{ route('images.show', [$gallery, $image]) }}" title="{{ $image->original_filename }}">

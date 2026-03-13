@@ -660,13 +660,16 @@ class HomeController extends Controller
                 ->limit(12)
                 ->get()
                 ->filter(fn (GalleryImage $galleryImage): bool => (bool) $galleryImage->image)
-                ->map(function (GalleryImage $galleryImage) use ($gallery): array {
+                ->map(function (GalleryImage $galleryImage) use ($gallery, $user): array {
                     $image = $galleryImage->image;
 
                     return [
                         'gallery' => $gallery,
                         'image' => $image,
                         'thumb_url' => $this->resolveRecentUploadThumbUrl($gallery, $image),
+                        'delete_url' => $image->isManageableBy($user)
+                            ? route('library.images.destroy', $image)
+                            : null,
                     ];
                 })
                 ->values();

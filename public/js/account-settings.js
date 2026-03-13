@@ -56,6 +56,14 @@
         const backgroundSource = payload.background_source || 'none';
         const themeBackgroundTexture = payload.theme_background_texture || '';
 
+        backgroundRadios().forEach(function (radio) {
+            radio.checked = radio.value === backgroundSource;
+        });
+
+        if (textureSelect && typeof payload.background_texture_slug === 'string') {
+            textureSelect.value = payload.background_texture_slug;
+        }
+
         body.dataset.backgroundSource = backgroundSource;
         body.dataset.backgroundImage = backgroundImageUrl ? 'true' : 'false';
         body.dataset.backgroundTexture = backgroundTexture;
@@ -84,28 +92,10 @@
         updateSaveButtonState();
         setStatus(backgroundStatus, source === 'texture' ? 'Applying background texture...' : 'Resetting background...');
 
-        return fetch(textureSelect.dataset.backgroundUpdateUrl || '', {
-            method: 'PUT',
-            headers: {
-                Accept: 'application/json',
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': csrfToken,
-                'X-Requested-With': 'XMLHttpRequest',
-            },
-            body: JSON.stringify({
-                background_source: source,
-                background_texture_slug: textureSlug || '',
-            }),
-        })
-            .then(function (response) {
-                return response.json().then(function (payload) {
-                    if (!response.ok) {
-                        const message = payload && payload.message ? payload.message : 'Could not update background.';
-                        throw new Error(message);
-                    }
-                    return payload;
-                });
-            })
+        return requestJson(textureSelect.dataset.backgroundUpdateUrl || '', {
+            background_source: source,
+            background_texture_slug: textureSlug || '',
+        }, 'Could not update background.')
             .then(function (payload) {
                 applyBackgroundPayload(payload);
                 savedSnapshot = serializeSavableFields(form);
@@ -129,29 +119,12 @@
         updateSaveButtonState();
         setStatus(themeStatus, 'Applying theme...');
 
-        fetch(themeSelect.dataset.themeUpdateUrl || '', {
-            method: 'PUT',
-            headers: {
-                Accept: 'application/json',
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': csrfToken,
-                'X-Requested-With': 'XMLHttpRequest',
-            },
-            body: JSON.stringify({
-                theme_preference: nextTheme,
-            }),
-        })
-            .then(function (response) {
-                return response.json().then(function (payload) {
-                    if (!response.ok) {
-                        const message = payload && payload.message ? payload.message : 'Could not update theme.';
-                        throw new Error(message);
-                    }
-                    return payload;
-                });
-            })
+        requestJson(themeSelect.dataset.themeUpdateUrl || '', {
+            theme_preference: nextTheme,
+        }, 'Could not update theme.')
             .then(function (payload) {
                 applyThemePayload(payload, nextTheme);
+                savedSnapshot = serializeSavableFields(form);
                 setStatus(themeStatus, 'Theme updated.');
             })
             .catch(function (error) {
@@ -325,6 +298,45 @@
     function elementsByName(currentForm, fieldName) {
         return Array.from(currentForm.elements || []).filter(function (field) {
             return field && field.name === fieldName;
+        });
+    }
+
+    function requestJson(url, payload, defaultMessage) {
+        const bodyPayload = new URLSearchParams();
+        bodyPayload.set('_method', 'PUT');
+        Object.entries(payload || {}).forEach(function ([key, value]) {
+            bodyPayload.set(key, value == null ? '' : String(value));
+        });
+
+        return fetch(url, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                Accept: 'application/json',
+                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                'X-CSRF-TOKEN': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: bodyPayload.toString(),
+        }).then(function (response) {
+            return response.text().then(function (text) {
+                let parsed = {};
+
+                if (text) {
+                    try {
+                        parsed = JSON.parse(text);
+                    } catch (_error) {
+                        parsed = {};
+                    }
+                }
+
+                if (!response.ok) {
+                    const message = parsed && parsed.message ? parsed.message : defaultMessage;
+                    throw new Error(message);
+                }
+
+                return parsed;
+            });
         });
     }
 })();

@@ -578,6 +578,10 @@
     overflow: hidden;
 }
 
+.archive-viewer-thumb-shell {
+    position: relative;
+}
+
 .archive-viewer-thumb-link {
     display: block;
     border-bottom: 1px solid var(--border);
@@ -590,6 +594,12 @@
     object-fit: cover;
     object-position: center;
     display: block;
+}
+
+.archive-viewer-thumb-shell:hover .recent-upload-delete,
+.archive-viewer-thumb-shell:focus-within .recent-upload-delete {
+    opacity: 1;
+    pointer-events: auto;
 }
 
 .archive-viewer-body {
