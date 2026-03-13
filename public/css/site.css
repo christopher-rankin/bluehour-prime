@@ -1055,27 +1055,22 @@ td {
 
 .quick-upload-form-row {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr);
     gap: 0.5rem;
     align-items: center;
 }
 
-.quick-upload-browse {
-    position: relative;
-    display: inline-block;
-    border-radius: 6px;
-    padding: 0.45rem 0.75rem;
-    background: var(--accent);
-    color: var(--button-ink);
-    cursor: pointer;
-    white-space: nowrap;
-}
-
 .quick-upload-input {
     position: absolute;
-    inset: 0;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
     opacity: 0;
-    cursor: pointer;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    pointer-events: none;
 }
 
 .quick-upload-filename {
@@ -1089,6 +1084,12 @@ td {
 .quick-upload-status,
 .quick-upload-empty {
     margin: 0;
+}
+
+.quick-upload-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
 }
 
 .quick-upload-thumb-list {

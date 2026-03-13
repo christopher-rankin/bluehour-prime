@@ -8,45 +8,39 @@
     >
         @csrf
         <div class="quick-upload-form-row">
-            <label class="quick-upload-browse" aria-label="Browse for image">
-                <span>Browse</span>
-                <input
-                    class="quick-upload-input"
-                    type="file"
-                    name="image"
-                    accept="image/*"
-                    data-quick-upload-input
-                >
-            </label>
+            <button type="button" data-quick-upload-browse>Browse</button>
             <span class="quick-upload-filename" data-quick-upload-filename>No image selected</span>
-            <button type="submit" data-quick-upload-submit disabled>Upload</button>
+            <input
+                class="quick-upload-input"
+                type="file"
+                name="image"
+                accept="image/*"
+                data-quick-upload-input
+            >
         </div>
         <p class="meta quick-upload-status" data-quick-upload-status>
-            Uploads are added to your private Quick Upload archive automatically.
+            Selected files upload immediately as pending changes. Nothing is saved until you click Save Uploads.
         </p>
     </form>
 
     <div class="quick-upload-thumb-list" data-quick-upload-list>
-        @foreach ($quickUploadItems as $item)
-            @php
-                $gallery = $item['gallery'];
-                $image = $item['image'];
-            @endphp
-            <a
-                class="quick-upload-thumb-link"
-                href="{{ route('images.show', [$gallery, $image]) }}"
-                title="{{ $image->original_filename }}"
-            >
+        @foreach ($quickUploadDrafts as $item)
+            <span class="quick-upload-thumb-link" title="{{ $item['filename'] }}">
                 <img
                     class="quick-upload-thumb"
                     src="{{ $item['thumb_url'] }}"
-                    alt="{{ $image->original_filename }}"
+                    alt="{{ $item['filename'] }}"
                 >
-            </a>
+            </span>
         @endforeach
     </div>
 
-    <p class="meta quick-upload-empty" data-quick-upload-empty @if ($quickUploadItems->isNotEmpty()) hidden @endif>
-        No quick uploads yet.
+    <div class="quick-upload-actions" data-quick-upload-actions @if ($quickUploadDrafts->isEmpty()) hidden @endif>
+        <button type="button" data-quick-upload-apply>Save Uploads</button>
+        <button type="button" class="dashboard-reset-btn" data-quick-upload-cancel>Cancel</button>
+    </div>
+
+    <p class="meta quick-upload-empty" data-quick-upload-empty @if ($quickUploadDrafts->isNotEmpty()) hidden @endif>
+        No staged quick uploads yet.
     </p>
 </div>

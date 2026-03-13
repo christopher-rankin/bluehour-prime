@@ -13,7 +13,7 @@ class QuickUploadTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_quick_upload_creates_private_archive_and_adds_image(): void
+    public function test_quick_upload_stages_image_without_creating_archive_until_apply(): void
     {
         $user = User::factory()->create();
 
@@ -24,30 +24,16 @@ class QuickUploadTest extends TestCase
 
         $response->assertOk();
         $response->assertJson([
-            'uploaded' => true,
-            'created_gallery' => true,
+            'staged' => true,
         ]);
 
-        $gallery = Gallery::where('owner_user_id', $user->id)
-            ->where('title', 'Quick Upload')
-            ->first();
-
-        $this->assertNotNull($gallery);
-        $this->assertSame('restricted', $gallery->visibility);
-
-        $image = Image::where('owner_user_id', $user->id)
-            ->where('original_filename', 'enterprise.jpg')
-            ->first();
-
-        $this->assertNotNull($image);
-        $this->assertDatabaseHas('gallery_images', [
-            'gallery_id' => $gallery->id,
-            'image_id' => $image->id,
-            'sort_order' => 1,
-        ]);
+        $this->assertDatabaseCount('quick_upload_drafts', 1);
+        $this->assertDatabaseCount('quick_upload_draft_variants', 2);
+        $this->assertDatabaseCount('images', 0);
+        $this->assertDatabaseCount('gallery_images', 0);
     }
 
-    public function test_quick_upload_reuses_existing_quick_upload_archive(): void
+    public function test_quick_upload_apply_reuses_archive_and_saves_staged_images(): void
     {
         $user = User::factory()->create();
 
@@ -59,20 +45,47 @@ class QuickUploadTest extends TestCase
             'owner_user_id' => $user->id,
         ]);
 
-        $response = $this->actingAs($user)
-            ->post(route('upload.quick'), [
-                'image' => UploadedFile::fake()->image('corridor.jpg', 900, 600),
-            ]);
+        $this->actingAs($user)->post(route('upload.quick'), [
+            'image' => UploadedFile::fake()->image('corridor.jpg', 900, 600),
+        ]);
 
+        $response = $this->actingAs($user)->post(route('upload.quick.apply'));
         $response->assertOk();
         $response->assertJson([
-            'uploaded' => true,
-            'created_gallery' => false,
+            'saved' => true,
+            'saved_count' => 1,
         ]);
 
         $this->assertSame(1, Gallery::where('owner_user_id', $user->id)->where('title', 'Quick Upload')->count());
         $gallery->refresh();
         $this->assertSame('restricted', $gallery->visibility);
         $this->assertDatabaseCount('gallery_images', 1);
+        $this->assertDatabaseHas('images', [
+            'owner_user_id' => $user->id,
+            'original_filename' => 'corridor.jpg',
+        ]);
+        $this->assertDatabaseCount('quick_upload_drafts', 0);
+    }
+
+    public function test_quick_upload_cancel_discards_staged_images(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->post(route('upload.quick'), [
+            'image' => UploadedFile::fake()->image('corridor.jpg', 900, 600),
+        ]);
+
+        $response = $this->actingAs($user)->post(route('upload.quick.cancel'));
+
+        $response->assertOk();
+        $response->assertJson([
+            'cancelled' => true,
+            'cancelled_count' => 1,
+        ]);
+
+        $this->assertDatabaseCount('quick_upload_drafts', 0);
+        $this->assertDatabaseCount('quick_upload_draft_variants', 0);
+        $this->assertDatabaseCount('images', 0);
+        $this->assertDatabaseCount('gallery_images', 0);
     }
 }

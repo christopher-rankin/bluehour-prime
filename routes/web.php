@@ -52,6 +52,9 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/upload', [UploadController::class, 'create'])->name('upload.create');
     Route::post('/upload', [UploadController::class, 'store'])->name('upload.store');
     Route::post('/upload/quick', [UploadController::class, 'quickStore'])->name('upload.quick');
+    Route::post('/upload/quick/apply', [UploadController::class, 'quickApply'])->name('upload.quick.apply');
+    Route::post('/upload/quick/cancel', [UploadController::class, 'quickCancel'])->name('upload.quick.cancel');
+    Route::get('/upload/quick/drafts/{draft}/thumb', [UploadController::class, 'quickDraftThumb'])->name('upload.quick.draft.thumb');
 
     Route::get('/library', [LibraryController::class, 'index'])->name('library.index');
     Route::get('/library/images/{image}/thumb', [LibraryController::class, 'thumb'])->name('library.images.thumb');

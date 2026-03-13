@@ -6,6 +6,8 @@ use App\Models\Gallery;
 use App\Models\GalleryImage;
 use App\Models\Image;
 use App\Models\ImageVariant;
+use App\Models\QuickUploadDraft;
+use App\Models\QuickUploadDraftVariant;
 use App\Models\User;
 use App\Services\ImageService;
 use Illuminate\Http\JsonResponse;
@@ -113,20 +115,13 @@ class UploadController extends Controller
         }
 
         try {
-            [$gallery, $createdGallery, $image] = DB::transaction(function () use ($request, $file): array {
-                [$gallery, $createdGallery] = $this->ensureQuickUploadGallery($request->user());
-                $image = $this->storeUploadedImage($file, $request->user()->id);
+            [$draft, $draftCount] = DB::transaction(function () use ($request, $file): array {
+                $draft = $this->storeQuickUploadDraft($file, $request->user()->id);
 
-                $nextSortOrder = ((int) GalleryImage::where('gallery_id', $gallery->id)->max('sort_order')) + 1;
-                GalleryImage::create([
-                    'gallery_id' => $gallery->id,
-                    'image_id' => $image->id,
-                    'sort_order' => $nextSortOrder,
-                ]);
-
-                $gallery->touch();
-
-                return [$gallery->fresh(), $createdGallery, $image->fresh(['variants'])];
+                return [
+                    $draft->fresh(['variants']),
+                    QuickUploadDraft::where('owner_user_id', $request->user()->id)->count(),
+                ];
             });
         } catch (\Throwable $e) {
             return response()->json([
@@ -135,18 +130,93 @@ class UploadController extends Controller
         }
 
         return response()->json([
-            'uploaded' => true,
-            'created_gallery' => $createdGallery,
+            'staged' => true,
+            'draft_count' => $draftCount,
+            'item' => [
+                'id' => $draft->id,
+                'filename' => $draft->original_filename,
+                'thumb_url' => route('upload.quick.draft.thumb', $draft),
+            ],
+        ]);
+    }
+
+    public function quickApply(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $drafts = QuickUploadDraft::query()
+            ->with('variants')
+            ->where('owner_user_id', $user->id)
+            ->orderBy('id')
+            ->get();
+
+        if ($drafts->isEmpty()) {
+            return response()->json([
+                'message' => 'There are no staged quick uploads to save.',
+            ], 422);
+        }
+
+        [$gallery, $savedCount] = DB::transaction(function () use ($user, $drafts): array {
+            [$gallery] = $this->ensureQuickUploadGallery($user);
+            $nextSortOrder = (int) GalleryImage::where('gallery_id', $gallery->id)->max('sort_order');
+
+            foreach ($drafts as $draft) {
+                $image = $this->storeImageFromQuickUploadDraft($draft);
+                $nextSortOrder++;
+
+                GalleryImage::create([
+                    'gallery_id' => $gallery->id,
+                    'image_id' => $image->id,
+                    'sort_order' => $nextSortOrder,
+                ]);
+            }
+
+            $gallery->touch();
+            QuickUploadDraft::whereIn('id', $drafts->pluck('id'))->delete();
+
+            return [$gallery->fresh(), $drafts->count()];
+        });
+
+        return response()->json([
+            'saved' => true,
+            'saved_count' => $savedCount,
             'gallery' => [
                 'title' => $gallery->title,
                 'url' => route('galleries.show', $gallery),
             ],
-            'item' => [
-                'filename' => $image->original_filename,
-                'thumb_url' => route('images.variant', [$gallery, $image, 'thumb']),
-                'show_url' => route('images.show', [$gallery, $image]),
-                'uploaded_at' => $image->created_at?->diffForHumans() ?? 'just now',
-            ],
+        ]);
+    }
+
+    public function quickCancel(Request $request): JsonResponse
+    {
+        $deletedCount = QuickUploadDraft::query()
+            ->where('owner_user_id', $request->user()->id)
+            ->count();
+
+        QuickUploadDraft::query()
+            ->where('owner_user_id', $request->user()->id)
+            ->delete();
+
+        return response()->json([
+            'cancelled' => true,
+            'cancelled_count' => $deletedCount,
+        ]);
+    }
+
+    public function quickDraftThumb(Request $request, QuickUploadDraft $draft)
+    {
+        if ((int) $draft->owner_user_id !== (int) $request->user()->id) {
+            abort(403);
+        }
+
+        $variant = $draft->variants()->where('variant_type', 'thumb')->first();
+        if (! $variant || empty($variant->binary_blob)) {
+            abort(404);
+        }
+
+        return response($variant->binary_blob, 200, [
+            'Content-Type' => $variant->mime_type ?: 'image/jpeg',
+            'Content-Length' => (string) strlen($variant->binary_blob),
+            'Cache-Control' => 'private, max-age=60',
         ]);
     }
 
@@ -181,7 +251,14 @@ class UploadController extends Controller
     {
         $result = $this->imageService->processUpload($file);
 
-        $image = Image::create([
+        return $this->storeImageFromPayload($result, $ownerUserId, $file->getClientOriginalName());
+    }
+
+    private function storeQuickUploadDraft(UploadedFile $file, int $ownerUserId): QuickUploadDraft
+    {
+        $result = $this->imageService->processUpload($file);
+
+        $draft = QuickUploadDraft::create([
             'owner_user_id' => $ownerUserId,
             'original_filename' => $file->getClientOriginalName(),
             'stored_filename' => $result['stored_filename'],
@@ -195,6 +272,65 @@ class UploadController extends Controller
         ]);
 
         foreach ($result['variants'] as $variantType => $variant) {
+            QuickUploadDraftVariant::create([
+                'quick_upload_draft_id' => $draft->id,
+                'variant_type' => $variantType,
+                'mime_type' => $variant['mime_type'],
+                'stored_filename' => $variant['stored_filename'],
+                'width' => $variant['width'],
+                'height' => $variant['height'],
+                'filesize_bytes' => $variant['filesize_bytes'],
+                'binary_blob' => $variant['binary_blob'],
+            ]);
+        }
+
+        return $draft;
+    }
+
+    private function storeImageFromQuickUploadDraft(QuickUploadDraft $draft): Image
+    {
+        $payload = [
+            'stored_filename' => $draft->stored_filename,
+            'mime_type' => $draft->mime_type,
+            'width' => $draft->width,
+            'height' => $draft->height,
+            'filesize_bytes' => $draft->filesize_bytes,
+            'checksum' => $draft->checksum,
+            'original_blob' => $draft->original_blob,
+            'metadata_json' => $draft->metadata_json,
+            'variants' => $draft->variants->mapWithKeys(function (QuickUploadDraftVariant $variant): array {
+                return [
+                    $variant->variant_type => [
+                        'stored_filename' => $variant->stored_filename,
+                        'mime_type' => $variant->mime_type,
+                        'width' => $variant->width,
+                        'height' => $variant->height,
+                        'filesize_bytes' => $variant->filesize_bytes,
+                        'binary_blob' => $variant->binary_blob,
+                    ],
+                ];
+            })->all(),
+        ];
+
+        return $this->storeImageFromPayload($payload, (int) $draft->owner_user_id, $draft->original_filename);
+    }
+
+    private function storeImageFromPayload(array $payload, int $ownerUserId, string $originalFilename): Image
+    {
+        $image = Image::create([
+            'owner_user_id' => $ownerUserId,
+            'original_filename' => $originalFilename,
+            'stored_filename' => $payload['stored_filename'],
+            'mime_type' => $payload['mime_type'],
+            'width' => $payload['width'],
+            'height' => $payload['height'],
+            'filesize_bytes' => $payload['filesize_bytes'],
+            'checksum' => $payload['checksum'],
+            'original_blob' => $payload['original_blob'],
+            'metadata_json' => $payload['metadata_json'],
+        ]);
+
+        foreach ($payload['variants'] as $variantType => $variant) {
             ImageVariant::create([
                 'image_id' => $image->id,
                 'variant_type' => $variantType,

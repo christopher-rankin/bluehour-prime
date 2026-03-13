@@ -680,35 +680,43 @@
             form.dataset.quickUploadBound = 'true';
 
             const input = form.querySelector('[data-quick-upload-input]');
+            const browseButton = form.querySelector('[data-quick-upload-browse]');
             const filename = form.querySelector('[data-quick-upload-filename]');
-            const submit = form.querySelector('[data-quick-upload-submit]');
             const status = form.querySelector('[data-quick-upload-status]');
+            const widget = form.closest('.quick-upload-widget');
+            const applyButton = widget?.querySelector('[data-quick-upload-apply]');
+            const cancelButton = widget?.querySelector('[data-quick-upload-cancel]');
 
             const syncSelectedFile = function () {
                 const selected = input?.files && input.files[0] ? input.files[0].name : 'No image selected';
                 if (filename) {
                     filename.textContent = selected;
                 }
-                if (submit) {
-                    submit.disabled = !(input?.files && input.files[0]);
+            };
+
+            const setQuickUploadBusy = function (isBusy) {
+                if (browseButton) {
+                    browseButton.disabled = isBusy;
+                }
+                if (applyButton) {
+                    applyButton.disabled = isBusy;
+                }
+                if (cancelButton) {
+                    cancelButton.disabled = isBusy;
                 }
             };
 
-            input?.addEventListener('change', syncSelectedFile);
-            syncSelectedFile();
+            browseButton?.addEventListener('click', function () {
+                input?.click();
+            });
 
-            form.addEventListener('submit', function (event) {
-                event.preventDefault();
-
+            input?.addEventListener('change', function () {
                 if (!(input?.files && input.files[0])) {
                     syncSelectedFile();
                     return;
                 }
 
-                if (submit) {
-                    submit.disabled = true;
-                    submit.textContent = 'Uploading...';
-                }
+                setQuickUploadBusy(true);
                 if (status) {
                     status.textContent = 'Uploading image...';
                 }
@@ -738,9 +746,8 @@
                         syncSelectedFile();
 
                         if (status) {
-                            status.textContent = payload && payload.gallery
-                                ? 'Uploaded to ' + payload.gallery.title + '.'
-                                : 'Upload complete.';
+                            const count = payload && payload.draft_count ? payload.draft_count : 1;
+                            status.textContent = count + ' staged upload' + (count === 1 ? '' : 's') + ' ready to save.';
                         }
                     })
                     .catch(function (error) {
@@ -750,40 +757,141 @@
                         syncSelectedFile();
                     })
                     .finally(function () {
-                        if (submit) {
-                            submit.textContent = 'Upload';
-                        }
+                        setQuickUploadBusy(false);
                     });
             });
+
+            applyButton?.addEventListener('click', function () {
+                setQuickUploadBusy(true);
+                if (status) {
+                    status.textContent = 'Saving staged uploads...';
+                }
+
+                fetch('/upload/quick/apply', {
+                    method: 'POST',
+                    headers: {
+                        Accept: 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                    },
+                })
+                    .then(function (response) {
+                        return response.json().then(function (payload) {
+                            if (!response.ok) {
+                                const message = payload && payload.message ? payload.message : 'Could not save staged uploads.';
+                                throw new Error(message);
+                            }
+                            return payload;
+                        });
+                    })
+                    .then(function (payload) {
+                        clearQuickUploadItems();
+                        if (status) {
+                            status.textContent = payload && payload.saved_count
+                                ? 'Saved ' + payload.saved_count + ' upload' + (payload.saved_count === 1 ? '' : 's') + ' to Quick Upload.'
+                                : 'Uploads saved.';
+                        }
+                    })
+                    .catch(function (error) {
+                        if (status) {
+                            status.textContent = error.message || 'Could not save staged uploads.';
+                        }
+                    })
+                    .finally(function () {
+                        setQuickUploadBusy(false);
+                    });
+            });
+
+            cancelButton?.addEventListener('click', function () {
+                setQuickUploadBusy(true);
+                if (status) {
+                    status.textContent = 'Discarding staged uploads...';
+                }
+
+                fetch('/upload/quick/cancel', {
+                    method: 'POST',
+                    headers: {
+                        Accept: 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                    },
+                })
+                    .then(function (response) {
+                        return response.json().then(function (payload) {
+                            if (!response.ok) {
+                                const message = payload && payload.message ? payload.message : 'Could not cancel staged uploads.';
+                                throw new Error(message);
+                            }
+                            return payload;
+                        });
+                    })
+                    .then(function (payload) {
+                        clearQuickUploadItems();
+                        if (status) {
+                            const count = payload && payload.cancelled_count ? payload.cancelled_count : 0;
+                            status.textContent = count > 0
+                                ? 'Discarded ' + count + ' staged upload' + (count === 1 ? '' : 's') + '.'
+                                : 'No staged uploads to discard.';
+                        }
+                    })
+                    .catch(function (error) {
+                        if (status) {
+                            status.textContent = error.message || 'Could not cancel staged uploads.';
+                        }
+                    })
+                    .finally(function () {
+                        setQuickUploadBusy(false);
+                    });
+            });
+
+            syncSelectedFile();
         });
     }
 
     function prependQuickUploadItem(item) {
-        if (!item || !item.thumb_url || !item.show_url || !item.filename) {
+        if (!item || !item.thumb_url || !item.filename) {
             return;
         }
 
         document.querySelectorAll('[data-quick-upload-list]').forEach(function (list) {
-            const link = document.createElement('a');
-            link.className = 'quick-upload-thumb-link';
-            link.href = item.show_url;
-            link.title = item.filename;
+            const thumb = document.createElement('span');
+            thumb.className = 'quick-upload-thumb-link';
+            thumb.title = item.filename;
 
             const image = document.createElement('img');
             image.className = 'quick-upload-thumb';
             image.src = item.thumb_url;
             image.alt = item.filename;
 
-            link.appendChild(image);
-            list.prepend(link);
+            thumb.appendChild(image);
+            list.prepend(thumb);
 
             while (list.children.length > 12) {
                 list.removeChild(list.lastElementChild);
             }
         });
 
+        document.querySelectorAll('[data-quick-upload-actions]').forEach(function (actions) {
+            actions.hidden = false;
+        });
         document.querySelectorAll('[data-quick-upload-empty]').forEach(function (emptyState) {
             emptyState.hidden = true;
+        });
+    }
+
+    function clearQuickUploadItems() {
+        document.querySelectorAll('[data-quick-upload-list]').forEach(function (list) {
+            list.innerHTML = '';
+        });
+
+        document.querySelectorAll('[data-quick-upload-actions]').forEach(function (actions) {
+            actions.hidden = true;
+        });
+
+        document.querySelectorAll('[data-quick-upload-empty]').forEach(function (emptyState) {
+            emptyState.hidden = false;
+        });
+
+        document.querySelectorAll('[data-quick-upload-filename]').forEach(function (field) {
+            field.textContent = 'No image selected';
         });
     }
 })();

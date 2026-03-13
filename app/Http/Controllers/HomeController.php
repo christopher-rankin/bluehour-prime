@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Gallery;
 use App\Models\GalleryImage;
 use App\Models\Image;
+use App\Models\QuickUploadDraft;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -33,7 +34,7 @@ class HomeController extends Controller
             ->get();
 
         $recentUploads = $this->recentUploadLinks($user);
-        $quickUploadItems = $this->quickUploadItems($user);
+        $quickUploadDrafts = $this->quickUploadDrafts($user);
         $galleryCount = $this->accessibleGalleryCount($user);
         $imageCount = $this->accessibleImageCount($user);
         $lastLoginText = $this->lastLoginText($user);
@@ -41,7 +42,7 @@ class HomeController extends Controller
         return view('home', [
             'galleryUpdates' => $galleryUpdates,
             'recentUploads' => $recentUploads,
-            'quickUploadItems' => $quickUploadItems,
+            'quickUploadDrafts' => $quickUploadDrafts,
             'isPersonalUploads' => (bool) $user,
             'dashboardLayout' => $user?->homepage_widget_layout,
             'archiveStats' => [
@@ -176,38 +177,25 @@ class HomeController extends Controller
         return asset('images/bluehour_atlas_icon/bluehour_atlas_icon_transparent_128.png');
     }
 
-    private function quickUploadItems(?User $user): Collection
+    private function quickUploadDrafts(?User $user): Collection
     {
         if (! $user) {
             return collect();
         }
 
-        $gallery = Gallery::query()
-            ->select(['id', 'title', 'slug', 'visibility', 'owner_user_id', 'preview_image_mime_type', 'preview_image_size_bytes'])
-            ->where('owner_user_id', $user->id)
-            ->where('title', 'Quick Upload')
-            ->orderBy('id')
-            ->first();
-
-        if (! $gallery) {
-            return collect();
-        }
-
-        return GalleryImage::query()
+        return QuickUploadDraft::query()
             ->with([
-                'image:id,owner_user_id,original_filename,created_at',
-                'image.variants:id,image_id,variant_type,stored_filename',
+                'variants:id,quick_upload_draft_id,variant_type',
             ])
-            ->where('gallery_id', $gallery->id)
+            ->where('owner_user_id', $user->id)
             ->latest('created_at')
             ->limit(12)
             ->get()
-            ->filter(fn (GalleryImage $galleryImage): bool => (bool) $galleryImage->image)
-            ->map(function (GalleryImage $galleryImage) use ($gallery): array {
+            ->map(function (QuickUploadDraft $draft): array {
                 return [
-                    'gallery' => $gallery,
-                    'image' => $galleryImage->image,
-                    'thumb_url' => $this->resolveRecentUploadThumbUrl($gallery, $galleryImage->image),
+                    'id' => $draft->id,
+                    'filename' => $draft->original_filename,
+                    'thumb_url' => route('upload.quick.draft.thumb', $draft),
                 ];
             })
             ->values();
