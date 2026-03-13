@@ -846,7 +846,7 @@
     }
 
     function normalizedArchiveViewerTitleMode(value) {
-        return value === 'gallery' || value === 'combined' || value === 'custom'
+        return value === 'gallery' || value === 'archive_gallery' || value === 'combined' || value === 'custom'
             ? value
             : 'default';
     }
@@ -881,6 +881,10 @@
 
         if (normalizedSettings.title_mode === 'gallery') {
             return galleryTitle || defaultTitle;
+        }
+
+        if (normalizedSettings.title_mode === 'archive_gallery') {
+            return galleryTitle ? 'Archive [' + galleryTitle + ']' : defaultTitle;
         }
 
         if (normalizedSettings.title_mode === 'combined') {
@@ -1983,6 +1987,7 @@
         [
             ['default', 'Archive Viewer'],
             ['gallery', 'Gallery Name'],
+            ['archive_gallery', 'Archive [Gallery Name]'],
             ['combined', 'Archive Viewer [Gallery Name]'],
             ['custom', 'Custom Title'],
         ].forEach(function (entry) {

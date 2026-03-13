@@ -270,13 +270,13 @@ a:hover {
     position: absolute;
     left: 0;
     right: 0;
-    bottom: -56px;
-    height: 76px;
+    bottom: -74px;
+    height: 112px;
     background:
         linear-gradient(
             to bottom,
-            color-mix(in srgb, var(--header-bg) 36%, var(--page-bg) 64%) 0%,
-            color-mix(in srgb, var(--header-bg) 14%, transparent) 48%,
+            color-mix(in srgb, var(--header-bg) 54%, var(--page-bg) 46%) 0%,
+            color-mix(in srgb, var(--header-bg) 22%, transparent) 42%,
             transparent 100%
         );
     pointer-events: none;
@@ -683,8 +683,27 @@ body[data-background-texture]:not([data-background-texture=""]) .content-shell {
     position: relative;
     z-index: 2;
     padding-left: calc(var(--header-logo-left) + var(--header-logo-size) - 40px);
-    margin-top: calc(20px + var(--header-stack-shift));
-    margin-bottom: -10px;
+    margin-top: calc(16px + var(--header-stack-shift));
+    margin-bottom: -2px;
+    padding-top: 0.38rem;
+    padding-bottom: 0.38rem;
+}
+
+.header-stats-row::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 -0.15rem 0;
+    background:
+        linear-gradient(
+            to bottom,
+            color-mix(in srgb, var(--header-bg) 42%, var(--page-bg) 58%) 0%,
+            color-mix(in srgb, var(--header-bg) 28%, var(--page-bg) 72%) 56%,
+            color-mix(in srgb, var(--page-bg) 16%, transparent) 100%
+        );
+    border-top: 1px solid rgb(var(--shadow-rgb, 55 69 73) / 0.08);
+    border-bottom: 1px solid rgb(var(--shadow-rgb, 55 69 73) / 0.1);
+    pointer-events: none;
+    z-index: -1;
 }
 
 .archive-stats-inline {
@@ -693,7 +712,7 @@ body[data-background-texture]:not([data-background-texture=""]) .content-shell {
     gap: 1rem;
     flex-wrap: nowrap;
     overflow-x: auto;
-    margin: 0 0 0.45rem;
+    margin: 0;
     padding: 0.35rem 0.5rem;
     border: 0;
     border-radius: 0;
@@ -801,16 +820,14 @@ body[data-background-texture]:not([data-background-texture=""]) .content-shell {
     grid-template-columns: repeat(48, minmax(0, 1fr));
     grid-auto-rows: 7px;
     gap: 6px;
-    --dashboard-grid-line-color: color-mix(in srgb, var(--page-bg) 70%, var(--ink) 30%);
-    --dashboard-grid-dot-color: color-mix(in srgb, var(--accent) 22%, white 78%);
 }
 
 .dashboard-shell.is-edit-mode .dashboard-grid {
     background:
         linear-gradient(
             180deg,
-            color-mix(in srgb, var(--page-bg) 88%, white 12%) 0%,
-            color-mix(in srgb, var(--page-bg) 92%, black 8%) 100%
+            color-mix(in srgb, var(--page-bg) 84%, white 16%) 0%,
+            color-mix(in srgb, var(--page-bg) 90%, black 10%) 100%
         );
     border-radius: 12px;
     box-shadow:
@@ -825,23 +842,23 @@ body[data-background-texture]:not([data-background-texture=""]) .content-shell {
     transition: opacity 180ms ease;
     z-index: 4;
     background-image:
-        linear-gradient(to right, var(--dashboard-grid-line-color) 0 1px, transparent 1px 100%),
-        linear-gradient(to bottom, var(--dashboard-grid-line-color) 0 1px, transparent 1px 100%),
-        radial-gradient(circle at 1.25px 1.25px, var(--dashboard-grid-dot-color) 0 1.15px, transparent 1.65px);
+        linear-gradient(to right, rgb(86 104 138 / 0.18) 0, rgb(86 104 138 / 0.18) 1px, transparent 1px, transparent 100%),
+        linear-gradient(to bottom, rgb(86 104 138 / 0.18) 0, rgb(86 104 138 / 0.18) 1px, transparent 1px, transparent 100%),
+        radial-gradient(circle at 1.25px 1.25px, rgb(86 104 138 / 0.38) 0, rgb(86 104 138 / 0.38) 1.15px, transparent 1.15px, transparent 100%);
     background-size:
         var(--dashboard-grid-step-x, 18px) var(--dashboard-grid-step-y, 13px),
         var(--dashboard-grid-step-x, 18px) var(--dashboard-grid-step-y, 13px),
         var(--dashboard-grid-step-x, 18px) var(--dashboard-grid-step-y, 13px);
     background-position: 0 0, 0 0, 0 0;
-    filter: drop-shadow(0 0 0.45px rgb(255 255 255 / 0.18));
+    filter: drop-shadow(0 0 0.45px rgb(255 255 255 / 0.12));
 }
 
 .dashboard-shell.is-edit-mode .dashboard-grid-overlay {
-    opacity: 0.74;
+    opacity: 0.82;
 }
 
 .dashboard-grid-overlay.is-visible {
-    opacity: 0.92;
+    opacity: 0.96;
 }
 
 .dash-widget {

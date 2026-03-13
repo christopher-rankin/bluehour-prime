@@ -339,6 +339,37 @@ class ExampleTest extends TestCase
         $this->assertSame('Session Log <Orion>', $preference->settings_json['custom_title'] ?? null);
     }
 
+    public function test_archive_viewer_widget_can_use_archive_gallery_title_mode(): void
+    {
+        $user = User::factory()->create();
+        $gallery = Gallery::create([
+            'title' => 'Delta Collection',
+            'slug' => 'delta-collection',
+            'description' => 'Archive label title test gallery',
+            'visibility' => 'restricted',
+            'owner_user_id' => $user->id,
+        ]);
+
+        $user->homepage_widget_layout = [
+            ['id' => 'archive_viewer-1', 'type' => 'archive_viewer', 'x' => 0, 'y' => 0, 'w' => 6, 'h' => 5],
+            ['id' => 'quick_upload-1', 'type' => 'quick_upload', 'x' => 6, 'y' => 0, 'w' => 6, 'h' => 4],
+        ];
+        $user->save();
+
+        $response = $this->actingAs($user)->putJson(route('home.widget.settings', ['widgetId' => 'archive_viewer-1']), [
+            'style_slug' => 'archive-window',
+            'settings' => [
+                'gallery_id' => $gallery->id,
+                'title_mode' => 'archive_gallery',
+            ],
+        ]);
+
+        $response->assertOk();
+        $response->assertJsonPath('preference.settings.gallery_id', $gallery->id);
+        $response->assertJsonPath('preference.settings.title_mode', 'archive_gallery');
+        $response->assertJsonPath('title', 'Archive [Delta Collection]');
+    }
+
     public function test_archive_viewer_widget_defaults_to_no_archive_when_saved_archive_is_deleted(): void
     {
         $user = User::factory()->create();

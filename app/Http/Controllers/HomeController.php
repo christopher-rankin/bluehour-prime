@@ -20,6 +20,7 @@ class HomeController extends Controller
     private const ARCHIVE_VIEWER_TITLE_MODES = [
         'default',
         'gallery',
+        'archive_gallery',
         'combined',
         'custom',
     ];
@@ -718,6 +719,7 @@ class HomeController extends Controller
 
         return match ($titleMode) {
             'gallery' => $resolvedGalleryTitle !== '' ? $resolvedGalleryTitle : $defaultTitle,
+            'archive_gallery' => $resolvedGalleryTitle !== '' ? 'Archive ['.$resolvedGalleryTitle.']' : $defaultTitle,
             'combined' => $resolvedGalleryTitle !== '' ? $defaultTitle.' ['.$resolvedGalleryTitle.']' : $defaultTitle,
             'custom' => $customTitle !== '' ? $customTitle : $defaultTitle,
             default => $defaultTitle,
