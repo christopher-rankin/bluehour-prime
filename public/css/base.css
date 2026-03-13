@@ -646,6 +646,7 @@ body[data-background-texture]:not([data-background-texture=""]) .content-shell {
 
 .dashboard-shell {
     margin-top: 0;
+    position: relative;
 }
 
 .header-stats-row {
@@ -766,9 +767,28 @@ body[data-background-texture]:not([data-background-texture=""]) .content-shell {
 
 .dashboard-grid {
     display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    grid-auto-rows: 44px;
-    gap: 10px;
+    position: relative;
+    grid-template-columns: repeat(24, minmax(0, 1fr));
+    grid-auto-rows: 20px;
+    gap: 6px;
+}
+
+.dashboard-grid-overlay {
+    position: absolute;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 180ms ease;
+    z-index: 4;
+    background-image:
+        radial-gradient(circle at 1.5px 1.5px, color-mix(in srgb, var(--page-bg) 24%, white 76%) 0 1.4px, transparent 1.5px),
+        radial-gradient(circle at 1.5px 1.5px, color-mix(in srgb, var(--accent) 18%, white 82%) 0 2.2px, transparent 2.4px);
+    background-size: var(--dashboard-grid-step-x, 30px) var(--dashboard-grid-step-y, 26px);
+    background-position: 0 0;
+    mix-blend-mode: screen;
+}
+
+.dashboard-grid-overlay.is-visible {
+    opacity: 0.52;
 }
 
 .dash-widget {

@@ -28,9 +28,10 @@
         return;
     }
 
-    const columns = Number.parseInt(grid.dataset.columns || '12', 10);
-    const rowHeight = Number.parseInt(grid.dataset.rowHeight || '56', 10);
-    const gap = Number.parseInt(grid.dataset.gridGap || '12', 10);
+    const columns = Number.parseInt(grid.dataset.columns || '24', 10);
+    const rowHeight = Number.parseInt(grid.dataset.rowHeight || '20', 10);
+    const gap = Number.parseInt(grid.dataset.gridGap || '6', 10);
+    const dashboardGridVersion = Number.parseInt(grid.dataset.gridVersion || '2', 10);
     const initialLayoutRaw = grid.dataset.initialLayout || '';
     const initialWidgetPreferencesRaw = grid.dataset.widgetPreferences || '{}';
     const widgetCardStylesRaw = grid.dataset.widgetCardStyles || '{}';
@@ -50,56 +51,38 @@
     const widgetMeta = {
         gallery_updates: {
             title: 'Archive Updates',
-            defaultW: 6,
-            defaultH: 4,
-            minW: 4,
-            minH: 4,
-            widthStops: [4, 6, 8, 10, 12],
-            heightStops: [4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24],
+            defaultW: 12,
+            defaultH: 8,
+            minW: 8,
+            minH: 6,
         },
         quick_upload: {
             title: 'Quick Upload',
-            defaultW: 6,
-            defaultH: 4,
-            minW: 4,
-            minH: 3,
-            widthStops: [4, 6, 8, 10, 12],
-            heightStops: [3, 4, 5, 6, 8, 10, 12],
+            defaultW: 12,
+            defaultH: 8,
+            minW: 8,
+            minH: 5,
         },
         recent_uploads: {
             title: 'Recent Image Uploads',
-            defaultW: 6,
-            defaultH: 5,
-            minW: 3,
-            minH: 4,
-            widthStops: [3, 4, 5, 6, 7, 8, 10, 12],
-            imagesAcrossStops: {
-                3: 2,
-                4: 3,
-                5: 4,
-                6: 5,
-                7: 6,
-                8: 7,
-                10: 8,
-                12: 8,
-            },
-            heightStops: [4, 7, 10, 13, 16, 19, 22],
+            defaultW: 24,
+            defaultH: 14,
+            minW: 6,
+            minH: 8,
         },
         archive_viewer: {
             title: 'Archive Viewer',
-            defaultW: 6,
-            defaultH: 5,
-            minW: 4,
-            minH: 4,
-            widthStops: [4, 6, 8, 10, 12],
-            heightStops: [4, 7, 10, 13, 16, 19, 22],
+            defaultW: 12,
+            defaultH: 14,
+            minW: 6,
+            minH: 8,
         },
     };
 
     const defaultLayout = [
-        { id: 'gallery_updates-1', type: 'gallery_updates', x: 0, y: 0, w: 6, h: 4 },
-        { id: 'quick_upload-1', type: 'quick_upload', x: 6, y: 0, w: 6, h: 4 },
-        { id: 'recent_uploads-1', type: 'recent_uploads', x: 0, y: 4, w: 12, h: 5 },
+        { id: 'gallery_updates-1', type: 'gallery_updates', x: 0, y: 0, w: 12, h: 8, grid_version: dashboardGridVersion },
+        { id: 'quick_upload-1', type: 'quick_upload', x: 12, y: 0, w: 12, h: 8, grid_version: dashboardGridVersion },
+        { id: 'recent_uploads-1', type: 'recent_uploads', x: 0, y: 8, w: 24, h: 14, grid_version: dashboardGridVersion },
     ];
 
     let widgetPreferences = parseJsonObject(initialWidgetPreferencesRaw);
@@ -125,6 +108,12 @@
         if (grid.childElementCount === 0) {
             layout = sanitizeLayout(loadLayout());
             render();
+        }
+    });
+
+    window.addEventListener('resize', function () {
+        if (interaction) {
+            syncInteractionOverlay();
         }
     });
 
@@ -205,13 +194,9 @@
             type: type,
             x: 0,
             y: currentMaxY,
-            w: snapToStops(meta.defaultW, meta.widthStops, meta.minW, columns),
-            h: snapToStops(meta.defaultH, widgetHeightStops({
-                id: '',
-                type: type,
-                w: meta.defaultW,
-                h: meta.defaultH,
-            }), meta.minH, 24),
+            w: clamp(meta.defaultW, meta.minW, columns),
+            h: clamp(meta.defaultH, meta.minH, 120),
+            grid_version: dashboardGridVersion,
         };
     }
 
@@ -239,6 +224,7 @@
                 }
                 widgetElement.dataset.widgetType = widget.type;
                 widgetElement.dataset.widgetHeight = String(widget.h);
+                widgetElement.dataset.widgetCompact = isQuickUploadCompact(widget) ? 'true' : 'false';
                 widgetElement.style.gridColumn = String(widget.x + 1) + ' / span ' + String(widget.w);
                 widgetElement.style.gridRow = String(widget.y + 1) + ' / span ' + String(widget.h);
                 widgetElement.dataset.widgetId = widget.id;
@@ -345,6 +331,7 @@
         bindQuickUploadWidgets();
         bindManagedImageDeleteWidgets();
         bindWidgetSettingsButtons();
+        syncInteractionOverlay();
         if (!isEditMode) {
             refreshDynamicWidgetInstances();
         }
@@ -376,6 +363,7 @@
         };
 
         document.body.classList.add('is-dash-interacting');
+        showInteractionOverlay();
         window.addEventListener('pointermove', handlePointerMove);
         window.addEventListener('pointerup', endInteraction);
     }
@@ -409,23 +397,19 @@
             const meta = widgetMeta[widget.type];
             const w = interaction.originW + Math.round(dx / stepX);
             const h = interaction.originH + Math.round(dy / stepY);
-            widget.w = snapToStops(w, meta.widthStops, meta.minW, columns - widget.x);
-            widget.h = snapToStopsDirectional(
-                h,
-                widgetHeightStops(widget),
-                meta.minH,
-                24,
-                h > interaction.originH ? 'up' : (h < interaction.originH ? 'down' : 'nearest')
-            );
+            widget.w = clamp(w, meta.minW, columns - widget.x);
+            widget.h = clamp(h, meta.minH, 120);
         }
 
         resolveAnchorPlacement(widget.id);
+        syncInteractionOverlay();
         render();
     }
 
     function endInteraction() {
         interaction = null;
         document.body.classList.remove('is-dash-interacting');
+        hideInteractionOverlay();
         window.removeEventListener('pointermove', handlePointerMove);
         window.removeEventListener('pointerup', endInteraction);
     }
@@ -453,8 +437,8 @@
                 return;
             }
 
-            item.w = snapToStops(item.w, meta.widthStops, meta.minW, columns);
-            item.h = snapToStops(item.h, widgetHeightStops(item), meta.minH, 24);
+            item.w = clamp(item.w, meta.minW, columns);
+            item.h = clamp(item.h, meta.minH, 120);
             item.x = clamp(item.x, 0, columns - item.w);
             item.y = Math.max(0, item.y);
 
@@ -485,8 +469,8 @@
             return;
         }
 
-        anchor.w = snapToStops(anchor.w, meta.widthStops, meta.minW, columns);
-        anchor.h = snapToStops(anchor.h, widgetHeightStops(anchor), meta.minH, 24);
+        anchor.w = clamp(anchor.w, meta.minW, columns);
+        anchor.h = clamp(anchor.h, meta.minH, 120);
         anchor.x = clamp(anchor.x, 0, columns - anchor.w);
         anchor.y = Math.max(0, anchor.y);
 
@@ -511,7 +495,9 @@
             return cloneLayout(defaultLayout);
         }
 
-        const hasLegacyArchiveStats = rawLayout.some(function (item) {
+        const upgradedLayout = upgradeLegacyLayout(rawLayout);
+
+        const hasLegacyArchiveStats = upgradedLayout.some(function (item) {
             return item && item.type === 'archive_stats';
         });
 
@@ -519,7 +505,7 @@
             return cloneLayout(defaultLayout);
         }
 
-        const hasOnlyFullWidthWidgets = rawLayout.length === 2 && rawLayout.every(function (item) {
+        const hasOnlyFullWidthWidgets = upgradedLayout.length === 2 && upgradedLayout.every(function (item) {
             if (!item || typeof item !== 'object' || !widgetMeta[item.type]) {
                 return false;
             }
@@ -530,7 +516,7 @@
             return cloneLayout(defaultLayout);
         }
 
-        const clean = rawLayout
+        const clean = upgradedLayout
             .filter(function (item) {
                 return item && typeof item === 'object' && widgetMeta[item.type];
             })
@@ -540,19 +526,10 @@
                     id: String(item.id || item.type + '-' + Date.now()),
                     type: item.type,
                     x: clamp(Number.parseInt(item.x, 10) || 0, 0, columns - meta.minW),
-                    y: clamp(Number.parseInt(item.y, 10) || 0, 0, 120),
-                    w: snapToStops(Number.parseInt(item.w, 10) || meta.defaultW, meta.widthStops, meta.minW, columns),
-                    h: snapToStops(
-                        Number.parseInt(item.h, 10) || meta.defaultH,
-                        widgetHeightStops({
-                            id: String(item.id || ''),
-                            type: item.type,
-                            w: Number.parseInt(item.w, 10) || meta.defaultW,
-                            h: Number.parseInt(item.h, 10) || meta.defaultH,
-                        }),
-                        meta.minH,
-                        24
-                    ),
+                    y: clamp(Number.parseInt(item.y, 10) || 0, 0, 400),
+                    w: clamp(Number.parseInt(item.w, 10) || meta.defaultW, meta.minW, columns),
+                    h: clamp(Number.parseInt(item.h, 10) || meta.defaultH, meta.minH, 120),
+                    grid_version: Number.parseInt(item.grid_version, 10) || dashboardGridVersion,
                 };
             });
 
@@ -568,6 +545,44 @@
         normalizeLayoutOrigin();
 
         return layout;
+    }
+
+    function upgradeLegacyLayout(rawLayout) {
+        if (!Array.isArray(rawLayout) || rawLayout.length === 0) {
+            return rawLayout;
+        }
+
+        const hasCurrentGridVersion = rawLayout.some(function (item) {
+            return Number.parseInt(item?.grid_version, 10) >= dashboardGridVersion;
+        });
+
+        if (hasCurrentGridVersion) {
+            return rawLayout;
+        }
+
+        const looksLegacy = rawLayout.every(function (item) {
+            return item
+                && typeof item === 'object'
+                && Number.parseInt(item.x, 10) <= 11
+                && Number.parseInt(item.w, 10) <= 12
+                && Number.parseInt(item.h, 10) <= 24;
+        });
+
+        if (!looksLegacy) {
+            return rawLayout;
+        }
+
+        return rawLayout.map(function (item) {
+            return {
+                id: item.id,
+                type: item.type,
+                x: Math.max(0, (Number.parseInt(item.x, 10) || 0) * 2),
+                y: Math.max(0, (Number.parseInt(item.y, 10) || 0) * 2),
+                w: Math.max(1, (Number.parseInt(item.w, 10) || 1) * 2),
+                h: Math.max(1, (Number.parseInt(item.h, 10) || 1) * 2),
+                grid_version: dashboardGridVersion,
+            };
+        });
     }
 
     function loadLayout() {
@@ -591,6 +606,7 @@
                 y: item.y,
                 w: item.w,
                 h: item.h,
+                grid_version: dashboardGridVersion,
             };
         });
     }
@@ -657,6 +673,7 @@
                 y: item.y,
                 w: item.w,
                 h: item.h,
+                grid_version: item.grid_version || dashboardGridVersion,
             };
         });
     }
@@ -682,6 +699,7 @@
                 y: Math.max(0, item.y - minY),
                 w: item.w,
                 h: item.h,
+                grid_version: item.grid_version || dashboardGridVersion,
             };
         });
     }
@@ -769,12 +787,19 @@
 
     function imagesAcrossForWidget(widget) {
         const meta = widgetMeta[widget.type];
-        if (!meta || !meta.imagesAcrossStops) {
+        if (!meta || widget.type !== 'recent_uploads') {
             return '';
         }
 
-        const widthKey = String(widget.w);
-        return meta.imagesAcrossStops[widthKey] || meta.imagesAcrossStops[widget.w] || '';
+        const totalGapWidth = gap * Math.max(0, columns - 1);
+        const trackWidth = grid.clientWidth > 0
+            ? (grid.clientWidth - totalGapWidth) / columns
+            : 48;
+        const widgetPixelWidth = Math.max(0, (trackWidth * widget.w) + (gap * Math.max(0, widget.w - 1)));
+        const cardMinWidth = 190;
+        const estimatedAcross = Math.floor((widgetPixelWidth + gap) / (cardMinWidth + gap));
+
+        return String(clamp(estimatedAcross || 2, 2, 8));
     }
 
     function defaultStyleSlugForWidgetType(widgetType) {
@@ -1573,8 +1598,7 @@
     function updateQuickUploadStatus(message) {
         document.querySelectorAll('[data-quick-upload-status]').forEach(function (field) {
             const widgetElement = field.closest('.dash-widget');
-            const widgetHeight = Number.parseInt(widgetElement?.dataset.widgetHeight || '0', 10);
-            const compact = widgetHeight > 0 && widgetHeight <= 3;
+            const compact = widgetElement?.dataset.widgetCompact === 'true';
             const displayMessage = compact ? truncateWithEllipsis(message, 42) : message;
 
             field.textContent = displayMessage;
@@ -1597,6 +1621,50 @@
         }
 
         return text.slice(0, Math.max(0, maxLength - 3)).trimEnd() + '...';
+    }
+
+    function isQuickUploadCompact(widget) {
+        return widget?.type === 'quick_upload' && Number.parseInt(widget.h, 10) <= 5;
+    }
+
+    function getInteractionOverlay() {
+        let overlay = shell.querySelector('[data-dashboard-grid-overlay]');
+        if (overlay) {
+            return overlay;
+        }
+
+        overlay = document.createElement('div');
+        overlay.className = 'dashboard-grid-overlay';
+        overlay.dataset.dashboardGridOverlay = '';
+        shell.appendChild(overlay);
+        return overlay;
+    }
+
+    function syncInteractionOverlay() {
+        const overlay = getInteractionOverlay();
+        const shellRect = shell.getBoundingClientRect();
+        const gridRect = grid.getBoundingClientRect();
+        const trackWidth = (grid.clientWidth - gap * (columns - 1)) / columns;
+        const stepX = Math.max(8, trackWidth + gap);
+        const stepY = Math.max(8, rowHeight + gap);
+
+        overlay.style.left = String(gridRect.left - shellRect.left) + 'px';
+        overlay.style.top = String(gridRect.top - shellRect.top) + 'px';
+        overlay.style.width = String(gridRect.width) + 'px';
+        overlay.style.height = String(gridRect.height) + 'px';
+        overlay.style.setProperty('--dashboard-grid-step-x', stepX + 'px');
+        overlay.style.setProperty('--dashboard-grid-step-y', stepY + 'px');
+    }
+
+    function showInteractionOverlay() {
+        const overlay = getInteractionOverlay();
+        syncInteractionOverlay();
+        overlay.classList.add('is-visible');
+    }
+
+    function hideInteractionOverlay() {
+        const overlay = getInteractionOverlay();
+        overlay.classList.remove('is-visible');
     }
 
     function widgetHasSettingsButton(type) {

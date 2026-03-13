@@ -17,9 +17,9 @@ use Illuminate\Validation\Rule;
 class HomeController extends Controller
 {
     private const DEFAULT_DASHBOARD_LAYOUT = [
-        ['id' => 'gallery_updates-1', 'type' => 'gallery_updates', 'x' => 0, 'y' => 0, 'w' => 6, 'h' => 4],
-        ['id' => 'quick_upload-1', 'type' => 'quick_upload', 'x' => 6, 'y' => 0, 'w' => 6, 'h' => 4],
-        ['id' => 'recent_uploads-1', 'type' => 'recent_uploads', 'x' => 0, 'y' => 4, 'w' => 12, 'h' => 5],
+        ['id' => 'gallery_updates-1', 'type' => 'gallery_updates', 'x' => 0, 'y' => 0, 'w' => 12, 'h' => 8, 'grid_version' => 2],
+        ['id' => 'quick_upload-1', 'type' => 'quick_upload', 'x' => 12, 'y' => 0, 'w' => 12, 'h' => 8, 'grid_version' => 2],
+        ['id' => 'recent_uploads-1', 'type' => 'recent_uploads', 'x' => 0, 'y' => 8, 'w' => 24, 'h' => 14, 'grid_version' => 2],
     ];
 
     private const SINGLE_INSTANCE_WIDGET_TYPES = [
@@ -79,10 +79,11 @@ class HomeController extends Controller
             'layout' => ['required', 'array', 'min:1', 'max:24'],
             'layout.*.id' => ['required', 'string', 'max:120'],
             'layout.*.type' => ['required', 'string', 'in:archive_stats,gallery_updates,quick_upload,recent_uploads,archive_viewer'],
-            'layout.*.x' => ['required', 'integer', 'min:0', 'max:11'],
-            'layout.*.y' => ['required', 'integer', 'min:0', 'max:200'],
-            'layout.*.w' => ['required', 'integer', 'min:1', 'max:12'],
-            'layout.*.h' => ['required', 'integer', 'min:1', 'max:24'],
+            'layout.*.x' => ['required', 'integer', 'min:0', 'max:23'],
+            'layout.*.y' => ['required', 'integer', 'min:0', 'max:400'],
+            'layout.*.w' => ['required', 'integer', 'min:1', 'max:24'],
+            'layout.*.h' => ['required', 'integer', 'min:1', 'max:120'],
+            'layout.*.grid_version' => ['nullable', 'integer'],
         ]);
 
         $user = $request->user();
