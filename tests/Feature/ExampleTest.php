@@ -292,6 +292,7 @@ class ExampleTest extends TestCase
         $response->assertOk();
         $response->assertJsonPath('preference.widget_type', 'archive_viewer');
         $response->assertJsonPath('preference.settings.gallery_id', $gallery->id);
+        $response->assertJsonPath('title', 'Nebula Survey');
         $this->assertStringContainsString('Nebula Survey', (string) $response->json('html'));
     }
 

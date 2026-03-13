@@ -198,6 +198,8 @@ class HomeController extends Controller
         return response()->json([
             'widget_id' => $widgetId,
             'type' => $widget['type'] ?? '',
+            'title' => $this->widgetTitle($user, (string) ($widget['type'] ?? ''), $preference),
+            'preference' => $preference,
             'html' => $this->renderWidgetBody($user, (string) ($widget['type'] ?? ''), $preference),
         ]);
     }
@@ -255,6 +257,12 @@ class HomeController extends Controller
 
         return response()->json([
             'saved' => true,
+            'title' => $this->widgetTitle($user, $widgetType, [
+                'widget_id' => $preference->widget_id,
+                'widget_type' => $preference->widget_type,
+                'style_slug' => $style?->slug,
+                'settings' => $settings,
+            ]),
             'preference' => [
                 'widget_id' => $preference->widget_id,
                 'widget_type' => $preference->widget_type,
@@ -591,6 +599,31 @@ class HomeController extends Controller
         }
 
         return '';
+    }
+
+    private function widgetTitle(User $user, string $widgetType, array $preference): string
+    {
+        if ($widgetType !== 'archive_viewer') {
+            return match ($widgetType) {
+                'gallery_updates' => 'Archive Updates',
+                'quick_upload' => 'Quick Upload',
+                'recent_uploads' => 'Recent Image Uploads',
+                default => 'Widget',
+            };
+        }
+
+        $settings = $this->normalizedWidgetSettings($user, 'archive_viewer', (array) ($preference['settings'] ?? []));
+        $galleryId = isset($settings['gallery_id']) ? (int) $settings['gallery_id'] : null;
+        if (! $galleryId) {
+            return 'Archive Viewer';
+        }
+
+        $gallery = $this->viewableGalleriesQuery($user)
+            ->select(['id', 'title'])
+            ->where('id', $galleryId)
+            ->first();
+
+        return $gallery?->title ?: 'Archive Viewer';
     }
 
     private function archiveViewerPayload(User $user, array $preference): array

@@ -68,6 +68,13 @@
         }
     };
 
+    const applyThemePayload = function (payload, fallbackTheme) {
+        const appliedTheme = payload && payload.theme_preference ? payload.theme_preference : fallbackTheme;
+        document.documentElement.setAttribute('data-theme', appliedTheme);
+        themeSelect.dataset.currentTheme = appliedTheme;
+        applyBackgroundPayload(payload);
+    };
+
     const autoSaveBackgroundPreference = function (source, textureSlug) {
         if (!textureSelect) {
             return Promise.resolve();
@@ -144,10 +151,7 @@
                 });
             })
             .then(function (payload) {
-                const appliedTheme = payload && payload.theme_preference ? payload.theme_preference : nextTheme;
-                document.documentElement.setAttribute('data-theme', appliedTheme);
-                themeSelect.dataset.currentTheme = appliedTheme;
-                applyBackgroundPayload(payload);
+                applyThemePayload(payload, nextTheme);
                 setStatus(themeStatus, 'Theme updated.');
             })
             .catch(function (error) {
