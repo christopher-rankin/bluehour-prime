@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\QuickUploadDraft;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -40,6 +41,32 @@ class ExampleTest extends TestCase
         $response->assertSee('Quick Upload');
         $response->assertSee('Recent Image Uploads');
         $response->assertSee('id="dashboard-cancel-toggle" hidden', false);
+        $response->assertSee('data-quick-upload-apply disabled', false);
+        $response->assertSee('data-quick-upload-cancel disabled', false);
+    }
+
+    public function test_quick_upload_actions_are_enabled_when_staged_uploads_exist(): void
+    {
+        $user = User::factory()->create();
+
+        QuickUploadDraft::create([
+            'owner_user_id' => $user->id,
+            'original_filename' => 'staged.jpg',
+            'stored_filename' => 'staged.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 800,
+            'height' => 600,
+            'filesize_bytes' => 12345,
+            'checksum' => str_repeat('a', 64),
+            'original_blob' => 'draft-binary',
+            'metadata_json' => [],
+        ]);
+
+        $response = $this->actingAs($user)->get('/');
+
+        $response->assertOk();
+        $response->assertDontSee('data-quick-upload-apply disabled', false);
+        $response->assertDontSee('data-quick-upload-cancel disabled', false);
     }
 
     public function test_galleries_index_is_a_separate_page(): void

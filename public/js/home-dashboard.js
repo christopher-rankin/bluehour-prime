@@ -750,6 +750,7 @@
                             const count = payload && payload.draft_count ? payload.draft_count : 1;
                             status.textContent = count + ' staged upload' + (count === 1 ? '' : 's') + ' ready to save.';
                         }
+                        syncQuickUploadActionButtons();
                     })
                     .catch(function (error) {
                         if (status) {
@@ -898,6 +899,7 @@
             });
 
             syncSelectedFile();
+            syncQuickUploadActionButtons();
         });
     }
 
@@ -915,12 +917,10 @@
             }
         });
 
-        document.querySelectorAll('[data-quick-upload-actions]').forEach(function (actions) {
-            actions.hidden = false;
-        });
         document.querySelectorAll('[data-quick-upload-empty]').forEach(function (emptyState) {
             emptyState.hidden = true;
         });
+        syncQuickUploadActionButtons();
     }
 
     function removeQuickUploadItem(draftId) {
@@ -930,22 +930,20 @@
 
         if (countQuickUploadItems() === 0) {
             document.querySelectorAll('[data-quick-upload-actions]').forEach(function (actions) {
-                actions.hidden = true;
+                actions.hidden = false;
             });
 
             document.querySelectorAll('[data-quick-upload-empty]').forEach(function (emptyState) {
                 emptyState.hidden = false;
             });
         }
+
+        syncQuickUploadActionButtons();
     }
 
     function clearQuickUploadItems() {
         document.querySelectorAll('[data-quick-upload-list]').forEach(function (list) {
             list.innerHTML = '';
-        });
-
-        document.querySelectorAll('[data-quick-upload-actions]').forEach(function (actions) {
-            actions.hidden = true;
         });
 
         document.querySelectorAll('[data-quick-upload-empty]').forEach(function (emptyState) {
@@ -955,6 +953,8 @@
         document.querySelectorAll('[data-quick-upload-filename]').forEach(function (field) {
             field.textContent = 'No image selected';
         });
+
+        syncQuickUploadActionButtons();
     }
 
     function countQuickUploadItems() {
@@ -977,7 +977,7 @@
         discardButton.dataset.draftId = String(item.id);
         discardButton.setAttribute('aria-label', 'Discard ' + item.filename);
         discardButton.title = 'Discard ' + item.filename;
-        discardButton.textContent = 'x';
+        discardButton.textContent = '×';
 
         const image = document.createElement('img');
         image.className = 'quick-upload-thumb';
@@ -987,5 +987,12 @@
         thumb.append(discardButton, image);
 
         return thumb;
+    }
+
+    function syncQuickUploadActionButtons() {
+        const hasItems = countQuickUploadItems() > 0;
+        document.querySelectorAll('[data-quick-upload-apply], [data-quick-upload-cancel]').forEach(function (button) {
+            button.disabled = !hasItems;
+        });
     }
 })();

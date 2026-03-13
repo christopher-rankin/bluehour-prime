@@ -19,7 +19,7 @@
             >
         </div>
         <p class="meta quick-upload-status" data-quick-upload-status>
-            Selected files upload immediately as pending changes. Nothing is saved until you click Save Uploads.
+            Selected files upload immediately as pending changes. Nothing is saved until you click Apply.
         </p>
     </form>
 
@@ -35,7 +35,7 @@
                     aria-label="Discard {{ $item['filename'] }}"
                     title="Discard {{ $item['filename'] }}"
                 >
-                    x
+                    &times;
                 </button>
                 <img
                     class="quick-upload-thumb"
@@ -46,9 +46,9 @@
         @endforeach
     </div>
 
-    <div class="quick-upload-actions" data-quick-upload-actions @if ($quickUploadDrafts->isEmpty()) hidden @endif>
-        <button type="button" data-quick-upload-apply>Save Uploads</button>
-        <button type="button" class="dashboard-reset-btn" data-quick-upload-cancel>Cancel</button>
+    <div class="quick-upload-actions" data-quick-upload-actions>
+        <button type="button" data-quick-upload-apply @disabled($quickUploadDrafts->isEmpty())>Apply</button>
+        <button type="button" data-quick-upload-cancel @disabled($quickUploadDrafts->isEmpty())>Cancel</button>
     </div>
 
     <p class="meta quick-upload-empty" data-quick-upload-empty @if ($quickUploadDrafts->isNotEmpty()) hidden @endif>

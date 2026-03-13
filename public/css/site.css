@@ -1044,8 +1044,10 @@ td {
 }
 
 .quick-upload-widget {
-    display: grid;
+    display: flex;
+    flex-direction: column;
     gap: 0.65rem;
+    min-height: 100%;
 }
 
 .quick-upload-form {
@@ -1090,6 +1092,8 @@ td {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
+    justify-content: flex-end;
+    margin-top: auto;
 }
 
 .quick-upload-thumb-list {
@@ -1112,17 +1116,19 @@ td {
 
 .quick-upload-thumb-discard {
     position: absolute;
-    top: 4px;
-    right: 4px;
+    top: 2px;
+    right: 2px;
     z-index: 1;
-    width: 16px;
-    height: 16px;
-    min-width: 16px;
+    width: 18px;
+    height: 18px;
+    min-width: 18px;
     padding: 0;
     border-radius: 999px;
-    background: rgb(var(--overlay-rgb, 0 0 0) / 0.72);
-    color: var(--overlay-ink, #fff);
-    font-size: 11px;
+    border: 1px solid rgb(255 232 232 / 0.85);
+    background: rgb(170 34 52 / 0.92);
+    color: #fff3f3;
+    font-size: 12px;
+    font-weight: 700;
     line-height: 1;
     display: grid;
     place-items: center;
