@@ -7,7 +7,7 @@
     $selectedAvatarSource = old('avatar_source', $user->avatar_source ?: 'none');
     $selectedGravatarUrl = old('gravatar_url', $user->gravatar_url ?: ($gravatarCandidates[0]['url'] ?? ''));
 @endphp
-<section class="form-shell">
+<section class="form-shell account-settings-shell">
     <h1>Account Settings</h1>
 
     <form

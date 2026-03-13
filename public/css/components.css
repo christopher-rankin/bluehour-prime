@@ -1,0 +1,50 @@
+.gravatar-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 0.55rem;
+}
+
+.gravatar-option {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.55rem;
+    background: var(--card);
+    display: grid;
+    gap: 0.45rem;
+    align-content: start;
+}
+
+.gravatar-option input {
+    width: auto;
+}
+
+.lightbox {
+    position: fixed;
+    inset: 0;
+    background: rgb(var(--lightbox-rgb, 6 18 16) / 0.94);
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    z-index: 999;
+}
+
+.lightbox img {
+    max-width: min(90vw, 1400px);
+    max-height: 72vh;
+    object-fit: contain;
+}
+
+.lightbox-meta {
+    color: white;
+    max-width: min(90vw, 1000px);
+}
+
+.lightbox-close {
+    position: absolute;
+    right: 1rem;
+    top: 1rem;
+}
+
+.hidden {
+    display: none;
+}

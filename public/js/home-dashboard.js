@@ -229,6 +229,9 @@
 
                 const widgetElement = document.createElement('article');
                 widgetElement.className = 'dash-widget';
+                if (interaction && interaction.id === widget.id) {
+                    widgetElement.classList.add('is-dash-active');
+                }
                 widgetElement.dataset.widgetType = widget.type;
                 widgetElement.style.gridColumn = String(widget.x + 1) + ' / span ' + String(widget.w);
                 widgetElement.style.gridRow = String(widget.y + 1) + ' / span ' + String(widget.h);
@@ -404,7 +407,7 @@
             widget.h = snapToStops(h, meta.heightStops, meta.minH, 24);
         }
 
-        settleLayout(widget.id);
+        resolveAnchorPlacement(widget.id);
         render();
     }
 
@@ -453,6 +456,33 @@
         });
 
         layout = settled;
+    }
+
+    function resolveAnchorPlacement(anchorId) {
+        layout = cloneLayout(layout);
+
+        const anchor = layout.find(function (item) {
+            return item.id === anchorId;
+        });
+        if (!anchor) {
+            return;
+        }
+
+        const meta = widgetMeta[anchor.type];
+        if (!meta) {
+            return;
+        }
+
+        anchor.w = snapToStops(anchor.w, meta.widthStops, meta.minW, columns);
+        anchor.h = snapToStops(anchor.h, meta.heightStops, meta.minH, 24);
+        anchor.x = clamp(anchor.x, 0, columns - anchor.w);
+        anchor.y = Math.max(0, anchor.y);
+
+        while (layout.some(function (placed) {
+            return placed.id !== anchor.id && collides(anchor, placed);
+        })) {
+            anchor.y += 1;
+        }
     }
 
     function collides(a, b) {
@@ -676,7 +706,7 @@
         }
 
         if (cancelButton) {
-            cancelButton.disabled = saveInFlight || !isEditMode || !layoutIsDirty;
+            cancelButton.disabled = saveInFlight || !isEditMode;
         }
     }
 
