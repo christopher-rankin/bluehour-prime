@@ -156,9 +156,9 @@
                     <span class="menu-item"><a href="{{ route('home') }}">Home</a></span>
                     @auth
                         <span class="menu-item has-submenu">
-                            <button class="menu-trigger" type="button" aria-haspopup="true" aria-expanded="false" title="Photo libraries">The Archive</button>
-                            <span class="submenu" role="menu" aria-label="The Archive">
-                                <a role="menuitem" href="{{ route('galleries.index') }}">My Archive</a>
+                            <button class="menu-trigger" type="button" aria-haspopup="true" aria-expanded="false" title="Photo libraries">Archives</button>
+                            <span class="submenu" role="menu" aria-label="Archives">
+                                <a role="menuitem" href="{{ route('galleries.index') }}">My Archives</a>
                                 <a role="menuitem" href="{{ route('galleries.create') }}">New Archive Entry</a>
                             </span>
                         </span>

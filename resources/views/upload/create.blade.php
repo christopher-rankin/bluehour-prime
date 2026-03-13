@@ -25,11 +25,15 @@
                 @foreach ($galleries as $gallery)
                     <label class="gallery-select-card">
                         <input type="checkbox" name="gallery_ids[]" value="{{ $gallery->id }}" @checked(in_array((int) $gallery->id, $selectedGalleryIds, true))>
-                        <img
-                            class="gallery-select-thumb"
-                            src="{{ $gallery->hasPreviewImage() ? route('galleries.preview', $gallery) : asset('images/bluehour_atlas_icon/bluehour_atlas_icon_transparent_128.png') }}"
-                            alt="{{ $gallery->title }} preview image"
-                        >
+                        @if ($gallery->hasPreviewImage())
+                            <img
+                                class="gallery-select-thumb"
+                                src="{{ route('galleries.preview', $gallery) }}"
+                                alt="{{ $gallery->title }} preview image"
+                            >
+                        @else
+                            @include('partials.archive-ghost-thumb', ['class' => 'gallery-select-thumb archive-ghost-thumb--select'])
+                        @endif
                         <span class="gallery-select-title">{{ $gallery->title }}</span>
                         <span class="meta">
                             {{ $gallery->visibilityLabel() }}

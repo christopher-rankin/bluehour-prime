@@ -205,6 +205,10 @@
     border-radius: 6px;
 }
 
+.archive-ghost-thumb--widget .archive-ghost-thumb-logo {
+    width: min(72%, 48px);
+}
+
 .gallery-update-body {
     padding: 0.38rem 0.5rem 0.42rem;
     line-height: 1.2;

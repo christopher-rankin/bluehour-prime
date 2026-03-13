@@ -15,24 +15,27 @@
         <div class="gallery-grid">
             @foreach ($galleries as $gallery)
                 @php
+                    $hasPreviewImage = $gallery->hasPreviewImage();
                     $isPrivateGallery = $gallery->visibility !== 'public';
                     $visibilityTooltip = $isPrivateGallery ? 'Private gallery' : 'Public gallery';
                 @endphp
                 <article class="card">
-                    @if ($gallery->hasPreviewImage())
-                        <a class="gallery-preview-link" href="{{ route('galleries.show', $gallery) }}" title="{{ $visibilityTooltip }}">
+                    <a class="gallery-preview-link" href="{{ route('galleries.show', $gallery) }}" title="{{ $visibilityTooltip }}">
+                        @if ($hasPreviewImage)
                             <img
                                 class="gallery-preview-image"
                                 src="{{ route('galleries.preview', $gallery) }}"
                                 alt="{{ $gallery->title }} preview image"
                             >
-                            <span class="gallery-visibility-badge" aria-label="{{ $visibilityTooltip }}" title="{{ $visibilityTooltip }}">
-                                {{ $isPrivateGallery ? '🔒' : '🌎' }}
-                            </span>
-                            <span class="gallery-title-overlay" aria-hidden="true">{{ $gallery->title }}</span>
-                        </a>
-                    @endif
-                    <h3 @class(['gallery-title-hidden' => $gallery->hasPreviewImage()])>
+                        @else
+                            @include('partials.archive-ghost-thumb', ['class' => 'gallery-preview-image archive-ghost-thumb--gallery'])
+                        @endif
+                        <span class="gallery-visibility-badge" aria-label="{{ $visibilityTooltip }}" title="{{ $visibilityTooltip }}">
+                            {{ $isPrivateGallery ? '🔒' : '🌎' }}
+                        </span>
+                        <span class="gallery-title-overlay" aria-hidden="true">{{ $gallery->title }}</span>
+                    </a>
+                    <h3 @class(['gallery-title-hidden' => true])>
                         <a href="{{ route('galleries.show', $gallery) }}">{{ $gallery->title }}</a>
                     </h3>
                     <p>{{ $gallery->description ?: 'No description' }}</p>
