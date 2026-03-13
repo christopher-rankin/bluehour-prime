@@ -2,6 +2,8 @@
     :root {
         --content-width: min(94vw, 900px);
         --content-right-bleed: 14px;
+        --content-rail-edge: 12px;
+        --content-rail-bleed: 48px;
         --header-logo-size: 256px;
         --header-logo-left: max(
             -92px,
@@ -26,6 +28,8 @@
 
 @media (max-width: 700px) {
     :root {
+        --content-rail-edge: 0px;
+        --content-rail-bleed: 0px;
         --header-logo-size: 94px;
         --header-logo-left: 0px;
         --header-logo-top: 0px;
