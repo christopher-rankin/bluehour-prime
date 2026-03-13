@@ -28,10 +28,14 @@
         return;
     }
 
-    const columns = Number.parseInt(grid.dataset.columns || '24', 10);
-    const rowHeight = Number.parseInt(grid.dataset.rowHeight || '20', 10);
+    const columns = Number.parseInt(grid.dataset.columns || '48', 10);
+    const rowHeight = Number.parseInt(grid.dataset.rowHeight || '7', 10);
     const gap = Number.parseInt(grid.dataset.gridGap || '6', 10);
-    const dashboardGridVersion = Number.parseInt(grid.dataset.gridVersion || '2', 10);
+    const dashboardGridVersion = Number.parseInt(grid.dataset.gridVersion || '3', 10);
+    const maxGridY = 800;
+    const maxWidgetHeight = 240;
+    const minimumVisibleGridRows = 12;
+    const minimumVisibleGridPadding = 24;
     const initialLayoutRaw = grid.dataset.initialLayout || '';
     const initialWidgetPreferencesRaw = grid.dataset.widgetPreferences || '{}';
     const widgetCardStylesRaw = grid.dataset.widgetCardStyles || '{}';
@@ -51,38 +55,38 @@
     const widgetMeta = {
         gallery_updates: {
             title: 'Archive Updates',
-            defaultW: 12,
-            defaultH: 8,
-            minW: 8,
-            minH: 6,
+            defaultW: 24,
+            defaultH: 16,
+            minW: 16,
+            minH: 12,
         },
         quick_upload: {
             title: 'Quick Upload',
-            defaultW: 12,
-            defaultH: 8,
-            minW: 8,
-            minH: 5,
+            defaultW: 24,
+            defaultH: 16,
+            minW: 16,
+            minH: 10,
         },
         recent_uploads: {
             title: 'Recent Image Uploads',
-            defaultW: 24,
-            defaultH: 14,
-            minW: 6,
-            minH: 8,
+            defaultW: 48,
+            defaultH: 28,
+            minW: 12,
+            minH: 16,
         },
         archive_viewer: {
             title: 'Archive Viewer',
-            defaultW: 12,
-            defaultH: 14,
-            minW: 6,
-            minH: 8,
+            defaultW: 24,
+            defaultH: 28,
+            minW: 12,
+            minH: 16,
         },
     };
 
     const defaultLayout = [
-        { id: 'gallery_updates-1', type: 'gallery_updates', x: 0, y: 0, w: 12, h: 8, grid_version: dashboardGridVersion },
-        { id: 'quick_upload-1', type: 'quick_upload', x: 12, y: 0, w: 12, h: 8, grid_version: dashboardGridVersion },
-        { id: 'recent_uploads-1', type: 'recent_uploads', x: 0, y: 8, w: 24, h: 14, grid_version: dashboardGridVersion },
+        { id: 'gallery_updates-1', type: 'gallery_updates', x: 0, y: 0, w: 24, h: 16, grid_version: dashboardGridVersion },
+        { id: 'quick_upload-1', type: 'quick_upload', x: 24, y: 0, w: 24, h: 16, grid_version: dashboardGridVersion },
+        { id: 'recent_uploads-1', type: 'recent_uploads', x: 0, y: 16, w: 48, h: 28, grid_version: dashboardGridVersion },
     ];
 
     let widgetPreferences = parseJsonObject(initialWidgetPreferencesRaw);
@@ -112,10 +116,16 @@
     });
 
     window.addEventListener('resize', function () {
-        if (interaction) {
+        if (isEditMode || interaction) {
             syncInteractionOverlay();
         }
     });
+
+    window.addEventListener('scroll', function () {
+        if (isEditMode || interaction) {
+            syncInteractionOverlay();
+        }
+    }, { passive: true });
 
     function handleEditToggleClick(event) {
         if (event) {
@@ -195,7 +205,7 @@
             x: 0,
             y: currentMaxY,
             w: clamp(meta.defaultW, meta.minW, columns),
-            h: clamp(meta.defaultH, meta.minH, 120),
+            h: clamp(meta.defaultH, meta.minH, maxWidgetHeight),
             grid_version: dashboardGridVersion,
         };
     }
@@ -398,7 +408,7 @@
             const w = interaction.originW + Math.round(dx / stepX);
             const h = interaction.originH + Math.round(dy / stepY);
             widget.w = clamp(w, meta.minW, columns - widget.x);
-            widget.h = clamp(h, meta.minH, 120);
+            widget.h = clamp(h, meta.minH, maxWidgetHeight);
         }
 
         resolveAnchorPlacement(widget.id);
@@ -438,7 +448,7 @@
             }
 
             item.w = clamp(item.w, meta.minW, columns);
-            item.h = clamp(item.h, meta.minH, 120);
+            item.h = clamp(item.h, meta.minH, maxWidgetHeight);
             item.x = clamp(item.x, 0, columns - item.w);
             item.y = Math.max(0, item.y);
 
@@ -470,7 +480,7 @@
         }
 
         anchor.w = clamp(anchor.w, meta.minW, columns);
-        anchor.h = clamp(anchor.h, meta.minH, 120);
+        anchor.h = clamp(anchor.h, meta.minH, maxWidgetHeight);
         anchor.x = clamp(anchor.x, 0, columns - anchor.w);
         anchor.y = Math.max(0, anchor.y);
 
@@ -526,9 +536,9 @@
                     id: String(item.id || item.type + '-' + Date.now()),
                     type: item.type,
                     x: clamp(Number.parseInt(item.x, 10) || 0, 0, columns - meta.minW),
-                    y: clamp(Number.parseInt(item.y, 10) || 0, 0, 400),
+                    y: clamp(Number.parseInt(item.y, 10) || 0, 0, maxGridY),
                     w: clamp(Number.parseInt(item.w, 10) || meta.defaultW, meta.minW, columns),
-                    h: clamp(Number.parseInt(item.h, 10) || meta.defaultH, meta.minH, 120),
+                    h: clamp(Number.parseInt(item.h, 10) || meta.defaultH, meta.minH, maxWidgetHeight),
                     grid_version: Number.parseInt(item.grid_version, 10) || dashboardGridVersion,
                 };
             });
@@ -568,18 +578,28 @@
                 && Number.parseInt(item.h, 10) <= 24;
         });
 
-        if (!looksLegacy) {
+        const looksTwentyFourColumnGrid = rawLayout.every(function (item) {
+            return item
+                && typeof item === 'object'
+                && Number.parseInt(item.x, 10) <= 23
+                && Number.parseInt(item.w, 10) <= 24
+                && Number.parseInt(item.h, 10) <= 120;
+        });
+
+        if (!looksLegacy && !looksTwentyFourColumnGrid) {
             return rawLayout;
         }
+
+        const scaleFactor = looksLegacy ? 4 : 2;
 
         return rawLayout.map(function (item) {
             return {
                 id: item.id,
                 type: item.type,
-                x: Math.max(0, (Number.parseInt(item.x, 10) || 0) * 2),
-                y: Math.max(0, (Number.parseInt(item.y, 10) || 0) * 2),
-                w: Math.max(1, (Number.parseInt(item.w, 10) || 1) * 2),
-                h: Math.max(1, (Number.parseInt(item.h, 10) || 1) * 2),
+                x: Math.max(0, (Number.parseInt(item.x, 10) || 0) * scaleFactor),
+                y: Math.max(0, (Number.parseInt(item.y, 10) || 0) * scaleFactor),
+                w: Math.max(1, (Number.parseInt(item.w, 10) || 1) * scaleFactor),
+                h: Math.max(1, (Number.parseInt(item.h, 10) || 1) * scaleFactor),
                 grid_version: dashboardGridVersion,
             };
         });
@@ -1049,6 +1069,7 @@
 
         shell.classList.toggle('is-edit-mode', isEditMode);
         shell.classList.toggle('is-view-mode', !isEditMode);
+        document.body.classList.toggle('is-dashboard-edit-mode', isEditMode);
 
         if (editToggleButton) {
             const viewLabel = editToggleButton.dataset.labelView || 'Edit Page';
@@ -1061,7 +1082,12 @@
             cancelButton.hidden = !isEditMode;
         }
 
+        if (!isEditMode) {
+            grid.style.removeProperty('min-height');
+        }
+
         syncEditActionState();
+        syncInteractionOverlay();
     }
 
     function handleCancelClick(event) {
@@ -1624,7 +1650,7 @@
     }
 
     function isQuickUploadCompact(widget) {
-        return widget?.type === 'quick_upload' && Number.parseInt(widget.h, 10) <= 5;
+        return widget?.type === 'quick_upload' && Number.parseInt(widget.h, 10) <= 10;
     }
 
     function getInteractionOverlay() {
@@ -1640,13 +1666,29 @@
         return overlay;
     }
 
+    function editableGridHeight(stepY) {
+        const viewportTop = Math.max(0, grid.getBoundingClientRect().top);
+        const minimumHeight = Math.max((stepY * minimumVisibleGridRows) - gap, 0);
+        const availableViewportHeight = Math.max(0, window.innerHeight - viewportTop - minimumVisibleGridPadding);
+
+        return Math.max(minimumHeight, availableViewportHeight);
+    }
+
     function syncInteractionOverlay() {
         const overlay = getInteractionOverlay();
-        const shellRect = shell.getBoundingClientRect();
-        const gridRect = grid.getBoundingClientRect();
         const trackWidth = (grid.clientWidth - gap * (columns - 1)) / columns;
         const stepX = Math.max(8, trackWidth + gap);
         const stepY = Math.max(8, rowHeight + gap);
+
+        if (isEditMode) {
+            const targetGridHeight = Math.max(grid.scrollHeight, editableGridHeight(stepY));
+            grid.style.minHeight = String(Math.ceil(targetGridHeight)) + 'px';
+        } else {
+            grid.style.removeProperty('min-height');
+        }
+
+        const shellRect = shell.getBoundingClientRect();
+        const gridRect = grid.getBoundingClientRect();
 
         overlay.style.left = String(gridRect.left - shellRect.left) + 'px';
         overlay.style.top = String(gridRect.top - shellRect.top) + 'px';

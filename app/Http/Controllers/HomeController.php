@@ -17,9 +17,9 @@ use Illuminate\Validation\Rule;
 class HomeController extends Controller
 {
     private const DEFAULT_DASHBOARD_LAYOUT = [
-        ['id' => 'gallery_updates-1', 'type' => 'gallery_updates', 'x' => 0, 'y' => 0, 'w' => 12, 'h' => 8, 'grid_version' => 2],
-        ['id' => 'quick_upload-1', 'type' => 'quick_upload', 'x' => 12, 'y' => 0, 'w' => 12, 'h' => 8, 'grid_version' => 2],
-        ['id' => 'recent_uploads-1', 'type' => 'recent_uploads', 'x' => 0, 'y' => 8, 'w' => 24, 'h' => 14, 'grid_version' => 2],
+        ['id' => 'gallery_updates-1', 'type' => 'gallery_updates', 'x' => 0, 'y' => 0, 'w' => 24, 'h' => 16, 'grid_version' => 3],
+        ['id' => 'quick_upload-1', 'type' => 'quick_upload', 'x' => 24, 'y' => 0, 'w' => 24, 'h' => 16, 'grid_version' => 3],
+        ['id' => 'recent_uploads-1', 'type' => 'recent_uploads', 'x' => 0, 'y' => 16, 'w' => 48, 'h' => 28, 'grid_version' => 3],
     ];
 
     private const SINGLE_INSTANCE_WIDGET_TYPES = [
@@ -79,10 +79,10 @@ class HomeController extends Controller
             'layout' => ['required', 'array', 'min:1', 'max:24'],
             'layout.*.id' => ['required', 'string', 'max:120'],
             'layout.*.type' => ['required', 'string', 'in:archive_stats,gallery_updates,quick_upload,recent_uploads,archive_viewer'],
-            'layout.*.x' => ['required', 'integer', 'min:0', 'max:23'],
-            'layout.*.y' => ['required', 'integer', 'min:0', 'max:400'],
-            'layout.*.w' => ['required', 'integer', 'min:1', 'max:24'],
-            'layout.*.h' => ['required', 'integer', 'min:1', 'max:120'],
+            'layout.*.x' => ['required', 'integer', 'min:0', 'max:47'],
+            'layout.*.y' => ['required', 'integer', 'min:0', 'max:800'],
+            'layout.*.w' => ['required', 'integer', 'min:1', 'max:48'],
+            'layout.*.h' => ['required', 'integer', 'min:1', 'max:240'],
             'layout.*.grid_version' => ['nullable', 'integer'],
         ]);
 

@@ -40,10 +40,10 @@
         <div
             id="dashboard-grid"
             class="dashboard-grid"
-            data-columns="24"
-            data-row-height="20"
+            data-columns="48"
+            data-row-height="7"
             data-grid-gap="6"
-            data-grid-version="2"
+            data-grid-version="3"
             data-storage-key="bluehour-atlas-dashboard-{{ auth()->id() ?? 'guest' }}"
             data-initial-layout='@json($dashboardLayout)'
             data-widget-preferences='@json($widgetPreferences)'
@@ -55,7 +55,7 @@
             data-widget-settings-base-url="{{ auth()->check() ? url('/home/widgets') : '' }}"
             data-csrf-token="{{ csrf_token() }}"
         >
-            <article class="dash-widget" data-widget-type="gallery_updates" style="grid-column: 1 / span 12; grid-row: 1 / span 8;">
+            <article class="dash-widget" data-widget-type="gallery_updates" style="grid-column: 1 / span 24; grid-row: 1 / span 16;">
                 <header class="dash-widget-header">
                     <h3 class="dash-widget-title">Archive Updates</h3>
                     <div class="dash-widget-header-aside">
@@ -77,7 +77,7 @@
                 </div>
             </article>
 
-            <article class="dash-widget" data-widget-type="quick_upload" style="grid-column: 13 / span 12; grid-row: 1 / span 8;">
+            <article class="dash-widget" data-widget-type="quick_upload" style="grid-column: 25 / span 24; grid-row: 1 / span 16;">
                 <header class="dash-widget-header">
                     <h3 class="dash-widget-title">Quick Upload</h3>
                     <div class="dash-widget-header-aside">
@@ -99,7 +99,7 @@
                 </div>
             </article>
 
-            <article class="dash-widget" data-widget-type="recent_uploads" style="grid-column: 1 / span 24; grid-row: 9 / span 14;">
+            <article class="dash-widget" data-widget-type="recent_uploads" style="grid-column: 1 / span 48; grid-row: 17 / span 28;">
                 <header class="dash-widget-header">
                     <h3 class="dash-widget-title">Recent Image Uploads</h3>
                     <div class="dash-widget-header-aside">
