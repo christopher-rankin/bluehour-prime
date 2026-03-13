@@ -40,9 +40,11 @@ class ExampleTest extends TestCase
         $response->assertSee('Archive Updates');
         $response->assertSee('Quick Upload');
         $response->assertSee('Recent Image Uploads');
+        $response->assertSee('data-widget-settings-button', false);
         $response->assertSee('id="dashboard-cancel-toggle" hidden', false);
         $response->assertSee('data-quick-upload-apply disabled', false);
         $response->assertSee('data-quick-upload-cancel disabled', false);
+        $response->assertDontSee('No image selected');
     }
 
     public function test_quick_upload_actions_are_enabled_when_staged_uploads_exist(): void
@@ -67,6 +69,32 @@ class ExampleTest extends TestCase
         $response->assertOk();
         $response->assertDontSee('data-quick-upload-apply disabled', false);
         $response->assertDontSee('data-quick-upload-cancel disabled', false);
+    }
+
+    public function test_quick_upload_browse_is_disabled_when_staged_queue_is_full(): void
+    {
+        $user = User::factory()->create();
+
+        foreach (range(1, 10) as $index) {
+            QuickUploadDraft::create([
+                'owner_user_id' => $user->id,
+                'original_filename' => 'staged-'.$index.'.jpg',
+                'stored_filename' => 'staged-'.$index.'.jpg',
+                'mime_type' => 'image/jpeg',
+                'width' => 800,
+                'height' => 600,
+                'filesize_bytes' => 12345 + $index,
+                'checksum' => str_pad(dechex($index), 64, 'a'),
+                'original_blob' => 'draft-binary-'.$index,
+                'metadata_json' => [],
+            ]);
+        }
+
+        $response = $this->actingAs($user)->get('/');
+
+        $response->assertOk();
+        $response->assertSee('data-quick-upload-browse disabled', false);
+        $response->assertSee('Apply or Cancel before uploading more.');
     }
 
     public function test_galleries_index_is_a_separate_page(): void

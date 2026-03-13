@@ -67,6 +67,19 @@
             <article class="dash-widget" style="grid-column: 1 / span 12; grid-row: 5 / span 5;">
                 <header class="dash-widget-header">
                     <h3 class="dash-widget-title">Recent Image Uploads</h3>
+                    <div class="dash-widget-header-aside">
+                        <div class="dash-widget-tools">
+                            <button
+                                type="button"
+                                class="dash-widget-gear"
+                                data-widget-settings-button
+                                data-widget-settings-title="Recent Image Uploads"
+                                aria-label="Open Recent Image Uploads widget settings"
+                                aria-haspopup="dialog"
+                                aria-expanded="false"
+                            >&#9881;</button>
+                        </div>
+                    </div>
                 </header>
                 <div class="dash-widget-body">
                     @include('home.widgets.recent-uploads')

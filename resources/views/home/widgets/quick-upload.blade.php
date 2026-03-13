@@ -1,3 +1,13 @@
+@php
+    $quickUploadDraftCount = $quickUploadDrafts->count();
+    $quickUploadIsFull = $quickUploadDraftCount >= 10;
+    $quickUploadStatus = $quickUploadIsFull
+        ? '10 staged uploads ready to apply. Apply or Cancel before uploading more.'
+        : ($quickUploadDraftCount > 0
+            ? $quickUploadDraftCount.' staged upload'.($quickUploadDraftCount === 1 ? '' : 's').' ready to apply.'
+            : 'No staged quick uploads yet. Select a file to begin.');
+@endphp
+
 <div class="quick-upload-widget">
     <form
         method="post"
@@ -8,8 +18,8 @@
     >
         @csrf
         <div class="quick-upload-form-row">
-            <button type="button" data-quick-upload-browse>Browse</button>
-            <span class="quick-upload-filename" data-quick-upload-filename>No image selected</span>
+            <button type="button" data-quick-upload-browse @disabled($quickUploadIsFull)>Browse</button>
+            <span class="meta quick-upload-status" data-quick-upload-status>{{ $quickUploadStatus }}</span>
             <input
                 class="quick-upload-input"
                 type="file"
@@ -18,9 +28,6 @@
                 data-quick-upload-input
             >
         </div>
-        <p class="meta quick-upload-status" data-quick-upload-status>
-            Selected files upload immediately as pending changes. Nothing is saved until you click Apply.
-        </p>
     </form>
 
     <div class="quick-upload-thumb-list" data-quick-upload-list>
@@ -50,8 +57,4 @@
         <button type="button" data-quick-upload-apply @disabled($quickUploadDrafts->isEmpty())>Apply</button>
         <button type="button" data-quick-upload-cancel @disabled($quickUploadDrafts->isEmpty())>Cancel</button>
     </div>
-
-    <p class="meta quick-upload-empty" data-quick-upload-empty @if ($quickUploadDrafts->isNotEmpty()) hidden @endif>
-        No staged quick uploads yet.
-    </p>
 </div>

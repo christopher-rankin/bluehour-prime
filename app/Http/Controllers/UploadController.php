@@ -18,6 +18,8 @@ use Illuminate\Support\Str;
 
 class UploadController extends Controller
 {
+    private const QUICK_UPLOAD_MAX_STAGED = 10;
+
     public function __construct(private readonly ImageService $imageService)
     {
     }
@@ -111,6 +113,12 @@ class UploadController extends Controller
         if (! $this->imageService->isAllowedFile($file)) {
             return response()->json([
                 'message' => 'That file type is not supported.',
+            ], 422);
+        }
+
+        if (QuickUploadDraft::where('owner_user_id', $request->user()->id)->count() >= self::QUICK_UPLOAD_MAX_STAGED) {
+            return response()->json([
+                'message' => self::QUICK_UPLOAD_MAX_STAGED.' staged uploads ready to apply. Apply or Cancel before uploading more.',
             ], 422);
         }
 

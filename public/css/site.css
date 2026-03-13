@@ -570,6 +570,58 @@ section {
     font-size: 0.88rem;
 }
 
+.dash-widget-header-aside {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.dash-widget-tools {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.dash-widget-gear {
+    min-width: 0;
+    padding: 0.2rem 0.38rem;
+    border: 1px solid color-mix(in srgb, var(--border) 74%, black 26%);
+    background: color-mix(in srgb, var(--card) 82%, black 18%);
+    color: var(--ink);
+    font-size: 0.88rem;
+    line-height: 1;
+}
+
+.dash-widget-gear:hover {
+    background: color-mix(in srgb, var(--card) 68%, black 32%);
+}
+
+.widget-settings-popover {
+    position: fixed;
+    z-index: 60;
+    width: min(240px, calc(100vw - 24px));
+    padding: 0.6rem 0.7rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--card) 94%, black 6%);
+    box-shadow: 0 12px 30px rgb(var(--shadow-rgb, 5 4 16) / 0.34);
+}
+
+.widget-settings-popover[hidden] {
+    display: none !important;
+}
+
+.widget-settings-popover-title {
+    margin: 0 0 0.3rem;
+    font-size: 0.88rem;
+    font-weight: 700;
+}
+
+.widget-settings-popover p {
+    margin: 0;
+    color: var(--muted);
+}
+
 .dash-widget-controls {
     display: inline-flex;
     align-items: center;
@@ -800,6 +852,16 @@ button,
     border-radius: 6px;
     padding: 0.45rem 0.75rem;
     cursor: pointer;
+}
+
+button:disabled,
+.btn-link[aria-disabled="true"] {
+    background: color-mix(in srgb, var(--accent) 34%, var(--card) 66%);
+    color: color-mix(in srgb, var(--button-ink) 70%, white 30%);
+    cursor: not-allowed;
+    box-shadow: none;
+    opacity: 0.8;
+    pointer-events: none;
 }
 
 button[hidden] {
@@ -1048,6 +1110,7 @@ td {
     flex-direction: column;
     gap: 0.65rem;
     min-height: 100%;
+    overflow: hidden;
 }
 
 .quick-upload-form {
@@ -1059,7 +1122,7 @@ td {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     gap: 0.5rem;
-    align-items: center;
+    align-items: start;
 }
 
 .quick-upload-input {
@@ -1075,17 +1138,10 @@ td {
     pointer-events: none;
 }
 
-.quick-upload-filename {
+.quick-upload-status {
     min-width: 0;
     padding: 0 0.1rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.quick-upload-status,
-.quick-upload-empty {
-    margin: 0;
+    align-self: center;
 }
 
 .quick-upload-actions {
@@ -1094,13 +1150,21 @@ td {
     gap: 0.5rem;
     justify-content: flex-end;
     margin-top: auto;
+    flex: 0 0 auto;
 }
 
 .quick-upload-thumb-list {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, 58px);
+    grid-auto-rows: 58px;
     gap: 0.45rem;
-    align-items: flex-start;
+    align-content: start;
+    justify-content: flex-start;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-right: 0.2rem;
 }
 
 .quick-upload-thumb-link {
@@ -1119,15 +1183,15 @@ td {
     top: 2px;
     right: 2px;
     z-index: 1;
-    width: 18px;
-    height: 18px;
-    min-width: 18px;
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
     padding: 0;
     border-radius: 999px;
     border: 1px solid rgb(255 232 232 / 0.85);
     background: rgb(170 34 52 / 0.92);
     color: #fff3f3;
-    font-size: 12px;
+    font-size: 10px;
     font-weight: 700;
     line-height: 1;
     display: grid;

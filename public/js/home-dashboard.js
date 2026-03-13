@@ -31,6 +31,7 @@
     const layoutSaveUrl = grid.dataset.layoutSaveUrl || '';
     const csrfToken = grid.dataset.csrfToken || '';
     const fallbackMarkup = grid.innerHTML;
+    const maxQuickUploadItems = 10;
 
     const widgetMeta = {
         gallery_updates: {
@@ -185,6 +186,16 @@
                 title.className = 'dash-widget-title';
                 title.textContent = meta.title;
 
+                const headerAside = document.createElement('div');
+                headerAside.className = 'dash-widget-header-aside';
+
+                if (widget.type === 'recent_uploads') {
+                    const tools = document.createElement('div');
+                    tools.className = 'dash-widget-tools';
+                    tools.appendChild(createWidgetSettingsButton(meta.title));
+                    headerAside.appendChild(tools);
+                }
+
                 const controls = document.createElement('div');
                 controls.className = 'dash-widget-controls';
 
@@ -227,7 +238,8 @@
                 });
 
                 controls.append(moveHandle, removeButton);
-                header.append(title, controls);
+                headerAside.appendChild(controls);
+                header.append(title, headerAside);
 
                 const body = document.createElement('div');
                 body.className = 'dash-widget-body';
@@ -265,6 +277,7 @@
         }
 
         bindQuickUploadWidgets();
+        bindWidgetSettingsButtons();
     }
 
     function beginInteraction(event, widgetId, mode) {
@@ -558,6 +571,8 @@
             return;
         }
         grid.innerHTML = fallbackMarkup;
+        bindQuickUploadWidgets();
+        bindWidgetSettingsButtons();
     }
 
     function clamp(value, min, max) {
@@ -681,46 +696,38 @@
 
             const input = form.querySelector('[data-quick-upload-input]');
             const browseButton = form.querySelector('[data-quick-upload-browse]');
-            const filename = form.querySelector('[data-quick-upload-filename]');
-            const status = form.querySelector('[data-quick-upload-status]');
             const widget = form.closest('.quick-upload-widget');
-            const applyButton = widget?.querySelector('[data-quick-upload-apply]');
-            const cancelButton = widget?.querySelector('[data-quick-upload-cancel]');
             const list = widget?.querySelector('[data-quick-upload-list]');
 
-            const syncSelectedFile = function () {
-                const selected = input?.files && input.files[0] ? input.files[0].name : 'No image selected';
-                if (filename) {
-                    filename.textContent = selected;
-                }
-            };
-
             const setQuickUploadBusy = function (isBusy) {
-                if (browseButton) {
-                    browseButton.disabled = isBusy;
+                if (widget) {
+                    widget.dataset.quickUploadBusy = isBusy ? 'true' : 'false';
                 }
-                if (applyButton) {
-                    applyButton.disabled = isBusy;
-                }
-                if (cancelButton) {
-                    cancelButton.disabled = isBusy;
-                }
+                syncQuickUploadControlsState();
             };
 
             browseButton?.addEventListener('click', function () {
+                if (browseButton.disabled) {
+                    return;
+                }
                 input?.click();
             });
 
             input?.addEventListener('change', function () {
                 if (!(input?.files && input.files[0])) {
-                    syncSelectedFile();
+                    updateQuickUploadStatus(describeQuickUploadQueue());
+                    return;
+                }
+
+                if (countQuickUploadItems() >= maxQuickUploadItems) {
+                    form.reset();
+                    syncQuickUploadControlsState();
+                    updateQuickUploadStatus(describeQuickUploadQueue(countQuickUploadItems(), true));
                     return;
                 }
 
                 setQuickUploadBusy(true);
-                if (status) {
-                    status.textContent = 'Uploading image...';
-                }
+                updateQuickUploadStatus('Uploading image...');
 
                 fetch(form.action, {
                     method: 'POST',
@@ -744,30 +751,19 @@
                         }
 
                         form.reset();
-                        syncSelectedFile();
-
-                        if (status) {
-                            const count = payload && payload.draft_count ? payload.draft_count : 1;
-                            status.textContent = count + ' staged upload' + (count === 1 ? '' : 's') + ' ready to save.';
-                        }
-                        syncQuickUploadActionButtons();
+                        updateQuickUploadStatus(describeQuickUploadQueue(payload && payload.draft_count ? payload.draft_count : 1));
                     })
                     .catch(function (error) {
-                        if (status) {
-                            status.textContent = error.message || 'Quick upload failed.';
-                        }
-                        syncSelectedFile();
+                        updateQuickUploadStatus(error.message || 'Quick upload failed.');
                     })
                     .finally(function () {
                         setQuickUploadBusy(false);
                     });
             });
 
-            applyButton?.addEventListener('click', function () {
+            widget?.querySelector('[data-quick-upload-apply]')?.addEventListener('click', function () {
                 setQuickUploadBusy(true);
-                if (status) {
-                    status.textContent = 'Saving staged uploads...';
-                }
+                updateQuickUploadStatus('Applying staged uploads...');
 
                 fetch('/upload/quick/apply', {
                     method: 'POST',
@@ -779,7 +775,7 @@
                     .then(function (response) {
                         return response.json().then(function (payload) {
                             if (!response.ok) {
-                                const message = payload && payload.message ? payload.message : 'Could not save staged uploads.';
+                                const message = payload && payload.message ? payload.message : 'Could not apply staged uploads.';
                                 throw new Error(message);
                             }
                             return payload;
@@ -787,27 +783,22 @@
                     })
                     .then(function (payload) {
                         clearQuickUploadItems();
-                        if (status) {
-                            status.textContent = payload && payload.saved_count
-                                ? 'Saved ' + payload.saved_count + ' upload' + (payload.saved_count === 1 ? '' : 's') + ' to Quick Upload.'
-                                : 'Uploads saved.';
-                        }
+                        updateQuickUploadStatus(payload && payload.saved_count
+                            ? 'Applied ' + payload.saved_count + ' upload' + (payload.saved_count === 1 ? '' : 's') + ' to Quick Upload.'
+                            : 'Uploads applied.'
+                        );
                     })
                     .catch(function (error) {
-                        if (status) {
-                            status.textContent = error.message || 'Could not save staged uploads.';
-                        }
+                        updateQuickUploadStatus(error.message || 'Could not apply staged uploads.');
                     })
                     .finally(function () {
                         setQuickUploadBusy(false);
                     });
             });
 
-            cancelButton?.addEventListener('click', function () {
+            widget?.querySelector('[data-quick-upload-cancel]')?.addEventListener('click', function () {
                 setQuickUploadBusy(true);
-                if (status) {
-                    status.textContent = 'Discarding staged uploads...';
-                }
+                updateQuickUploadStatus('Discarding staged uploads...');
 
                 fetch('/upload/quick/cancel', {
                     method: 'POST',
@@ -827,17 +818,14 @@
                     })
                     .then(function (payload) {
                         clearQuickUploadItems();
-                        if (status) {
-                            const count = payload && payload.cancelled_count ? payload.cancelled_count : 0;
-                            status.textContent = count > 0
-                                ? 'Discarded ' + count + ' staged upload' + (count === 1 ? '' : 's') + '.'
-                                : 'No staged uploads to discard.';
-                        }
+                        const count = payload && payload.cancelled_count ? payload.cancelled_count : 0;
+                        updateQuickUploadStatus(count > 0
+                            ? 'Discarded ' + count + ' staged upload' + (count === 1 ? '' : 's') + '.'
+                            : 'No staged uploads to discard.'
+                        );
                     })
                     .catch(function (error) {
-                        if (status) {
-                            status.textContent = error.message || 'Could not cancel staged uploads.';
-                        }
+                        updateQuickUploadStatus(error.message || 'Could not cancel staged uploads.');
                     })
                     .finally(function () {
                         setQuickUploadBusy(false);
@@ -859,9 +847,7 @@
                 }
 
                 setQuickUploadBusy(true);
-                if (status) {
-                    status.textContent = 'Discarding staged image...';
-                }
+                updateQuickUploadStatus('Discarding staged image...');
 
                 fetch(removeUrl, {
                     method: 'POST',
@@ -881,25 +867,20 @@
                     })
                     .then(function (payload) {
                         removeQuickUploadItem(payload && payload.draft_id ? payload.draft_id : draftId);
-                        if (status) {
-                            const count = payload && typeof payload.draft_count === 'number' ? payload.draft_count : countQuickUploadItems();
-                            status.textContent = count > 0
-                                ? count + ' staged upload' + (count === 1 ? '' : 's') + ' remaining.'
-                                : 'No staged quick uploads left.';
-                        }
+                        updateQuickUploadStatus(describeQuickUploadQueue(
+                            payload && typeof payload.draft_count === 'number' ? payload.draft_count : countQuickUploadItems()
+                        ));
                     })
                     .catch(function (error) {
-                        if (status) {
-                            status.textContent = error.message || 'Could not discard staged image.';
-                        }
+                        updateQuickUploadStatus(error.message || 'Could not discard staged image.');
                     })
                     .finally(function () {
                         setQuickUploadBusy(false);
                     });
             });
 
-            syncSelectedFile();
-            syncQuickUploadActionButtons();
+            syncQuickUploadControlsState();
+            updateQuickUploadStatus(describeQuickUploadQueue());
         });
     }
 
@@ -912,15 +893,12 @@
             const thumb = buildQuickUploadThumb(item);
             list.prepend(thumb);
 
-            while (list.children.length > 12) {
+            while (list.children.length > maxQuickUploadItems) {
                 list.removeChild(list.lastElementChild);
             }
         });
 
-        document.querySelectorAll('[data-quick-upload-empty]').forEach(function (emptyState) {
-            emptyState.hidden = true;
-        });
-        syncQuickUploadActionButtons();
+        syncQuickUploadControlsState();
     }
 
     function removeQuickUploadItem(draftId) {
@@ -928,17 +906,7 @@
             item.remove();
         });
 
-        if (countQuickUploadItems() === 0) {
-            document.querySelectorAll('[data-quick-upload-actions]').forEach(function (actions) {
-                actions.hidden = false;
-            });
-
-            document.querySelectorAll('[data-quick-upload-empty]').forEach(function (emptyState) {
-                emptyState.hidden = false;
-            });
-        }
-
-        syncQuickUploadActionButtons();
+        syncQuickUploadControlsState();
     }
 
     function clearQuickUploadItems() {
@@ -946,15 +914,7 @@
             list.innerHTML = '';
         });
 
-        document.querySelectorAll('[data-quick-upload-empty]').forEach(function (emptyState) {
-            emptyState.hidden = false;
-        });
-
-        document.querySelectorAll('[data-quick-upload-filename]').forEach(function (field) {
-            field.textContent = 'No image selected';
-        });
-
-        syncQuickUploadActionButtons();
+        syncQuickUploadControlsState();
     }
 
     function countQuickUploadItems() {
@@ -989,10 +949,153 @@
         return thumb;
     }
 
-    function syncQuickUploadActionButtons() {
-        const hasItems = countQuickUploadItems() > 0;
+    function syncQuickUploadControlsState() {
+        const count = countQuickUploadItems();
+        const hasItems = count > 0;
+        const isFull = count >= maxQuickUploadItems;
+        const anyWidgetBusy = Array.from(document.querySelectorAll('.quick-upload-widget')).some(function (widget) {
+            return widget.dataset.quickUploadBusy === 'true';
+        });
+
+        document.querySelectorAll('[data-quick-upload-browse]').forEach(function (button) {
+            button.disabled = anyWidgetBusy || isFull;
+        });
+
         document.querySelectorAll('[data-quick-upload-apply], [data-quick-upload-cancel]').forEach(function (button) {
-            button.disabled = !hasItems;
+            button.disabled = anyWidgetBusy || !hasItems;
+        });
+    }
+
+    function describeQuickUploadQueue(count, forceLimitMessage) {
+        const currentCount = typeof count === 'number' ? count : countQuickUploadItems();
+        if (forceLimitMessage || currentCount >= maxQuickUploadItems) {
+            return String(maxQuickUploadItems) + ' staged uploads ready to apply. Apply or Cancel before uploading more.';
+        }
+        if (currentCount <= 0) {
+            return 'No staged quick uploads yet. Select a file to begin.';
+        }
+        return currentCount + ' staged upload' + (currentCount === 1 ? '' : 's') + ' ready to apply.';
+    }
+
+    function updateQuickUploadStatus(message) {
+        document.querySelectorAll('[data-quick-upload-status]').forEach(function (field) {
+            field.textContent = message;
+        });
+    }
+
+    function createWidgetSettingsButton(titleText) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'dash-widget-gear';
+        button.dataset.widgetSettingsButton = '';
+        button.dataset.widgetSettingsTitle = titleText;
+        button.setAttribute('aria-label', 'Open ' + titleText + ' widget settings');
+        button.setAttribute('aria-haspopup', 'dialog');
+        button.setAttribute('aria-expanded', 'false');
+        button.textContent = '⚙';
+        return button;
+    }
+
+    function bindWidgetSettingsButtons() {
+        document.querySelectorAll('[data-widget-settings-button]').forEach(function (button) {
+            if (button.dataset.widgetSettingsBound === 'true') {
+                return;
+            }
+
+            button.dataset.widgetSettingsBound = 'true';
+            button.addEventListener('click', function (event) {
+                event.preventDefault();
+                event.stopPropagation();
+                toggleWidgetSettingsPopover(button, event.clientX, event.clientY);
+            });
+        });
+    }
+
+    function toggleWidgetSettingsPopover(button, clientX, clientY) {
+        const popover = getWidgetSettingsPopover();
+
+        if (!button.dataset.settingsButtonId) {
+            button.dataset.settingsButtonId = Math.random().toString(36).slice(2, 10);
+        }
+
+        if (popover.hidden === false && popover.dataset.anchorButtonId === button.dataset.settingsButtonId) {
+            closeWidgetSettingsPopover();
+            return;
+        }
+
+        popover.querySelector('[data-widget-settings-popover-title]').textContent =
+            (button.dataset.widgetSettingsTitle || 'Widget') + ' Settings';
+        popover.hidden = false;
+        popover.dataset.anchorButtonId = button.dataset.settingsButtonId;
+
+        requestAnimationFrame(function () {
+            const margin = 12;
+            const maxLeft = Math.max(margin, window.innerWidth - popover.offsetWidth - margin);
+            const maxTop = Math.max(margin, window.innerHeight - popover.offsetHeight - margin);
+            popover.style.left = Math.min(clientX, maxLeft) + 'px';
+            popover.style.top = Math.min(clientY, maxTop) + 'px';
+        });
+
+        document.querySelectorAll('[data-widget-settings-button]').forEach(function (item) {
+            item.setAttribute('aria-expanded', item === button ? 'true' : 'false');
+        });
+    }
+
+    function getWidgetSettingsPopover() {
+        let popover = document.querySelector('[data-widget-settings-popover]');
+        if (popover) {
+            return popover;
+        }
+
+        popover = document.createElement('div');
+        popover.className = 'widget-settings-popover';
+        popover.dataset.widgetSettingsPopover = '';
+        popover.hidden = true;
+        popover.setAttribute('role', 'dialog');
+        popover.setAttribute('aria-modal', 'false');
+
+        const title = document.createElement('p');
+        title.className = 'widget-settings-popover-title';
+        title.dataset.widgetSettingsPopoverTitle = '';
+
+        const body = document.createElement('p');
+        body.textContent = 'Settings panel coming soon.';
+
+        popover.append(title, body);
+        document.body.appendChild(popover);
+
+        document.addEventListener('click', function (event) {
+            if (popover.hidden) {
+                return;
+            }
+            if (event.target.closest('[data-widget-settings-button], [data-widget-settings-popover]')) {
+                return;
+            }
+            closeWidgetSettingsPopover();
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                closeWidgetSettingsPopover();
+            }
+        });
+
+        window.addEventListener('resize', closeWidgetSettingsPopover);
+
+        return popover;
+    }
+
+    function closeWidgetSettingsPopover() {
+        const popover = document.querySelector('[data-widget-settings-popover]');
+        if (!popover) {
+            return;
+        }
+
+        popover.hidden = true;
+        popover.dataset.anchorButtonId = '';
+
+        document.querySelectorAll('[data-widget-settings-button]').forEach(function (button) {
+            button.setAttribute('aria-expanded', 'false');
         });
     }
 })();

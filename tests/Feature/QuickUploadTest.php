@@ -120,4 +120,35 @@ class QuickUploadTest extends TestCase
         $this->assertDatabaseCount('quick_upload_drafts', 1);
         $this->assertDatabaseCount('quick_upload_draft_variants', 2);
     }
+
+    public function test_quick_upload_rejects_staging_more_than_ten_images(): void
+    {
+        $user = User::factory()->create();
+
+        foreach (range(1, 10) as $index) {
+            QuickUploadDraft::create([
+                'owner_user_id' => $user->id,
+                'original_filename' => 'staged-'.$index.'.jpg',
+                'stored_filename' => 'staged-'.$index.'.jpg',
+                'mime_type' => 'image/jpeg',
+                'width' => 800,
+                'height' => 600,
+                'filesize_bytes' => 12345 + $index,
+                'checksum' => str_pad(dechex($index), 64, 'a'),
+                'original_blob' => 'draft-binary-'.$index,
+                'metadata_json' => [],
+            ]);
+        }
+
+        $response = $this->actingAs($user)->post(route('upload.quick'), [
+            'image' => UploadedFile::fake()->image('eleven.jpg', 900, 600),
+        ]);
+
+        $response->assertStatus(422);
+        $response->assertJson([
+            'message' => '10 staged uploads ready to apply. Apply or Cancel before uploading more.',
+        ]);
+
+        $this->assertDatabaseCount('quick_upload_drafts', 10);
+    }
 }
