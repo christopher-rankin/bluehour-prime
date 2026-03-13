@@ -37,9 +37,9 @@
 
 .quick-upload-form-row {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 0.5rem;
-    align-items: start;
+    align-items: center;
 }
 
 .dash-widget[data-widget-type="quick_upload"][data-widget-height="3"] .quick-upload-form-row {
@@ -66,6 +66,11 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.quick-upload-capacity {
+    white-space: nowrap;
+    justify-self: end;
 }
 
 .quick-upload-actions {

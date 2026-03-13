@@ -818,33 +818,34 @@
         const widgetElement = widget && widget.id
             ? document.querySelector('.dash-widget[data-widget-id="' + widget.id + '"]')
             : null;
-        const header = widgetElement?.querySelector('.dash-widget-header');
         const body = widgetElement?.querySelector('.dash-widget-body');
         const gridElement = widgetElement?.querySelector(gridSelector);
         const card = widgetElement?.querySelector(cardSelector);
 
-        if (!widgetElement || !header || !body || !gridElement || !card) {
+        if (!widgetElement || !body || !gridElement || !card) {
             return fallbackStops;
         }
 
         const bodyStyles = window.getComputedStyle(body);
         const gridStyles = window.getComputedStyle(gridElement);
+        const widgetHeight = Math.ceil(widgetElement.getBoundingClientRect().height);
+        const bodyHeight = Math.ceil(body.getBoundingClientRect().height);
+        const staticChrome = Math.max(0, widgetHeight - bodyHeight);
         const bodyChrome = (Number.parseFloat(bodyStyles.paddingTop || '0') || 0)
             + (Number.parseFloat(bodyStyles.paddingBottom || '0') || 0);
         const gridChrome = (Number.parseFloat(gridStyles.paddingTop || '0') || 0)
             + (Number.parseFloat(gridStyles.paddingBottom || '0') || 0);
-        const headerHeight = Math.ceil(header.getBoundingClientRect().height);
         const cardHeight = Math.ceil(card.getBoundingClientRect().height);
         const rowGap = Number.parseFloat(gridStyles.rowGap || gridStyles.gap || '0') || 0;
         const stops = [];
 
         for (let rowCount = 1; rowCount <= 8; rowCount += 1) {
-            const pixels = headerHeight
-                + bodyChrome
+            const bodyPixels = bodyChrome
                 + gridChrome
                 + (cardHeight * rowCount)
                 + (Math.max(0, rowCount - 1) * rowGap)
-                + 12;
+                + 16;
+            const pixels = staticChrome + bodyPixels;
             stops.push(gridUnitsForPixels(pixels));
         }
 
@@ -1431,6 +1432,8 @@
         document.querySelectorAll('[data-quick-upload-apply], [data-quick-upload-cancel]').forEach(function (button) {
             button.disabled = anyWidgetBusy || !hasItems;
         });
+
+        updateQuickUploadCapacity(count);
     }
 
     function describeQuickUploadQueue(count, forceLimitMessage) {
@@ -1453,6 +1456,15 @@
 
             field.textContent = displayMessage;
             field.title = compact && displayMessage !== message ? message : '';
+        });
+    }
+
+    function updateQuickUploadCapacity(count) {
+        const currentCount = typeof count === 'number' ? count : countQuickUploadItems();
+        const remaining = Math.max(0, maxQuickUploadItems - currentCount);
+
+        document.querySelectorAll('[data-quick-upload-capacity]').forEach(function (field) {
+            field.textContent = String(remaining) + ' remaining';
         });
     }
 

@@ -1,6 +1,7 @@
 @php
     $quickUploadDraftCount = $quickUploadDrafts->count();
     $quickUploadIsFull = $quickUploadDraftCount >= 10;
+    $quickUploadRemainingCount = max(0, 10 - $quickUploadDraftCount);
     $quickUploadStatus = $quickUploadIsFull
         ? '10 staged uploads ready to apply. Apply or Cancel before uploading more.'
         : ($quickUploadDraftCount > 0
@@ -20,6 +21,7 @@
         <div class="quick-upload-form-row">
             <button type="button" data-quick-upload-browse @disabled($quickUploadIsFull)>Browse</button>
             <span class="meta quick-upload-status" data-quick-upload-status>{{ $quickUploadStatus }}</span>
+            <span class="meta quick-upload-capacity" data-quick-upload-capacity>{{ $quickUploadRemainingCount }} remaining</span>
             <input
                 class="quick-upload-input"
                 type="file"
