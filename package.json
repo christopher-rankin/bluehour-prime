@@ -4,9 +4,14 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "playwright:test": "playwright test",
+        "playwright:test:headed": "playwright test --headed",
+        "playwright:ui": "playwright test --ui",
+        "playwright:screenshot": "node scripts/playwright-screenshot.mjs"
     },
     "devDependencies": {
+        "@playwright/test": "^1.58.2",
         "@tailwindcss/vite": "^4.0.0",
         "axios": "^1.11.0",
         "concurrently": "^9.0.1",

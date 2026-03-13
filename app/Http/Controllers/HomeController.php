@@ -12,10 +12,18 @@ use App\Models\WidgetCardStyle;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class HomeController extends Controller
 {
+    private const ARCHIVE_VIEWER_TITLE_MODES = [
+        'default',
+        'gallery',
+        'combined',
+        'custom',
+    ];
+
     private const DEFAULT_DASHBOARD_LAYOUT = [
         ['id' => 'gallery_updates-1', 'type' => 'gallery_updates', 'x' => 0, 'y' => 0, 'w' => 24, 'h' => 16, 'grid_version' => 3],
         ['id' => 'quick_upload-1', 'type' => 'quick_upload', 'x' => 24, 'y' => 0, 'w' => 24, 'h' => 16, 'grid_version' => 3],
@@ -193,7 +201,7 @@ class HomeController extends Controller
             'widget_id' => $widgetId,
             'widget_type' => $widget['type'] ?? '',
             'style_slug' => null,
-            'settings' => [],
+            'settings' => $this->normalizedWidgetSettings($user, (string) ($widget['type'] ?? ''), []),
         ];
 
         return response()->json([
@@ -230,15 +238,12 @@ class HomeController extends Controller
                 }),
             ],
             'settings' => ['nullable', 'array'],
+            'settings.gallery_id' => ['nullable', 'integer'],
+            'settings.title_mode' => ['nullable', 'string', Rule::in(self::ARCHIVE_VIEWER_TITLE_MODES)],
+            'settings.custom_title' => ['nullable', 'string', 'max:120'],
         ]);
 
-        $settings = (array) ($data['settings'] ?? []);
-        if ($widgetType === 'archive_viewer') {
-            $settings['gallery_id'] = $this->normalizedAccessibleGalleryId(
-                $user,
-                isset($settings['gallery_id']) ? (int) $settings['gallery_id'] : null
-            );
-        }
+        $settings = $this->normalizedWidgetSettings($user, $widgetType, (array) ($data['settings'] ?? []));
 
         $style = $data['style_slug'] ?? null
             ? WidgetCardStyle::where('widget_type', $widgetType)->where('slug', $data['style_slug'])->first()
@@ -442,7 +447,7 @@ class HomeController extends Controller
                 'widget_id' => $widgetId,
                 'widget_type' => $widgetType,
                 'style_slug' => $this->defaultWidgetCardStyleSlug($widgetType, $widgetCardStyles),
-                'settings' => [],
+                'settings' => $this->normalizedWidgetSettings($user, $widgetType, []),
             ];
         }
 
@@ -526,10 +531,27 @@ class HomeController extends Controller
                     $user,
                     isset($settings['gallery_id']) ? (int) $settings['gallery_id'] : null
                 ),
+                'title_mode' => $this->normalizedArchiveViewerTitleMode($settings['title_mode'] ?? null),
+                'custom_title' => $this->normalizedArchiveViewerCustomTitle($settings['custom_title'] ?? null),
             ];
         }
 
         return $settings;
+    }
+
+    private function normalizedArchiveViewerTitleMode(mixed $mode): string
+    {
+        return in_array($mode, self::ARCHIVE_VIEWER_TITLE_MODES, true)
+            ? $mode
+            : 'default';
+    }
+
+    private function normalizedArchiveViewerCustomTitle(mixed $title): string
+    {
+        $value = trim((string) $title);
+        $value = preg_replace('/\s+/u', ' ', $value) ?? $value;
+
+        return Str::limit($value, 120, '');
     }
 
     private function viewableGalleryOptions(?User $user): array
@@ -605,26 +627,20 @@ class HomeController extends Controller
     private function widgetTitle(User $user, string $widgetType, array $preference): string
     {
         if ($widgetType !== 'archive_viewer') {
-            return match ($widgetType) {
-                'gallery_updates' => 'Archive Updates',
-                'quick_upload' => 'Quick Upload',
-                'recent_uploads' => 'Recent Image Uploads',
-                default => 'Widget',
-            };
+            return $this->defaultWidgetTitle($widgetType);
         }
 
         $settings = $this->normalizedWidgetSettings($user, 'archive_viewer', (array) ($preference['settings'] ?? []));
         $galleryId = isset($settings['gallery_id']) ? (int) $settings['gallery_id'] : null;
-        if (! $galleryId) {
-            return 'Archive Viewer';
+        $galleryTitle = null;
+        if ($galleryId) {
+            $galleryTitle = $this->viewableGalleriesQuery($user)
+                ->select(['id', 'title'])
+                ->where('id', $galleryId)
+                ->value('title');
         }
 
-        $gallery = $this->viewableGalleriesQuery($user)
-            ->select(['id', 'title'])
-            ->where('id', $galleryId)
-            ->first();
-
-        return $gallery?->title ?: 'Archive Viewer';
+        return $this->archiveViewerWidgetTitle($settings, is_string($galleryTitle) ? $galleryTitle : null);
     }
 
     private function archiveViewerPayload(User $user, array $preference): array
@@ -680,6 +696,32 @@ class HomeController extends Controller
             'gallery' => $gallery,
             'images' => $images,
         ];
+    }
+
+    private function defaultWidgetTitle(string $widgetType): string
+    {
+        return match ($widgetType) {
+            'gallery_updates' => 'Archive Updates',
+            'quick_upload' => 'Quick Upload',
+            'recent_uploads' => 'Recent Image Uploads',
+            'archive_viewer' => 'Archive Viewer',
+            default => 'Widget',
+        };
+    }
+
+    private function archiveViewerWidgetTitle(array $settings, ?string $galleryTitle): string
+    {
+        $defaultTitle = $this->defaultWidgetTitle('archive_viewer');
+        $titleMode = $this->normalizedArchiveViewerTitleMode($settings['title_mode'] ?? null);
+        $customTitle = $this->normalizedArchiveViewerCustomTitle($settings['custom_title'] ?? null);
+        $resolvedGalleryTitle = is_string($galleryTitle) ? trim($galleryTitle) : '';
+
+        return match ($titleMode) {
+            'gallery' => $resolvedGalleryTitle !== '' ? $resolvedGalleryTitle : $defaultTitle,
+            'combined' => $resolvedGalleryTitle !== '' ? $defaultTitle.' ['.$resolvedGalleryTitle.']' : $defaultTitle,
+            'custom' => $customTitle !== '' ? $customTitle : $defaultTitle,
+            default => $defaultTitle,
+        };
     }
 
     private function singleInstanceRuleMessage(array $layout): ?string

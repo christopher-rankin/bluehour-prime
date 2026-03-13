@@ -286,14 +286,57 @@ class ExampleTest extends TestCase
             'style_slug' => 'archive-window',
             'settings' => [
                 'gallery_id' => $gallery->id,
+                'title_mode' => 'gallery',
             ],
         ]);
 
         $response->assertOk();
         $response->assertJsonPath('preference.widget_type', 'archive_viewer');
         $response->assertJsonPath('preference.settings.gallery_id', $gallery->id);
+        $response->assertJsonPath('preference.settings.title_mode', 'gallery');
         $response->assertJsonPath('title', 'Nebula Survey');
         $this->assertStringContainsString('Nebula Survey', (string) $response->json('html'));
+    }
+
+    public function test_archive_viewer_widget_can_use_a_custom_title(): void
+    {
+        $user = User::factory()->create();
+        $gallery = Gallery::create([
+            'title' => 'Orion Survey',
+            'slug' => 'orion-survey',
+            'description' => 'Custom archive viewer title test gallery',
+            'visibility' => 'restricted',
+            'owner_user_id' => $user->id,
+        ]);
+
+        $user->homepage_widget_layout = [
+            ['id' => 'archive_viewer-1', 'type' => 'archive_viewer', 'x' => 0, 'y' => 0, 'w' => 6, 'h' => 5],
+            ['id' => 'quick_upload-1', 'type' => 'quick_upload', 'x' => 6, 'y' => 0, 'w' => 6, 'h' => 4],
+        ];
+        $user->save();
+
+        $response = $this->actingAs($user)->putJson(route('home.widget.settings', ['widgetId' => 'archive_viewer-1']), [
+            'style_slug' => 'archive-window',
+            'settings' => [
+                'gallery_id' => $gallery->id,
+                'title_mode' => 'custom',
+                'custom_title' => 'Session Log <Orion>',
+            ],
+        ]);
+
+        $response->assertOk();
+        $response->assertJsonPath('preference.settings.gallery_id', $gallery->id);
+        $response->assertJsonPath('preference.settings.title_mode', 'custom');
+        $response->assertJsonPath('preference.settings.custom_title', 'Session Log <Orion>');
+        $response->assertJsonPath('title', 'Session Log <Orion>');
+
+        $preference = HomeWidgetPreference::query()
+            ->where('user_id', $user->id)
+            ->where('widget_id', 'archive_viewer-1')
+            ->firstOrFail();
+
+        $this->assertSame('custom', $preference->settings_json['title_mode'] ?? null);
+        $this->assertSame('Session Log <Orion>', $preference->settings_json['custom_title'] ?? null);
     }
 
     public function test_archive_viewer_widget_defaults_to_no_archive_when_saved_archive_is_deleted(): void

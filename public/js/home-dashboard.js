@@ -93,6 +93,20 @@
     const widgetCardStyles = parseJsonObject(widgetCardStylesRaw);
     const viewableGalleries = parseJsonArray(viewableGalleriesRaw);
 
+    Object.keys(widgetPreferences).forEach(function (widgetId) {
+        const preference = widgetPreferences[widgetId];
+        if (!preference || preference.widget_type !== 'archive_viewer') {
+            return;
+        }
+
+        widgetPreferences[widgetId] = {
+            widget_id: preference.widget_id || widgetId,
+            widget_type: preference.widget_type,
+            style_slug: preference.style_slug || defaultStyleSlugForWidgetType('archive_viewer'),
+            settings: normalizedArchiveViewerSettings(preference.settings || {}),
+        };
+    });
+
     let layout = cloneLayout(defaultLayout);
     try {
         layout = sanitizeLayout(loadLayout());
@@ -794,7 +808,7 @@
             widget_id: widget.id,
             widget_type: widget.type,
             style_slug: defaultStyleSlugForWidgetType(widget.type),
-            settings: widget.type === 'archive_viewer' ? { gallery_id: null } : {},
+            settings: widget.type === 'archive_viewer' ? normalizedArchiveViewerSettings({}) : {},
         };
     }
 
@@ -831,6 +845,55 @@
         return defaultStyle && defaultStyle.slug ? defaultStyle.slug : '';
     }
 
+    function normalizedArchiveViewerTitleMode(value) {
+        return value === 'gallery' || value === 'combined' || value === 'custom'
+            ? value
+            : 'default';
+    }
+
+    function normalizedArchiveViewerSettings(settings) {
+        const customTitle = typeof settings?.custom_title === 'string'
+            ? settings.custom_title.trim().replace(/\s+/g, ' ').slice(0, 120)
+            : '';
+
+        return {
+            gallery_id: settings?.gallery_id ? Number.parseInt(settings.gallery_id, 10) || null : null,
+            title_mode: normalizedArchiveViewerTitleMode(settings?.title_mode),
+            custom_title: customTitle,
+        };
+    }
+
+    function archiveViewerGalleryTitle(settings) {
+        const galleryId = settings && settings.gallery_id
+            ? Number.parseInt(settings.gallery_id, 10)
+            : 0;
+        const gallery = viewableGalleries.find(function (item) {
+            return Number.parseInt(item.id, 10) === galleryId;
+        });
+
+        return gallery && gallery.title ? gallery.title : '';
+    }
+
+    function archiveViewerWidgetTitle(settings) {
+        const normalizedSettings = normalizedArchiveViewerSettings(settings);
+        const defaultTitle = widgetMeta.archive_viewer.title;
+        const galleryTitle = archiveViewerGalleryTitle(normalizedSettings);
+
+        if (normalizedSettings.title_mode === 'gallery') {
+            return galleryTitle || defaultTitle;
+        }
+
+        if (normalizedSettings.title_mode === 'combined') {
+            return galleryTitle ? defaultTitle + ' [' + galleryTitle + ']' : defaultTitle;
+        }
+
+        if (normalizedSettings.title_mode === 'custom') {
+            return normalizedSettings.custom_title || defaultTitle;
+        }
+
+        return defaultTitle;
+    }
+
     function widgetTitleForModel(widget) {
         if (!widget || widget.type !== 'archive_viewer') {
             return widgetMeta[widget?.type]?.title || 'Widget';
@@ -838,14 +901,7 @@
 
         ensureWidgetPreference(widget);
         const preference = widgetPreferences[widget.id] || {};
-        const galleryId = preference.settings && preference.settings.gallery_id
-            ? Number.parseInt(preference.settings.gallery_id, 10)
-            : 0;
-        const gallery = viewableGalleries.find(function (item) {
-            return Number.parseInt(item.id, 10) === galleryId;
-        });
-
-        return gallery && gallery.title ? gallery.title : widgetMeta.archive_viewer.title;
+        return archiveViewerWidgetTitle(preference.settings || {});
     }
 
     function widgetHeightStops(widget) {
@@ -1563,6 +1619,9 @@
                     }
 
                     if (payload.preference && payload.preference.widget_id) {
+                        if (payload.preference.widget_type === 'archive_viewer') {
+                            payload.preference.settings = normalizedArchiveViewerSettings(payload.preference.settings || {});
+                        }
                         widgetPreferences[payload.preference.widget_id] = payload.preference;
                     }
 
@@ -1579,7 +1638,12 @@
                             return item.id === widgetId;
                         });
                         if (title && layoutWidget) {
-                            title.textContent = payload.title || widgetTitleForModel(layoutWidget);
+                            const resolvedTitle = payload.title || widgetTitleForModel(layoutWidget);
+                            title.textContent = resolvedTitle;
+                            widgetElement.querySelectorAll('[data-widget-settings-button]').forEach(function (settingsButton) {
+                                settingsButton.dataset.widgetSettingsTitle = resolvedTitle;
+                                settingsButton.setAttribute('aria-label', 'Open ' + resolvedTitle + ' widget settings');
+                            });
                         }
                     }
                     bindQuickUploadWidgets();
@@ -1750,11 +1814,19 @@
         const widgetId = widgetElement?.dataset.widgetId || '';
         const widgetType = widgetElement?.dataset.widgetType || '';
         const styles = Array.isArray(widgetCardStyles[widgetType]) ? widgetCardStyles[widgetType] : [];
-        const preference = widgetPreferences[widgetId] || {
+        const storedPreference = widgetPreferences[widgetId] || {
             widget_id: widgetId,
             widget_type: widgetType,
             style_slug: defaultStyleSlugForWidgetType(widgetType),
-            settings: {},
+            settings: widgetType === 'archive_viewer' ? normalizedArchiveViewerSettings({}) : {},
+        };
+        const preference = {
+            widget_id: storedPreference.widget_id || widgetId,
+            widget_type: storedPreference.widget_type || widgetType,
+            style_slug: storedPreference.style_slug || defaultStyleSlugForWidgetType(widgetType),
+            settings: widgetType === 'archive_viewer'
+                ? normalizedArchiveViewerSettings(storedPreference.settings || {})
+                : (storedPreference.settings || {}),
         };
 
         if (!button.dataset.settingsButtonId) {
@@ -1772,10 +1844,17 @@
         const styleField = popover.querySelector('[data-widget-settings-style-field]');
         const archiveField = popover.querySelector('[data-widget-settings-gallery-field]');
         const archiveSelect = popover.querySelector('[data-widget-settings-gallery]');
+        const titleField = popover.querySelector('[data-widget-settings-title-field]');
+        const titleModeSelect = popover.querySelector('[data-widget-settings-title-mode]');
+        const customTitleField = popover.querySelector('[data-widget-settings-custom-title-field]');
+        const customTitleInput = popover.querySelector('[data-widget-settings-custom-title]');
         const saveButton = popover.querySelector('[data-widget-settings-save]');
         const status = popover.querySelector('[data-widget-settings-status]');
-        const currentGalleryId = preference.settings && preference.settings.gallery_id
-            ? String(preference.settings.gallery_id)
+        const archiveViewerSettings = widgetType === 'archive_viewer'
+            ? normalizedArchiveViewerSettings(preference.settings || {})
+            : normalizedArchiveViewerSettings({});
+        const currentGalleryId = archiveViewerSettings.gallery_id
+            ? String(archiveViewerSettings.gallery_id)
             : '';
 
         styleSelect.innerHTML = '';
@@ -1815,6 +1894,23 @@
             archiveField.hidden = widgetType !== 'archive_viewer';
         }
 
+        if (titleModeSelect) {
+            titleModeSelect.value = archiveViewerSettings.title_mode;
+            titleModeSelect.disabled = widgetType !== 'archive_viewer';
+        }
+
+        if (titleField) {
+            titleField.hidden = widgetType !== 'archive_viewer';
+        }
+
+        if (customTitleInput) {
+            customTitleInput.value = archiveViewerSettings.custom_title;
+        }
+
+        if (customTitleField) {
+            customTitleField.hidden = widgetType !== 'archive_viewer';
+        }
+
         const canSaveSettings = widgetType === 'archive_viewer' || styles.length > 0;
         status.textContent = !canSaveSettings ? 'No saved styles available for this widget yet.' : '';
         popover.dataset.widgetId = widgetId;
@@ -1823,6 +1919,7 @@
 
         popover.hidden = false;
         popover.dataset.anchorButtonId = button.dataset.settingsButtonId;
+        syncArchiveViewerTitleFieldState(popover);
         syncWidgetSettingsSaveState(popover);
 
         requestAnimationFrame(function () {
@@ -1874,6 +1971,41 @@
         gallerySelect.dataset.widgetSettingsGallery = '';
         galleryLabel.appendChild(gallerySelect);
 
+        const titleLabel = document.createElement('label');
+        titleLabel.className = 'widget-settings-popover-field';
+        titleLabel.dataset.widgetSettingsTitleField = '';
+        titleLabel.hidden = true;
+        titleLabel.textContent = 'Widget Title';
+
+        const titleModeSelect = document.createElement('select');
+        titleModeSelect.dataset.widgetSettingsTitleMode = '';
+
+        [
+            ['default', 'Archive Viewer'],
+            ['gallery', 'Gallery Name'],
+            ['combined', 'Archive Viewer [Gallery Name]'],
+            ['custom', 'Custom Title'],
+        ].forEach(function (entry) {
+            const option = document.createElement('option');
+            option.value = entry[0];
+            option.textContent = entry[1];
+            titleModeSelect.appendChild(option);
+        });
+        titleLabel.appendChild(titleModeSelect);
+
+        const customTitleLabel = document.createElement('label');
+        customTitleLabel.className = 'widget-settings-popover-field';
+        customTitleLabel.dataset.widgetSettingsCustomTitleField = '';
+        customTitleLabel.hidden = true;
+        customTitleLabel.textContent = 'Custom Title';
+
+        const customTitleInput = document.createElement('input');
+        customTitleInput.type = 'text';
+        customTitleInput.maxLength = 120;
+        customTitleInput.placeholder = 'Enter a custom widget title';
+        customTitleInput.dataset.widgetSettingsCustomTitle = '';
+        customTitleLabel.appendChild(customTitleInput);
+
         const status = document.createElement('p');
         status.className = 'meta';
         status.dataset.widgetSettingsStatus = '';
@@ -1888,7 +2020,7 @@
 
         actions.appendChild(saveButton);
 
-        popover.append(title, styleLabel, galleryLabel, status, actions);
+        popover.append(title, styleLabel, galleryLabel, titleLabel, customTitleLabel, status, actions);
         document.body.appendChild(popover);
 
         saveButton.addEventListener('click', function () {
@@ -1900,6 +2032,16 @@
         });
 
         gallerySelect.addEventListener('change', function () {
+            syncWidgetSettingsSaveState(popover);
+        });
+
+        titleModeSelect.addEventListener('change', function () {
+            syncArchiveViewerTitleFieldState(popover);
+            syncWidgetSettingsSaveState(popover);
+        });
+
+        customTitleInput.addEventListener('input', function () {
+            syncArchiveViewerTitleFieldState(popover);
             syncWidgetSettingsSaveState(popover);
         });
 
@@ -1938,10 +2080,37 @@
         });
     }
 
+    function syncArchiveViewerTitleFieldState(popover) {
+        if (!popover) {
+            return;
+        }
+
+        const widgetType = popover.dataset.widgetType || '';
+        const titleModeSelect = popover.querySelector('[data-widget-settings-title-mode]');
+        const customTitleField = popover.querySelector('[data-widget-settings-custom-title-field]');
+        const customTitleInput = popover.querySelector('[data-widget-settings-custom-title]');
+        const isArchiveViewer = widgetType === 'archive_viewer';
+        const titleMode = normalizedArchiveViewerTitleMode(titleModeSelect?.value);
+        const showCustomTitle = isArchiveViewer && titleMode === 'custom';
+
+        if (customTitleField) {
+            customTitleField.hidden = !showCustomTitle;
+        }
+
+        if (customTitleInput) {
+            customTitleInput.disabled = !showCustomTitle;
+            if (!showCustomTitle) {
+                customTitleInput.value = customTitleInput.value.trim();
+            }
+        }
+    }
+
     function currentWidgetSettingsDraft(popover) {
         const widgetType = popover.dataset.widgetType || '';
         const styleSelect = popover.querySelector('[data-widget-settings-style]');
         const archiveSelect = popover.querySelector('[data-widget-settings-gallery]');
+        const titleModeSelect = popover.querySelector('[data-widget-settings-title-mode]');
+        const customTitleInput = popover.querySelector('[data-widget-settings-custom-title]');
         const draft = {
             style_slug: styleSelect?.value || defaultStyleSlugForWidgetType(widgetType) || '',
             settings: {},
@@ -1949,6 +2118,8 @@
 
         if (widgetType === 'archive_viewer') {
             draft.settings.gallery_id = archiveSelect?.value ? String(archiveSelect.value) : '';
+            draft.settings.title_mode = normalizedArchiveViewerTitleMode(titleModeSelect?.value);
+            draft.settings.custom_title = (customTitleInput?.value || '').trim().replace(/\s+/g, ' ').slice(0, 120);
         }
 
         return draft;
@@ -1969,6 +2140,8 @@
         const saveButton = popover.querySelector('[data-widget-settings-save]');
         const styleSelect = popover.querySelector('[data-widget-settings-style]');
         const archiveSelect = popover.querySelector('[data-widget-settings-gallery]');
+        const titleModeSelect = popover.querySelector('[data-widget-settings-title-mode]');
+        const customTitleInput = popover.querySelector('[data-widget-settings-custom-title]');
         const status = popover.querySelector('[data-widget-settings-status]');
         const initialState = popover.dataset.initialState ? JSON.parse(popover.dataset.initialState) : null;
         const currentState = currentWidgetSettingsDraft(popover);
@@ -1983,6 +2156,14 @@
         if (archiveSelect) {
             archiveSelect.disabled = Boolean(isSaving) || widgetType !== 'archive_viewer';
         }
+        if (titleModeSelect) {
+            titleModeSelect.disabled = Boolean(isSaving) || widgetType !== 'archive_viewer';
+        }
+        if (customTitleInput) {
+            const showCustomTitle = widgetType === 'archive_viewer'
+                && normalizedArchiveViewerTitleMode(titleModeSelect?.value) === 'custom';
+            customTitleInput.disabled = Boolean(isSaving) || !showCustomTitle;
+        }
         if (status && canSaveSettings && !isSaving && !isDirty && status.textContent === 'Saving settings...') {
             status.textContent = '';
         }
@@ -1994,13 +2175,19 @@
         const styleSelect = popover.querySelector('[data-widget-settings-style]');
         const archiveSelect = popover.querySelector('[data-widget-settings-gallery]');
         const archiveField = popover.querySelector('[data-widget-settings-gallery-field]');
+        const titleField = popover.querySelector('[data-widget-settings-title-field]');
+        const titleModeSelect = popover.querySelector('[data-widget-settings-title-mode]');
+        const customTitleInput = popover.querySelector('[data-widget-settings-custom-title]');
         const status = popover.querySelector('[data-widget-settings-status]');
-        const saveButton = popover.querySelector('[data-widget-settings-save]');
         const selectedStyle = styleSelect?.value || defaultStyleSlugForWidgetType(widgetType) || null;
         const settings = {};
 
         if (widgetType === 'archive_viewer' && archiveField && archiveField.hidden === false) {
             settings.gallery_id = archiveSelect?.value ? Number.parseInt(archiveSelect.value, 10) : null;
+        }
+        if (widgetType === 'archive_viewer' && titleField && titleField.hidden === false) {
+            settings.title_mode = normalizedArchiveViewerTitleMode(titleModeSelect?.value);
+            settings.custom_title = (customTitleInput?.value || '').trim().replace(/\s+/g, ' ').slice(0, 120);
         }
 
         if (!widgetId || !widgetType || !widgetSettingsBaseUrl) {
@@ -2040,6 +2227,9 @@
             })
             .then(function (payload) {
                 if (payload && payload.preference && payload.preference.widget_id) {
+                    if (payload.preference.widget_type === 'archive_viewer') {
+                        payload.preference.settings = normalizedArchiveViewerSettings(payload.preference.settings || {});
+                    }
                     widgetPreferences[payload.preference.widget_id] = payload.preference;
                     document.querySelectorAll('.dash-widget[data-widget-id="' + payload.preference.widget_id + '"]').forEach(function (widgetElement) {
                         widgetElement.dataset.cardStyle = payload.preference.style_slug || defaultStyleSlugForWidgetType(widgetType);
@@ -2058,7 +2248,12 @@
                             return item.id === payload.preference.widget_id;
                         });
                         if (title && layoutWidget) {
-                            title.textContent = payload.title || widgetTitleForModel(layoutWidget);
+                            const resolvedTitle = payload.title || widgetTitleForModel(layoutWidget);
+                            title.textContent = resolvedTitle;
+                            widgetElement.querySelectorAll('[data-widget-settings-button]').forEach(function (settingsButton) {
+                                settingsButton.dataset.widgetSettingsTitle = resolvedTitle;
+                                settingsButton.setAttribute('aria-label', 'Open ' + resolvedTitle + ' widget settings');
+                            });
                         }
                     });
                     bindQuickUploadWidgets();
