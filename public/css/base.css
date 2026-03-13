@@ -544,6 +544,23 @@ a:hover {
     z-index: 4;
 }
 
+.breadcrumb-row::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -100vw;
+    right: -100vw;
+    background:
+        linear-gradient(
+            to bottom,
+            color-mix(in srgb, var(--header-bg) 94%, var(--page-bg) 6%) 0%,
+            color-mix(in srgb, var(--header-bg) 88%, var(--page-bg) 12%) 100%
+        );
+    pointer-events: none;
+    z-index: -2;
+}
+
 .breadcrumb-row::after {
     content: "";
     position: absolute;
@@ -725,9 +742,9 @@ body[data-background-texture]:not([data-background-texture=""]) .content-shell {
     background:
         linear-gradient(
             to bottom,
-            var(--header-bg) 0%,
-            color-mix(in srgb, var(--header-bg) 72%, var(--page-bg) 28%) 34%,
-            color-mix(in srgb, var(--header-bg) 42%, var(--page-bg) 58%) 68%,
+            color-mix(in srgb, var(--header-bg) 88%, var(--page-bg) 12%) 0%,
+            color-mix(in srgb, var(--header-bg) 74%, var(--page-bg) 26%) 28%,
+            color-mix(in srgb, var(--header-bg) 50%, var(--page-bg) 50%) 62%,
             var(--page-bg) 100%
         );
     border-bottom: 1px solid rgb(var(--shadow-rgb, 55 69 73) / 0.1);
