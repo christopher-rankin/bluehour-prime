@@ -40,13 +40,19 @@
         </label>
 
         <label>Theme Preference
-            <select name="theme_preference">
+            <select
+                name="theme_preference"
+                data-theme-preference-select
+                data-theme-update-url="{{ route('account.theme') }}"
+                data-current-theme="{{ $user->preferredTheme() }}"
+            >
                 @foreach ($themeOptions as $themeKey => $theme)
                     <option value="{{ $themeKey }}" @selected(old('theme_preference', $user->preferredTheme()) === $themeKey)>
                         {{ $theme['label'] ?? \Illuminate\Support\Str::headline($themeKey) }}
                     </option>
                 @endforeach
             </select>
+            <span class="meta account-theme-status" data-account-theme-status aria-live="polite"></span>
         </label>
 
         <section class="panel">
@@ -95,4 +101,8 @@
 
 @section('footer_actions')
     <button type="submit" form="account-settings-form">Save Settings</button>
+@endsection
+
+@section('scripts')
+    <script src="{{ asset('js/account-settings.js') }}?v={{ filemtime(public_path('js/account-settings.js')) }}"></script>
 @endsection

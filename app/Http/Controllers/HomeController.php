@@ -94,6 +94,49 @@ class HomeController extends Controller
         ]);
     }
 
+    public function widget(Request $request, string $type)
+    {
+        $user = $request->user();
+        if (! $user) {
+            abort(401);
+        }
+
+        if ($type === 'gallery_updates') {
+            return response()->json([
+                'type' => $type,
+                'html' => view('home.widgets.archive-updates', [
+                    'galleryUpdates' => $this->viewableGalleriesQuery($user)
+                        ->select([
+                            'id',
+                            'title',
+                            'slug',
+                            'visibility',
+                            'owner_user_id',
+                            'preview_image_mime_type',
+                            'preview_image_size_bytes',
+                            'updated_at',
+                        ])
+                        ->with(['owner:id,display_name'])
+                        ->orderByDesc('updated_at')
+                        ->limit(12)
+                        ->get(),
+                ])->render(),
+            ]);
+        }
+
+        if ($type === 'recent_uploads') {
+            return response()->json([
+                'type' => $type,
+                'html' => view('home.widgets.recent-uploads', [
+                    'recentUploads' => $this->recentUploadLinks($user),
+                    'isPersonalUploads' => true,
+                ])->render(),
+            ]);
+        }
+
+        abort(404);
+    }
+
     private function viewableGalleriesQuery(?User $user): Builder
     {
         $query = Gallery::query();

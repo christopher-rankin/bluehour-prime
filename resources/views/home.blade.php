@@ -44,27 +44,54 @@
             data-storage-key="bluehour-atlas-dashboard-{{ auth()->id() ?? 'guest' }}"
             data-initial-layout='@json($dashboardLayout)'
             data-layout-save-url="{{ auth()->check() ? route('home.layout.update') : '' }}"
+            data-widget-refresh-base-url="{{ auth()->check() ? url('/home/widgets') : '' }}"
             data-csrf-token="{{ csrf_token() }}"
         >
-            <article class="dash-widget" style="grid-column: 1 / span 6; grid-row: 1 / span 4;">
+            <article class="dash-widget" data-widget-type="gallery_updates" style="grid-column: 1 / span 6; grid-row: 1 / span 4;">
                 <header class="dash-widget-header">
                     <h3 class="dash-widget-title">Archive Updates</h3>
+                    <div class="dash-widget-header-aside">
+                        <div class="dash-widget-tools">
+                            <button
+                                type="button"
+                                class="dash-widget-gear"
+                                data-widget-settings-button
+                                data-widget-settings-title="Archive Updates"
+                                aria-label="Open Archive Updates widget settings"
+                                aria-haspopup="dialog"
+                                aria-expanded="false"
+                            >&#9881;</button>
+                        </div>
+                    </div>
                 </header>
                 <div class="dash-widget-body">
                     @include('home.widgets.archive-updates')
                 </div>
             </article>
 
-            <article class="dash-widget" style="grid-column: 7 / span 6; grid-row: 1 / span 4;">
+            <article class="dash-widget" data-widget-type="quick_upload" style="grid-column: 7 / span 6; grid-row: 1 / span 4;">
                 <header class="dash-widget-header">
                     <h3 class="dash-widget-title">Quick Upload</h3>
+                    <div class="dash-widget-header-aside">
+                        <div class="dash-widget-tools">
+                            <button
+                                type="button"
+                                class="dash-widget-gear"
+                                data-widget-settings-button
+                                data-widget-settings-title="Quick Upload"
+                                aria-label="Open Quick Upload widget settings"
+                                aria-haspopup="dialog"
+                                aria-expanded="false"
+                            >&#9881;</button>
+                        </div>
+                    </div>
                 </header>
                 <div class="dash-widget-body">
                     @include('home.widgets.quick-upload')
                 </div>
             </article>
 
-            <article class="dash-widget" style="grid-column: 1 / span 12; grid-row: 5 / span 5;">
+            <article class="dash-widget" data-widget-type="recent_uploads" style="grid-column: 1 / span 12; grid-row: 5 / span 5;">
                 <header class="dash-widget-header">
                     <h3 class="dash-widget-title">Recent Image Uploads</h3>
                     <div class="dash-widget-header-aside">

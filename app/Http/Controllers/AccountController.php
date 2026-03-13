@@ -154,6 +154,13 @@ class AccountController extends Controller
             'theme_preference' => $data['theme_preference'],
         ]);
 
+        if ($request->expectsJson()) {
+            return response()->json([
+                'saved' => true,
+                'theme_preference' => $data['theme_preference'],
+            ]);
+        }
+
         return back()->with('status', 'Theme updated.');
     }
 

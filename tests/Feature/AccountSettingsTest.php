@@ -32,6 +32,29 @@ class AccountSettingsTest extends TestCase
         ]);
     }
 
+    public function test_logged_in_user_can_update_theme_from_account_page_without_redirect(): void
+    {
+        $user = User::factory()->create([
+            'theme_preference' => 'light',
+        ]);
+
+        $response = $this->actingAs($user)
+            ->putJson(route('account.theme'), [
+                'theme_preference' => 'the-federation-blue',
+            ]);
+
+        $response->assertOk();
+        $response->assertJson([
+            'saved' => true,
+            'theme_preference' => 'the-federation-blue',
+        ]);
+
+        $this->assertDatabaseHas('users', [
+            'id' => $user->id,
+            'theme_preference' => 'the-federation-blue',
+        ]);
+    }
+
     public function test_user_can_select_a_gravatar_avatar_from_account_settings(): void
     {
         $user = User::factory()->create([

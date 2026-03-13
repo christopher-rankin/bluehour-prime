@@ -40,7 +40,9 @@ class ExampleTest extends TestCase
         $response->assertSee('Archive Updates');
         $response->assertSee('Quick Upload');
         $response->assertSee('Recent Image Uploads');
-        $response->assertSee('data-widget-settings-button', false);
+        $response->assertSee('Open Archive Updates widget settings', false);
+        $response->assertSee('Open Quick Upload widget settings', false);
+        $response->assertSee('Open Recent Image Uploads widget settings', false);
         $response->assertSee('id="dashboard-cancel-toggle" hidden', false);
         $response->assertSee('data-quick-upload-apply disabled', false);
         $response->assertSee('data-quick-upload-cancel disabled', false);
@@ -139,5 +141,17 @@ class ExampleTest extends TestCase
 
         $user->refresh();
         $this->assertSame($payload['layout'], $user->homepage_widget_layout);
+    }
+
+    public function test_authenticated_user_can_fetch_dashboard_widget_markup(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)
+            ->getJson(route('home.widget', ['type' => 'recent_uploads']));
+
+        $response->assertOk();
+        $response->assertJsonPath('type', 'recent_uploads');
+        $this->assertIsString($response->json('html'));
     }
 }

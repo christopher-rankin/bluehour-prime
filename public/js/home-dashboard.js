@@ -29,6 +29,7 @@
     const gap = Number.parseInt(grid.dataset.gridGap || '12', 10);
     const initialLayoutRaw = grid.dataset.initialLayout || '';
     const layoutSaveUrl = grid.dataset.layoutSaveUrl || '';
+    const widgetRefreshBaseUrl = grid.dataset.widgetRefreshBaseUrl || '';
     const csrfToken = grid.dataset.csrfToken || '';
     const fallbackMarkup = grid.innerHTML;
     const maxQuickUploadItems = 10;
@@ -175,6 +176,7 @@
 
                 const widgetElement = document.createElement('article');
                 widgetElement.className = 'dash-widget';
+                widgetElement.dataset.widgetType = widget.type;
                 widgetElement.style.gridColumn = String(widget.x + 1) + ' / span ' + String(widget.w);
                 widgetElement.style.gridRow = String(widget.y + 1) + ' / span ' + String(widget.h);
                 widgetElement.dataset.widgetId = widget.id;
@@ -189,7 +191,7 @@
                 const headerAside = document.createElement('div');
                 headerAside.className = 'dash-widget-header-aside';
 
-                if (widget.type === 'recent_uploads') {
+                if (widgetHasSettingsButton(widget.type)) {
                     const tools = document.createElement('div');
                     tools.className = 'dash-widget-tools';
                     tools.appendChild(createWidgetSettingsButton(meta.title));
@@ -787,6 +789,7 @@
                             ? 'Applied ' + payload.saved_count + ' upload' + (payload.saved_count === 1 ? '' : 's') + ' to Quick Upload.'
                             : 'Uploads applied.'
                         );
+                        refreshDashboardWidgets(['recent_uploads', 'gallery_updates']);
                     })
                     .catch(function (error) {
                         updateQuickUploadStatus(error.message || 'Could not apply staged uploads.');
@@ -949,6 +952,47 @@
         return thumb;
     }
 
+    function refreshDashboardWidgets(types) {
+        if (!widgetRefreshBaseUrl || !Array.isArray(types) || types.length === 0) {
+            return Promise.resolve();
+        }
+
+        const visibleTypes = types.filter(function (type) {
+            return document.querySelector('.dash-widget[data-widget-type="' + type + '"] .dash-widget-body');
+        });
+
+        if (visibleTypes.length === 0) {
+            return Promise.resolve();
+        }
+
+        return Promise.all(visibleTypes.map(function (type) {
+            return fetch(widgetRefreshBaseUrl + '/' + encodeURIComponent(type), {
+                headers: {
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+            })
+                .then(function (response) {
+                    if (!response.ok) {
+                        throw new Error('Widget refresh failed.');
+                    }
+                    return response.json();
+                })
+                .then(function (payload) {
+                    if (!payload || typeof payload.html !== 'string') {
+                        return;
+                    }
+
+                    document.querySelectorAll('.dash-widget[data-widget-type="' + type + '"] .dash-widget-body').forEach(function (body) {
+                        body.innerHTML = payload.html;
+                    });
+                })
+                .catch(function () {
+                    // Keep the current widget contents if refresh fails.
+                });
+        }));
+    }
+
     function syncQuickUploadControlsState() {
         const count = countQuickUploadItems();
         const hasItems = count > 0;
@@ -981,6 +1025,10 @@
         document.querySelectorAll('[data-quick-upload-status]').forEach(function (field) {
             field.textContent = message;
         });
+    }
+
+    function widgetHasSettingsButton(type) {
+        return type === 'gallery_updates' || type === 'quick_upload' || type === 'recent_uploads';
     }
 
     function createWidgetSettingsButton(titleText) {
