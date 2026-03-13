@@ -718,18 +718,17 @@ body[data-background-texture]:not([data-background-texture=""]) .content-shell {
 .header-stats-row::before {
     content: "";
     position: absolute;
-    top: -1.15rem;
+    top: 0;
     bottom: -0.15rem;
     left: -100vw;
     right: -100vw;
     background:
         linear-gradient(
             to bottom,
-            color-mix(in srgb, var(--header-bg) 92%, var(--page-bg) 8%) 0%,
-            color-mix(in srgb, var(--header-bg) 78%, var(--page-bg) 22%) 28%,
-            color-mix(in srgb, var(--header-bg) 56%, var(--page-bg) 44%) 56%,
-            color-mix(in srgb, var(--header-bg) 34%, var(--page-bg) 66%) 78%,
-            color-mix(in srgb, var(--page-bg) 92%, transparent) 100%
+            var(--header-bg) 0%,
+            color-mix(in srgb, var(--header-bg) 72%, var(--page-bg) 28%) 34%,
+            color-mix(in srgb, var(--header-bg) 42%, var(--page-bg) 58%) 68%,
+            var(--page-bg) 100%
         );
     border-bottom: 1px solid rgb(var(--shadow-rgb, 55 69 73) / 0.1);
     box-shadow:
