@@ -8,6 +8,7 @@ use App\Models\GalleryPermission;
 use App\Models\Image;
 use App\Models\User;
 use App\Services\ArchiveStatsService;
+use App\Services\RecycleBinService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -17,7 +18,10 @@ class GalleryController extends Controller
 {
     private const PREVIEW_MAX_BYTES = 60000;
 
-    public function __construct(private readonly ArchiveStatsService $archiveStatsService)
+    public function __construct(
+        private readonly ArchiveStatsService $archiveStatsService,
+        private readonly RecycleBinService $recycleBinService,
+    )
     {
     }
 
@@ -40,11 +44,13 @@ class GalleryController extends Controller
             ->with('owner:id,display_name')
             ->orderByDesc('updated_at')
             ->get()
-            ->filter(fn (Gallery $gallery) => $gallery->isViewableBy($user));
+            ->filter(fn (Gallery $gallery) => $gallery->isViewableBy($user))
+            ->values();
 
         return view('galleries.index', [
-            'galleries' => $galleries,
+            'archiveSections' => $this->archiveSections($galleries, $user),
             'archiveStats' => $this->archiveStatsService->forUser($user),
+            'archivePageTitle' => $user ? 'My Archives' : 'Public Archives',
         ]);
     }
 
@@ -174,6 +180,9 @@ class GalleryController extends Controller
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get();
+        $galleryImages = $galleryImages
+            ->filter(fn (GalleryImage $item) => (bool) $item->image)
+            ->values();
 
         $metadataMap = [];
         foreach ($galleryImages as $item) {
@@ -195,9 +204,55 @@ class GalleryController extends Controller
             abort(403);
         }
 
-        $gallery->delete();
+        $result = $this->recycleBinService->recycleGallery($gallery);
 
-        return redirect()->route('galleries.index')->with('status', 'Gallery deleted.');
+        $recycledImageCount = count($result['image_ids'] ?? []);
+        $message = $recycledImageCount > 0
+            ? "Archive moved to the Recycle Bin. {$recycledImageCount} image(s) were moved with it."
+            : 'Archive moved to the Recycle Bin.';
+
+        return redirect()->route('galleries.index')->with('status', $message);
+    }
+
+    private function archiveSections($galleries, ?User $user): array
+    {
+        $all = collect($galleries);
+
+        if (! $user) {
+            return [[
+                'key' => 'public',
+                'title' => 'Public Archives',
+                'empty_message' => 'No public archives are available yet.',
+                'galleries' => $all->values(),
+            ]];
+        }
+
+        return [
+            [
+                'key' => 'mine',
+                'title' => 'My Archives',
+                'empty_message' => 'You do not own any archives yet.',
+                'galleries' => $all->where('owner_user_id', $user->id)->values(),
+            ],
+            [
+                'key' => 'shared',
+                'title' => 'Shared Archives',
+                'empty_message' => 'No private archives are currently shared with you.',
+                'galleries' => $all
+                    ->where('owner_user_id', '!=', $user->id)
+                    ->where('visibility', 'restricted')
+                    ->values(),
+            ],
+            [
+                'key' => 'public',
+                'title' => 'Public Archives',
+                'empty_message' => 'No public archives from other users are available right now.',
+                'galleries' => $all
+                    ->where('owner_user_id', '!=', $user->id)
+                    ->where('visibility', 'public')
+                    ->values(),
+            ],
+        ];
     }
 
     private function uniqueSlug(string $value, ?int $ignoreId = null): string

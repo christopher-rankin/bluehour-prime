@@ -68,6 +68,10 @@ p {
     grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
 }
 
+.archive-section + .archive-section {
+    margin-top: 2.1rem;
+}
+
 .card,
 .thumb-card,
 .panel {
@@ -83,6 +87,10 @@ p {
     margin: -0.85rem -0.85rem 0.75rem;
     overflow: hidden;
     border-radius: 10px 10px 0 0;
+}
+
+.gallery-card {
+    position: relative;
 }
 
 .gallery-preview-image {
@@ -174,7 +182,7 @@ p {
 
 .gallery-visibility-badge {
     position: absolute;
-    right: 0.45rem;
+    left: 0.45rem;
     top: 0.45rem;
     display: inline-flex;
     align-items: center;
@@ -188,6 +196,37 @@ p {
     font-size: 0.84rem;
     line-height: 1;
     z-index: 2;
+}
+
+.gallery-card-delete-form {
+    position: absolute;
+    top: 0.45rem;
+    right: 0.45rem;
+    z-index: 2;
+    margin: 0;
+}
+
+.gallery-card-delete {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    min-width: 1.35rem;
+    padding: 0;
+    border-radius: 999px;
+    border: 1px solid rgb(255 232 232 / 0.85);
+    background: rgb(170 34 52 / 0.92);
+    color: #fff3f3;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1;
+    box-shadow: 0 2px 6px rgb(var(--shadow-rgb, 0 0 0) / 0.35);
+}
+
+.gallery-card-delete:hover,
+.gallery-card-delete:focus-visible {
+    background: rgb(190 36 56 / 0.95);
 }
 
 .gallery-title-overlay {
@@ -374,6 +413,10 @@ button[hidden] {
     align-items: center;
     gap: 0.45rem;
     margin-top: 0.35rem;
+}
+
+.gallery-card-owner {
+    margin-top: -0.05rem;
 }
 
 .section-head {

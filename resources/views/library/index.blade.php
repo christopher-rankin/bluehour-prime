@@ -21,10 +21,10 @@
                     <div class="card-actions">
                         <a class="btn-link" href="{{ route('library.images.galleries.edit', $image) }}">Manage Archive Entries</a>
                         @if (auth()->id() === (int) $image->owner_user_id)
-                            <form method="post" action="{{ route('library.images.destroy', $image) }}" class="inline-form" onsubmit="return confirm('Delete this image permanently? This cannot be undone.');">
+                            <form method="post" action="{{ route('library.images.destroy', $image) }}" class="inline-form" onsubmit="return confirm('Move this image to the Recycle Bin?');">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit">Delete Image</button>
+                                <button type="submit">Move to Recycle Bin</button>
                             </form>
                         @endif
                     </div>

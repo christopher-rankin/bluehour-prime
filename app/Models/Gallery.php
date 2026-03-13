@@ -4,10 +4,12 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Gallery extends Model
 {
     use HasFactory;
+    use SoftDeletes;
 
     protected $fillable = [
         'title',
@@ -25,6 +27,7 @@ class Gallery extends Model
 
     protected $casts = [
         'preview_image_updated_at' => 'datetime',
+        'deleted_at' => 'datetime',
     ];
 
     public function getRouteKeyName(): string

@@ -749,6 +749,7 @@ class HomeController extends Controller
 
         return (int) GalleryImage::query()
             ->whereIn('gallery_id', $accessibleGalleryIds)
+            ->whereHas('image')
             ->distinct('image_id')
             ->count('image_id');
     }

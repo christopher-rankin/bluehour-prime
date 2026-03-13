@@ -113,9 +113,56 @@ class ExampleTest extends TestCase
         $response = $this->get(route('galleries.index'));
 
         $response->assertOk();
-        $response->assertSee('My Archives');
+        $response->assertSee('Public Archives');
         $response->assertSee('Last Login');
         $response->assertSee('Not signed in');
+    }
+
+    public function test_archives_index_groups_owned_shared_and_public_archives(): void
+    {
+        $viewer = User::factory()->create();
+        $owner = User::factory()->create();
+
+        $ownedGallery = Gallery::create([
+            'title' => 'Owned Archive',
+            'slug' => 'owned-archive',
+            'description' => 'Owned archive',
+            'visibility' => 'restricted',
+            'owner_user_id' => $viewer->id,
+        ]);
+
+        $sharedGallery = Gallery::create([
+            'title' => 'Shared Archive',
+            'slug' => 'shared-archive',
+            'description' => 'Shared archive',
+            'visibility' => 'restricted',
+            'owner_user_id' => $owner->id,
+        ]);
+
+        $publicGallery = Gallery::create([
+            'title' => 'Public Archive',
+            'slug' => 'public-archive',
+            'description' => 'Public archive',
+            'visibility' => 'public',
+            'owner_user_id' => $owner->id,
+        ]);
+
+        \App\Models\GalleryPermission::create([
+            'gallery_id' => $sharedGallery->id,
+            'user_id' => $viewer->id,
+            'permission' => 'view',
+        ]);
+
+        $response = $this->actingAs($viewer)->get(route('galleries.index'));
+
+        $response->assertOk();
+        $response->assertSee('My Archives');
+        $response->assertSee('Shared Archives');
+        $response->assertSee('Public Archives');
+        $response->assertSee($ownedGallery->title);
+        $response->assertSee($sharedGallery->title);
+        $response->assertSee($publicGallery->title);
+        $response->assertSee('By '.$owner->display_name);
     }
 
     public function test_library_page_shows_archive_stats_bar_for_authenticated_user(): void

@@ -6,11 +6,15 @@ use App\Models\Gallery;
 use App\Models\GalleryImage;
 use App\Models\Image;
 use App\Services\ArchiveStatsService;
+use App\Services\RecycleBinService;
 use Illuminate\Http\Request;
 
 class LibraryController extends Controller
 {
-    public function __construct(private readonly ArchiveStatsService $archiveStatsService)
+    public function __construct(
+        private readonly ArchiveStatsService $archiveStatsService,
+        private readonly RecycleBinService $recycleBinService,
+    )
     {
     }
 
@@ -129,22 +133,18 @@ class LibraryController extends Controller
             abort(403);
         }
 
-        $galleryIds = GalleryImage::where('image_id', $image->id)->pluck('gallery_id')->all();
-
-        $image->delete();
-
-        if (count($galleryIds) > 0) {
-            Gallery::whereIn('id', $galleryIds)->update(['updated_at' => now()]);
-        }
+        $result = $this->recycleBinService->recycleImage($image);
 
         if ($request->expectsJson()) {
             return response()->json([
                 'deleted' => true,
+                'recycled' => true,
                 'image_id' => $image->id,
+                'recycled_at' => optional($result['recycled_at'] ?? null)?->toIso8601String(),
             ]);
         }
 
-        return redirect()->route('library.index')->with('status', 'Image deleted.');
+        return redirect()->route('library.index')->with('status', 'Image moved to the Recycle Bin.');
     }
 
     private function manageableGalleries(Request $request)

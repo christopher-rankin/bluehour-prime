@@ -14,7 +14,7 @@ class OwnerContentDeletionTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_owner_can_delete_their_uploaded_image_and_files(): void
+    public function test_owner_can_move_their_uploaded_image_to_the_recycle_bin(): void
     {
         $owner = User::factory()->create();
         $image = Image::create([
@@ -55,8 +55,8 @@ class OwnerContentDeletionTest extends TestCase
             ->delete(route('library.images.destroy', $image));
 
         $response->assertRedirect(route('library.index'));
-        $this->assertDatabaseMissing('images', ['id' => $image->id]);
-        $this->assertDatabaseMissing('image_variants', ['image_id' => $image->id]);
+        $this->assertSoftDeleted('images', ['id' => $image->id]);
+        $this->assertDatabaseHas('image_variants', ['image_id' => $image->id]);
     }
 
     public function test_owner_can_delete_a_recent_upload_via_json_and_stats_update(): void
@@ -119,6 +119,7 @@ class OwnerContentDeletionTest extends TestCase
         $deleteResponse->assertOk();
         $deleteResponse->assertJson([
             'deleted' => true,
+            'recycled' => true,
             'image_id' => $image->id,
         ]);
 
@@ -154,7 +155,7 @@ class OwnerContentDeletionTest extends TestCase
         $this->assertDatabaseHas('images', ['id' => $image->id]);
     }
 
-    public function test_owner_can_delete_their_gallery(): void
+    public function test_owner_can_move_their_gallery_to_the_recycle_bin_and_recycle_orphaned_images(): void
     {
         $owner = User::factory()->create();
         $gallery = Gallery::create([
@@ -164,12 +165,30 @@ class OwnerContentDeletionTest extends TestCase
             'visibility' => 'public',
             'owner_user_id' => $owner->id,
         ]);
+        $image = Image::create([
+            'owner_user_id' => $owner->id,
+            'original_filename' => 'gallery-owned.jpg',
+            'stored_filename' => 'gallery-owned.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 1200,
+            'height' => 900,
+            'filesize_bytes' => 12345,
+            'checksum' => str_repeat('f', 64),
+            'original_blob' => 'gallery-owned-bytes',
+            'metadata_json' => [],
+        ]);
+        GalleryImage::create([
+            'gallery_id' => $gallery->id,
+            'image_id' => $image->id,
+            'sort_order' => 1,
+        ]);
 
         $response = $this->actingAs($owner)
             ->delete(route('galleries.destroy', $gallery));
 
         $response->assertRedirect(route('galleries.index'));
-        $this->assertDatabaseMissing('galleries', ['id' => $gallery->id]);
+        $this->assertSoftDeleted('galleries', ['id' => $gallery->id]);
+        $this->assertSoftDeleted('images', ['id' => $image->id]);
     }
 
     public function test_non_owner_cannot_delete_someone_elses_gallery(): void
@@ -189,6 +208,58 @@ class OwnerContentDeletionTest extends TestCase
 
         $response->assertForbidden();
         $this->assertDatabaseHas('galleries', ['id' => $gallery->id]);
+    }
+
+    public function test_gallery_delete_keeps_images_that_still_belong_to_other_live_archives(): void
+    {
+        $owner = User::factory()->create();
+        $primaryGallery = Gallery::create([
+            'title' => 'Primary Gallery',
+            'slug' => 'primary-gallery',
+            'description' => 'Primary',
+            'visibility' => 'restricted',
+            'owner_user_id' => $owner->id,
+        ]);
+        $secondaryGallery = Gallery::create([
+            'title' => 'Secondary Gallery',
+            'slug' => 'secondary-gallery',
+            'description' => 'Secondary',
+            'visibility' => 'restricted',
+            'owner_user_id' => $owner->id,
+        ]);
+        $image = Image::create([
+            'owner_user_id' => $owner->id,
+            'original_filename' => 'shared-image.jpg',
+            'stored_filename' => 'shared-image.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 1200,
+            'height' => 900,
+            'filesize_bytes' => 12345,
+            'checksum' => str_repeat('9', 64),
+            'original_blob' => 'shared-image-bytes',
+            'metadata_json' => [],
+        ]);
+
+        GalleryImage::create([
+            'gallery_id' => $primaryGallery->id,
+            'image_id' => $image->id,
+            'sort_order' => 1,
+        ]);
+        GalleryImage::create([
+            'gallery_id' => $secondaryGallery->id,
+            'image_id' => $image->id,
+            'sort_order' => 1,
+        ]);
+
+        $response = $this->actingAs($owner)
+            ->delete(route('galleries.destroy', $primaryGallery));
+
+        $response->assertRedirect(route('galleries.index'));
+        $this->assertSoftDeleted('galleries', ['id' => $primaryGallery->id]);
+        $this->assertDatabaseHas('images', [
+            'id' => $image->id,
+            'deleted_at' => null,
+        ]);
     }
 
     public function test_image_variants_and_downloads_are_served_from_database_blobs(): void

@@ -1435,7 +1435,7 @@
                 }
 
                 const filename = deleteButton.dataset.filename || 'this image';
-                if (!window.confirm('Delete ' + filename + '? This cannot be undone.')) {
+                if (!window.confirm('Move ' + filename + ' to the Recycle Bin?')) {
                     return;
                 }
 
@@ -1454,7 +1454,7 @@
                             return {};
                         }).then(function (payload) {
                             if (!response.ok) {
-                                const message = payload && payload.message ? payload.message : 'Could not delete image.';
+                                const message = payload && payload.message ? payload.message : 'Could not move image to the Recycle Bin.';
                                 throw new Error(message);
                             }
                             return payload;
@@ -1468,7 +1468,7 @@
                     })
                     .catch(function (error) {
                         deleteButton.disabled = false;
-                        setToolbarStatus(error.message || 'Could not delete image.');
+                        setToolbarStatus(error.message || 'Could not move image to the Recycle Bin.');
                     });
             });
         });
