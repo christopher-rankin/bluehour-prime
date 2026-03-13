@@ -55,6 +55,19 @@ class AccountSettingsTest extends TestCase
         ]);
     }
 
+    public function test_account_settings_page_shows_disabled_apply_button(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->get(route('account.edit'));
+
+        $response->assertOk();
+        $response->assertSee('>Apply</button>', false);
+        $response->assertSee('data-account-save-button', false);
+        $response->assertSee('disabled', false);
+        $response->assertDontSee('Save Settings');
+    }
+
     public function test_user_can_select_a_gravatar_avatar_from_account_settings(): void
     {
         $user = User::factory()->create([

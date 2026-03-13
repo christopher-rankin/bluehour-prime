@@ -1,0 +1,46 @@
+@php
+    $gallery = $archiveViewer['gallery'] ?? null;
+    $images = $archiveViewer['images'] ?? collect();
+@endphp
+
+<div class="archive-viewer-widget">
+    @if (! $gallery)
+        <p class="archive-viewer-empty">Select an archive in widget settings to display images here.</p>
+    @else
+        <div class="archive-viewer-header">
+            <p class="archive-viewer-kicker meta">Showing images from</p>
+            <h4 class="archive-viewer-title">
+                <a href="{{ route('galleries.show', $gallery) }}">{{ $gallery->title }}</a>
+            </h4>
+        </div>
+
+        @if ($images->isEmpty())
+            <p class="archive-viewer-empty">This archive does not have any images to show yet.</p>
+        @else
+            <div class="archive-viewer-grid">
+                @foreach ($images as $link)
+                    @php
+                        $image = $link['image'];
+                    @endphp
+                    <article class="archive-viewer-card">
+                        <a class="archive-viewer-thumb-link" href="{{ route('images.show', [$gallery, $image]) }}">
+                            <img
+                                class="archive-viewer-thumb"
+                                src="{{ $link['thumb_url'] }}"
+                                alt="{{ $image->original_filename }}"
+                            >
+                        </a>
+                        <div class="archive-viewer-body">
+                            <h5 class="archive-viewer-image-title">
+                                <a href="{{ route('images.show', [$gallery, $image]) }}" title="{{ $image->original_filename }}">
+                                    {{ $image->original_filename }}
+                                </a>
+                            </h5>
+                            <p class="meta">Uploaded {{ $image->created_at?->diffForHumans() ?? 'recently' }}</p>
+                        </div>
+                    </article>
+                @endforeach
+            </div>
+        @endif
+    @endif
+</div>

@@ -3,6 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\HomeWidgetPreference;
+use App\Models\Gallery;
+use App\Models\GalleryImage;
+use App\Models\Image;
 use App\Models\QuickUploadDraft;
 use App\Models\User;
 use App\Models\WidgetCardStyle;
@@ -42,6 +45,9 @@ class ExampleTest extends TestCase
         $response->assertSee('Archive Updates');
         $response->assertSee('Quick Upload');
         $response->assertSee('Recent Image Uploads');
+        $response->assertSee('Archive Viewer');
+        $response->assertSee('Edit Layout');
+        $response->assertDontSee('Edit Homepage');
         $response->assertSee('Open Archive Updates widget settings', false);
         $response->assertSee('Open Quick Upload widget settings', false);
         $response->assertSee('Open Recent Image Uploads widget settings', false);
@@ -222,6 +228,11 @@ class ExampleTest extends TestCase
             'slug' => 'thumb-tray',
             'label' => 'Thumb Tray',
         ]);
+        $this->assertDatabaseHas('widget_card_styles', [
+            'widget_type' => 'archive_viewer',
+            'slug' => 'archive-window',
+            'label' => 'Archive Window',
+        ]);
     }
 
     public function test_authenticated_user_can_fetch_dashboard_widget_markup(): void
@@ -234,5 +245,92 @@ class ExampleTest extends TestCase
         $response->assertOk();
         $response->assertJsonPath('type', 'recent_uploads');
         $this->assertIsString($response->json('html'));
+    }
+
+    public function test_user_can_save_archive_viewer_widget_settings_for_accessible_archive(): void
+    {
+        $user = User::factory()->create();
+        $gallery = Gallery::create([
+            'title' => 'Nebula Survey',
+            'slug' => 'nebula-survey',
+            'description' => 'Archive viewer test gallery',
+            'visibility' => 'restricted',
+            'owner_user_id' => $user->id,
+        ]);
+        $image = Image::create([
+            'owner_user_id' => $user->id,
+            'original_filename' => 'nebula.jpg',
+            'stored_filename' => 'nebula.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 1200,
+            'height' => 900,
+            'filesize_bytes' => 2048,
+            'checksum' => str_repeat('b', 64),
+            'original_blob' => 'image-binary',
+            'metadata_json' => [],
+        ]);
+        GalleryImage::create([
+            'gallery_id' => $gallery->id,
+            'image_id' => $image->id,
+            'sort_order' => 1,
+        ]);
+
+        $user->homepage_widget_layout = [
+            ['id' => 'archive_viewer-1', 'type' => 'archive_viewer', 'x' => 0, 'y' => 0, 'w' => 6, 'h' => 5],
+            ['id' => 'quick_upload-1', 'type' => 'quick_upload', 'x' => 6, 'y' => 0, 'w' => 6, 'h' => 4],
+        ];
+        $user->save();
+
+        $response = $this->actingAs($user)->putJson(route('home.widget.settings', ['widgetId' => 'archive_viewer-1']), [
+            'style_slug' => 'archive-window',
+            'settings' => [
+                'gallery_id' => $gallery->id,
+            ],
+        ]);
+
+        $response->assertOk();
+        $response->assertJsonPath('preference.widget_type', 'archive_viewer');
+        $response->assertJsonPath('preference.settings.gallery_id', $gallery->id);
+        $this->assertStringContainsString('Nebula Survey', (string) $response->json('html'));
+    }
+
+    public function test_archive_viewer_widget_defaults_to_no_archive_when_saved_archive_is_deleted(): void
+    {
+        $user = User::factory()->create();
+        $gallery = Gallery::create([
+            'title' => 'Vanishing Archive',
+            'slug' => 'vanishing-archive',
+            'description' => 'Deleted archive test gallery',
+            'visibility' => 'restricted',
+            'owner_user_id' => $user->id,
+        ]);
+        $style = WidgetCardStyle::where('widget_type', 'archive_viewer')
+            ->where('slug', 'archive-window')
+            ->firstOrFail();
+
+        $user->homepage_widget_layout = [
+            ['id' => 'archive_viewer-1', 'type' => 'archive_viewer', 'x' => 0, 'y' => 0, 'w' => 6, 'h' => 5],
+            ['id' => 'quick_upload-1', 'type' => 'quick_upload', 'x' => 6, 'y' => 0, 'w' => 6, 'h' => 4],
+        ];
+        $user->save();
+
+        HomeWidgetPreference::create([
+            'user_id' => $user->id,
+            'widget_id' => 'archive_viewer-1',
+            'widget_type' => 'archive_viewer',
+            'widget_card_style_id' => $style->id,
+            'settings_json' => ['gallery_id' => $gallery->id],
+        ]);
+
+        $gallery->delete();
+
+        $response = $this->actingAs($user)
+            ->getJson(route('home.widget.instance', ['widgetId' => 'archive_viewer-1']));
+
+        $response->assertOk();
+        $this->assertStringContainsString(
+            'Select an archive in widget settings to display images here.',
+            (string) $response->json('html')
+        );
     }
 }

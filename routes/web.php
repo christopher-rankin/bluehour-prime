@@ -35,6 +35,7 @@ Route::post('/g/{gallery:slug}/image/{image}/vote', [ImageController::class, 'vo
 Route::middleware('auth')->group(function (): void {
     Route::get('/home/stats', [HomeController::class, 'stats'])->name('home.stats');
     Route::get('/home/widgets/{type}', [HomeController::class, 'widget'])->name('home.widget');
+    Route::get('/home/widget-instances/{widgetId}', [HomeController::class, 'widgetInstance'])->name('home.widget.instance');
     Route::put('/home/widgets/{widgetId}/settings', [HomeController::class, 'updateWidgetSettings'])->name('home.widget.settings');
     Route::put('/home/layout', [HomeController::class, 'updateLayout'])->name('home.layout.update');
     Route::view('/expeditions', 'expeditions.index')->name('expeditions.index');

@@ -218,7 +218,7 @@
                 @yield('footer_actions')
                 @if (request()->routeIs('home'))
                     <button type="button" id="dashboard-cancel-toggle" hidden>Cancel Changes</button>
-                    <button type="button" id="dashboard-edit-toggle" data-label-view="Edit Homepage" data-label-edit="Save Changes">Edit Homepage</button>
+                    <button type="button" id="dashboard-edit-toggle" data-label-view="Edit Layout" data-label-edit="Save Changes">Edit Layout</button>
                 @endif
                 <form method="post" action="{{ route('logout') }}" class="inline-form nav-logout">
                     @csrf

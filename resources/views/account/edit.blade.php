@@ -10,7 +10,14 @@
 <section class="form-shell">
     <h1>Account Settings</h1>
 
-    <form id="account-settings-form" method="post" action="{{ route('account.update') }}" enctype="multipart/form-data" class="stack-form">
+    <form
+        id="account-settings-form"
+        method="post"
+        action="{{ route('account.update') }}"
+        enctype="multipart/form-data"
+        class="stack-form"
+        data-account-settings-form
+    >
         @csrf
         @method('PUT')
 
@@ -100,7 +107,12 @@
 @endsection
 
 @section('footer_actions')
-    <button type="submit" form="account-settings-form">Save Settings</button>
+    <button
+        type="submit"
+        form="account-settings-form"
+        data-account-save-button
+        disabled
+    >Apply</button>
 @endsection
 
 @section('scripts')

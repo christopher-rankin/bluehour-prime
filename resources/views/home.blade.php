@@ -30,6 +30,7 @@
                 <option value="gallery_updates">Archive Updates</option>
                 <option value="quick_upload">Quick Upload</option>
                 <option value="recent_uploads">Recent Image Uploads</option>
+                <option value="archive_viewer">Archive Viewer</option>
             </select>
             <button id="dashboard-add-widget" type="button">Add Widget</button>
             <button id="dashboard-reset-layout" type="button" class="dashboard-reset-btn">Reset Layout</button>
@@ -46,8 +47,10 @@
             data-initial-layout='@json($dashboardLayout)'
             data-widget-preferences='@json($widgetPreferences)'
             data-widget-card-styles='@json($widgetCardStyles)'
+            data-viewable-galleries='@json($viewableGalleries)'
             data-layout-save-url="{{ auth()->check() ? route('home.layout.update') : '' }}"
             data-widget-refresh-base-url="{{ auth()->check() ? url('/home/widgets') : '' }}"
+            data-widget-instance-base-url="{{ auth()->check() ? url('/home/widget-instances') : '' }}"
             data-widget-settings-base-url="{{ auth()->check() ? url('/home/widgets') : '' }}"
             data-csrf-token="{{ csrf_token() }}"
         >
@@ -134,6 +137,17 @@
     <template id="widget-template-recent_uploads">
         <div>
             @include('home.widgets.recent-uploads')
+        </div>
+    </template>
+
+    <template id="widget-template-archive_viewer">
+        <div>
+            @include('home.widgets.archive-viewer', [
+                'archiveViewer' => [
+                    'gallery' => null,
+                    'images' => collect(),
+                ],
+            ])
         </div>
     </template>
 @else

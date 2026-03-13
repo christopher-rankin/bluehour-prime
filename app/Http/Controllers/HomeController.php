@@ -54,6 +54,7 @@ class HomeController extends Controller
         $lastLoginText = $this->lastLoginText($user);
         $widgetCardStyles = $this->widgetCardStyles();
         $widgetPreferences = $this->widgetPreferences($user, $widgetCardStyles);
+        $viewableGalleries = $this->viewableGalleryOptions($user);
 
         return view('home', [
             'galleryUpdates' => $galleryUpdates,
@@ -63,6 +64,7 @@ class HomeController extends Controller
             'dashboardLayout' => $user?->homepage_widget_layout,
             'widgetCardStyles' => $widgetCardStyles,
             'widgetPreferences' => $widgetPreferences,
+            'viewableGalleries' => $viewableGalleries,
             'archiveStats' => [
                 'last_login_text' => $lastLoginText,
                 'accessible_gallery_count' => $galleryCount,
@@ -76,7 +78,7 @@ class HomeController extends Controller
         $validated = $request->validate([
             'layout' => ['required', 'array', 'min:1', 'max:24'],
             'layout.*.id' => ['required', 'string', 'max:120'],
-            'layout.*.type' => ['required', 'string', 'in:archive_stats,gallery_updates,quick_upload,recent_uploads'],
+            'layout.*.type' => ['required', 'string', 'in:archive_stats,gallery_updates,quick_upload,recent_uploads,archive_viewer'],
             'layout.*.x' => ['required', 'integer', 'min:0', 'max:11'],
             'layout.*.y' => ['required', 'integer', 'min:0', 'max:200'],
             'layout.*.w' => ['required', 'integer', 'min:1', 'max:12'],
@@ -160,7 +162,44 @@ class HomeController extends Controller
             ]);
         }
 
+        if ($type === 'archive_viewer') {
+            return response()->json([
+                'type' => $type,
+                'html' => view('home.widgets.archive-viewer', [
+                    'archiveViewer' => $this->archiveViewerPayload($user, ['settings' => []]),
+                ])->render(),
+            ]);
+        }
+
         abort(404);
+    }
+
+    public function widgetInstance(Request $request, string $widgetId)
+    {
+        $user = $request->user();
+        if (! $user) {
+            abort(401);
+        }
+
+        $layout = $this->effectiveDashboardLayout($user);
+        $widget = collect($layout)->firstWhere('id', $widgetId);
+        if (! is_array($widget)) {
+            abort(404);
+        }
+
+        $preferences = $this->widgetPreferences($user, $this->widgetCardStyles());
+        $preference = $preferences[$widgetId] ?? [
+            'widget_id' => $widgetId,
+            'widget_type' => $widget['type'] ?? '',
+            'style_slug' => null,
+            'settings' => [],
+        ];
+
+        return response()->json([
+            'widget_id' => $widgetId,
+            'type' => $widget['type'] ?? '',
+            'html' => $this->renderWidgetBody($user, (string) ($widget['type'] ?? ''), $preference),
+        ]);
     }
 
     public function updateWidgetSettings(Request $request, string $widgetId)
@@ -190,6 +229,14 @@ class HomeController extends Controller
             'settings' => ['nullable', 'array'],
         ]);
 
+        $settings = (array) ($data['settings'] ?? []);
+        if ($widgetType === 'archive_viewer') {
+            $settings['gallery_id'] = $this->normalizedAccessibleGalleryId(
+                $user,
+                isset($settings['gallery_id']) ? (int) $settings['gallery_id'] : null
+            );
+        }
+
         $style = $data['style_slug'] ?? null
             ? WidgetCardStyle::where('widget_type', $widgetType)->where('slug', $data['style_slug'])->first()
             : $this->defaultWidgetCardStyle($widgetType);
@@ -202,7 +249,7 @@ class HomeController extends Controller
             [
                 'widget_type' => $widgetType,
                 'widget_card_style_id' => $style?->id,
-                'settings_json' => (array) ($data['settings'] ?? []),
+                'settings_json' => $settings,
             ]
         );
 
@@ -212,8 +259,14 @@ class HomeController extends Controller
                 'widget_id' => $preference->widget_id,
                 'widget_type' => $preference->widget_type,
                 'style_slug' => $style?->slug,
-                'settings' => $preference->settings_json ?? [],
+                'settings' => $settings,
             ],
+            'html' => $this->renderWidgetBody($user, $widgetType, [
+                'widget_id' => $preference->widget_id,
+                'widget_type' => $preference->widget_type,
+                'style_slug' => $style?->slug,
+                'settings' => $settings,
+            ]),
         ]);
     }
 
@@ -354,12 +407,14 @@ class HomeController extends Controller
             ->with('cardStyle')
             ->get()
             ->keyBy('widget_id')
-            ->map(function (HomeWidgetPreference $preference): array {
+            ->map(function (HomeWidgetPreference $preference) use ($user): array {
+                $settings = $this->normalizedWidgetSettings($user, $preference->widget_type, (array) ($preference->settings_json ?? []));
+
                 return [
                     'widget_id' => $preference->widget_id,
                     'widget_type' => $preference->widget_type,
                     'style_slug' => $preference->cardStyle?->slug,
-                    'settings' => $preference->settings_json ?? [],
+                    'settings' => $settings,
                 ];
             })
             ->all();
@@ -449,6 +504,142 @@ class HomeController extends Controller
         }
 
         return null;
+    }
+
+    private function normalizedWidgetSettings(?User $user, string $widgetType, array $settings): array
+    {
+        if ($widgetType === 'archive_viewer') {
+            return [
+                'gallery_id' => $this->normalizedAccessibleGalleryId(
+                    $user,
+                    isset($settings['gallery_id']) ? (int) $settings['gallery_id'] : null
+                ),
+            ];
+        }
+
+        return $settings;
+    }
+
+    private function viewableGalleryOptions(?User $user): array
+    {
+        if (! $user) {
+            return [];
+        }
+
+        return $this->viewableGalleriesQuery($user)
+            ->select(['id', 'title'])
+            ->orderBy('title')
+            ->get()
+            ->map(fn (Gallery $gallery): array => [
+                'id' => $gallery->id,
+                'title' => $gallery->title,
+            ])
+            ->values()
+            ->all();
+    }
+
+    private function normalizedAccessibleGalleryId(?User $user, ?int $galleryId): ?int
+    {
+        if (! $user || ! $galleryId) {
+            return null;
+        }
+
+        $gallery = $this->viewableGalleriesQuery($user)
+            ->select(['id'])
+            ->where('id', $galleryId)
+            ->first();
+
+        return $gallery ? (int) $gallery->id : null;
+    }
+
+    private function renderWidgetBody(User $user, string $widgetType, array $preference): string
+    {
+        if ($widgetType === 'archive_viewer') {
+            return view('home.widgets.archive-viewer', [
+                'archiveViewer' => $this->archiveViewerPayload($user, $preference),
+            ])->render();
+        }
+
+        if ($widgetType === 'gallery_updates') {
+            return view('home.widgets.archive-updates', [
+                'galleryUpdates' => $this->viewableGalleriesQuery($user)
+                    ->select([
+                        'id',
+                        'title',
+                        'slug',
+                        'visibility',
+                        'owner_user_id',
+                        'preview_image_mime_type',
+                        'preview_image_size_bytes',
+                        'updated_at',
+                    ])
+                    ->with(['owner:id,display_name'])
+                    ->orderByDesc('updated_at')
+                    ->limit(12)
+                    ->get(),
+            ])->render();
+        }
+
+        if ($widgetType === 'recent_uploads') {
+            return view('home.widgets.recent-uploads', [
+                'recentUploads' => $this->recentUploadLinks($user),
+                'isPersonalUploads' => true,
+            ])->render();
+        }
+
+        return '';
+    }
+
+    private function archiveViewerPayload(User $user, array $preference): array
+    {
+        $settings = $this->normalizedWidgetSettings($user, 'archive_viewer', (array) ($preference['settings'] ?? []));
+        $galleryId = isset($settings['gallery_id']) ? (int) $settings['gallery_id'] : null;
+        $gallery = null;
+        $images = collect();
+
+        if ($galleryId) {
+            $gallery = $this->viewableGalleriesQuery($user)
+                ->select([
+                    'id',
+                    'title',
+                    'slug',
+                    'visibility',
+                    'owner_user_id',
+                    'preview_image_mime_type',
+                    'preview_image_size_bytes',
+                    'updated_at',
+                ])
+                ->where('id', $galleryId)
+                ->first();
+        }
+
+        if ($gallery) {
+            $images = GalleryImage::query()
+                ->with([
+                    'image:id,owner_user_id,original_filename,created_at',
+                    'image.variants:id,image_id,variant_type,stored_filename',
+                ])
+                ->where('gallery_id', $gallery->id)
+                ->orderByDesc('created_at')
+                ->limit(12)
+                ->get()
+                ->filter(fn (GalleryImage $galleryImage): bool => (bool) $galleryImage->image)
+                ->map(function (GalleryImage $galleryImage) use ($gallery): array {
+                    $image = $galleryImage->image;
+
+                    return [
+                        'gallery' => $gallery,
+                        'image' => $image,
+                        'thumb_url' => $this->resolveRecentUploadThumbUrl($gallery, $image),
+                    ];
+                })
+                ->values();
+        }
+
+        return [
+            'gallery' => $gallery,
+            'images' => $images,
+        ];
     }
 
     private function singleInstanceRuleMessage(array $layout): ?string
