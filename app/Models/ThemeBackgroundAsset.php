@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class ThemeBackgroundAsset extends Model
+{
+    use HasFactory;
+
+    protected $table = 'theme_background_assets';
+
+    protected $fillable = [
+        'asset_key',
+        'label',
+        'image_id',
+        'fit',
+        'scale_percent',
+        'position_x_percent',
+        'position_y_percent',
+        'opacity',
+        'blend_mode',
+        'repeat_mode',
+        'header_enabled',
+        'content_enabled',
+        'header_opacity',
+        'content_opacity',
+        'is_active',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'scale_percent' => 'decimal:2',
+            'position_x_percent' => 'decimal:2',
+            'position_y_percent' => 'decimal:2',
+            'opacity' => 'decimal:3',
+            'header_opacity' => 'decimal:3',
+            'content_opacity' => 'decimal:3',
+            'header_enabled' => 'boolean',
+            'content_enabled' => 'boolean',
+            'is_active' => 'boolean',
+        ];
+    }
+
+    public function image()
+    {
+        return $this->belongsTo(Image::class);
+    }
+}

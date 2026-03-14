@@ -1,6 +1,7 @@
 <!doctype html>
 @php
-    $defaultTheme = config('themes.default', 'light');
+    $themeService = app(\App\Services\ThemeService::class);
+    $defaultTheme = $themeService->defaultThemeKey();
     $activeTheme = auth()->check() ? auth()->user()->preferredTheme() : $defaultTheme;
     $currentUser = auth()->user();
     $avatarTooltip = null;
@@ -43,8 +44,7 @@
         }
 
         $avatarTooltip = $formattedName."\n".$currentUser->email;
-        $themeBackgroundTexture = config('themes.presets.'.$activeTheme.'.background_texture');
-        $themeBackgroundTexture = is_string($themeBackgroundTexture) ? $themeBackgroundTexture : null;
+        $themeBackgroundTexture = $themeService->backgroundTextureFor($activeTheme);
 
         if ($currentUser->hasPreferredBackgroundImage()) {
             $activeBackgroundImageUrl = route('account.background-image', ['v' => $currentUser->updated_at?->timestamp ?? 0]);

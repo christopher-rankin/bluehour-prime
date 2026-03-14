@@ -698,10 +698,21 @@ section {
     margin-left: var(--content-rail-edge);
     margin-right: var(--content-rail-edge);
     background-color: var(--page-bg, rgb(19, 13, 48));
-    background-image: linear-gradient(to bottom, var(--header-content-bridge-bg) 0%, transparent 100%);
-    background-repeat: no-repeat;
-    background-size: 100% 5%;
-    background-position: top left;
+    background-image:
+        linear-gradient(to bottom, var(--header-content-bridge-bg) 0%, transparent 100%),
+        var(--site-background-page-layer, var(--site-background-layer, none));
+    background-repeat:
+        no-repeat,
+        var(--site-background-page-repeat, var(--site-background-repeat, no-repeat));
+    background-size:
+        100% 5%,
+        var(--site-background-page-size, var(--site-background-size, cover));
+    background-position:
+        top left,
+        center center;
+    background-attachment:
+        scroll,
+        scroll;
     overflow-y: auto;
     overflow-x: hidden;
     scrollbar-color: var(--card) color-mix(in srgb, var(--page-bg, #130d30) 86%, black 14%);
@@ -716,11 +727,6 @@ section {
     );
     margin-left: var(--content-rail-edge);
     margin-right: var(--content-rail-edge);
-}
-
-body[data-background-image="true"] .content-shell,
-body[data-background-texture]:not([data-background-texture=""]) .content-shell {
-    background-color: transparent;
 }
 
 .content-shell::-webkit-scrollbar {

@@ -7,6 +7,7 @@ use App\Models\GalleryImage;
 use App\Models\ImageVariant;
 use App\Models\User;
 use App\Services\AvatarService;
+use App\Services\ThemeService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -15,7 +16,10 @@ use Illuminate\Validation\Rule;
 
 class AccountController extends Controller
 {
-    public function __construct(private readonly AvatarService $avatarService)
+    public function __construct(
+        private readonly AvatarService $avatarService,
+        private readonly ThemeService $themeService,
+    )
     {
     }
 
@@ -299,18 +303,7 @@ class AccountController extends Controller
 
     private function themeOptions(): array
     {
-        $themeOptions = config('themes.presets', []);
-
-        if (count($themeOptions) > 0) {
-            return $themeOptions;
-        }
-
-        return [
-            'light' => [
-                'label' => 'Light',
-                'tokens' => [],
-            ],
-        ];
+        return $this->themeService->options();
     }
 
     private function themeKeys(): array
@@ -325,7 +318,7 @@ class AccountController extends Controller
 
     private function themeBackgroundTexture(string $themeKey): ?string
     {
-        $texture = config('themes.presets.'.$themeKey.'.background_texture');
+        $texture = $this->themeService->backgroundTextureFor($themeKey);
 
         return is_string($texture) && array_key_exists($texture, $this->backgroundTextureOptions())
             ? $texture

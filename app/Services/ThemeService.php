@@ -1,0 +1,133 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\ThemeDefinition;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Schema;
+
+class ThemeService
+{
+    public function defaultThemeKey(): string
+    {
+        $configuredDefault = $this->normalizeLegacyAlias((string) config('themes.default', 'bluehour-atlas'));
+
+        if (in_array($configuredDefault, $this->keys(), true)) {
+            return $configuredDefault;
+        }
+
+        return $this->definitions()->keys()->first() ?? $configuredDefault;
+    }
+
+    public function normalizeThemeKey(?string $themeKey): string
+    {
+        $normalized = $this->normalizeLegacyAlias((string) $themeKey);
+
+        return in_array($normalized, $this->keys(), true)
+            ? $normalized
+            : $this->defaultThemeKey();
+    }
+
+    public function keys(): array
+    {
+        return array_keys($this->definitions()->all());
+    }
+
+    public function options(): array
+    {
+        return $this->definitions()->all();
+    }
+
+    public function tokensFor(?string $themeKey): array
+    {
+        $definition = $this->definitionFor($themeKey);
+
+        return is_array($definition['tokens'] ?? null)
+            ? $definition['tokens']
+            : [];
+    }
+
+    public function backgroundTextureFor(?string $themeKey): ?string
+    {
+        $definition = $this->definitionFor($themeKey);
+        $texture = $definition['background_texture'] ?? null;
+
+        return is_string($texture) && $texture !== ''
+            ? $texture
+            : null;
+    }
+
+    public function definitionFor(?string $themeKey): array
+    {
+        $definitions = $this->definitions();
+        $normalizedKey = $this->normalizeThemeKey($themeKey);
+
+        return $definitions->get($normalizedKey)
+            ?? $definitions->first()
+            ?? $this->fallbackDefinitions()['bluehour-atlas'];
+    }
+
+    private function definitions(): Collection
+    {
+        if (! Schema::hasTable('theme_definitions')) {
+            return collect($this->fallbackDefinitions());
+        }
+
+        $definitions = ThemeDefinition::query()
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('label')
+            ->get()
+            ->mapWithKeys(fn (ThemeDefinition $theme): array => [
+                $theme->key => [
+                    'label' => $theme->label,
+                    'background_texture' => $theme->background_texture,
+                    'tokens' => is_array($theme->tokens) ? $theme->tokens : [],
+                ],
+            ]);
+
+        return $definitions->isNotEmpty()
+            ? $definitions
+            : collect($this->fallbackDefinitions());
+    }
+
+    private function normalizeLegacyAlias(string $themeKey): string
+    {
+        $aliases = config('themes.legacy_aliases', []);
+
+        return is_string($aliases[$themeKey] ?? null)
+            ? (string) $aliases[$themeKey]
+            : $themeKey;
+    }
+
+    private function fallbackDefinitions(): array
+    {
+        return [
+            'bluehour-atlas' => [
+                'label' => 'Bluehour Atlas',
+                'background_texture' => null,
+                'tokens' => [
+                    'bg' => '#0a061e',
+                    'page-bg' => '#130d30',
+                    'card' => '#221857',
+                    'ink' => '#f4edff',
+                    'muted' => '#cbbfe8',
+                    'accent' => '#f0b496',
+                    'border' => '#62509c',
+                    'header-bg' => '#130d30',
+                    'bg-glow' => '#31255f',
+                    'button-ink' => '#1a1138',
+                    'link' => '#ddd3ff',
+                    'link-visited' => '#f3ccaf',
+                    'header-line-top' => '#e1d8ff',
+                    'header-line-mid' => '#7b63b4',
+                    'header-line-bottom' => '#1d143c',
+                    'shadow-rgb' => '7 4 18',
+                    'overlay-rgb' => '10 8 31',
+                    'overlay-ink' => '#f3f0ff',
+                    'lightbox-rgb' => '8 7 24',
+                ],
+            ],
+        ];
+    }
+}

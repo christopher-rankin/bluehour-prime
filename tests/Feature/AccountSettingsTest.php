@@ -72,6 +72,23 @@ class AccountSettingsTest extends TestCase
         $response->assertDontSee('Save Settings');
     }
 
+    public function test_account_settings_page_lists_database_backed_themes_including_qonos(): void
+    {
+        $user = User::factory()->create([
+            'theme_preference' => 'qonos',
+        ]);
+
+        $response = $this->actingAs($user)->get(route('account.edit'));
+
+        $response->assertOk();
+        $response->assertSee("Qo'noS");
+        $response->assertSee('Federation Slate');
+        $this->assertDatabaseHas('theme_definitions', [
+            'key' => 'qonos',
+            'label' => "Qo'noS",
+        ]);
+    }
+
     public function test_user_can_select_a_gravatar_avatar_from_account_settings(): void
     {
         $user = User::factory()->create([

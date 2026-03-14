@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\ThemeService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -97,22 +98,7 @@ class User extends Authenticatable
 
     public function preferredTheme(): string
     {
-        $defaultTheme = (string) config('themes.default', 'light');
-        $allowedThemes = array_keys(config('themes.presets', []));
-        $themePreference = $this->theme_preference;
-
-        // Preserve legacy preference values after the Bluehour rename.
-        if ($themePreference === 'bluehour-archive') {
-            $themePreference = 'bluehour-atlas';
-        }
-
-        if (count($allowedThemes) === 0) {
-            $allowedThemes = [$defaultTheme];
-        }
-
-        return in_array($themePreference, $allowedThemes, true)
-            ? $themePreference
-            : $defaultTheme;
+        return app(ThemeService::class)->normalizeThemeKey((string) $this->theme_preference);
     }
 
     public function backgroundImage()
