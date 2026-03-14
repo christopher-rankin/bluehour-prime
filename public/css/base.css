@@ -24,6 +24,7 @@
     --header-nav-padding-top: 0.8rem;
     --header-gradient-top: calc(var(--header-nav-padding-top) + var(--header-stripe-height));
     --header-gradient-bottom: calc(var(--header-logo-top) + var(--header-logo-size));
+    --header-min-height: calc(var(--header-gradient-bottom) + 18px);
     --breadcrumb-band-height: 2.5rem;
     --header-content-offset: 65px;
     --content-left-offset: calc((var(--header-logo-size) * 0.5) + 10px);
@@ -262,6 +263,7 @@ a:hover {
 .site-header {
     position: sticky;
     top: 0;
+    min-height: var(--header-min-height);
     z-index: 40;
     overflow: visible;
     isolation: isolate;
@@ -579,7 +581,7 @@ a:hover {
     position: absolute;
     left: calc(var(--header-logo-left) + (var(--header-logo-size) * 0.5) - var(--container-left-edge));
     right: 0;
-    bottom: -0.32rem;
+    bottom: calc(-0.32rem + 5px);
     height: 3px;
     background: linear-gradient(
         to bottom,
