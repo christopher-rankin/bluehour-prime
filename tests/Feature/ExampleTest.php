@@ -50,7 +50,7 @@ class ExampleTest extends TestCase
         $response->assertDontSee('Edit Layout');
         $response->assertDontSee('Edit Homepage');
         $response->assertSee('Open Archive Updates widget settings', false);
-        $response->assertSee('Open Quick Upload widget settings', false);
+        $response->assertDontSee('Open Quick Upload widget settings', false);
         $response->assertSee('Open Recent Image Uploads widget settings', false);
         $response->assertSee('id="dashboard-cancel-toggle" hidden', false);
         $response->assertSee('data-quick-upload-apply disabled', false);

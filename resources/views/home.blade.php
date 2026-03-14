@@ -80,19 +80,6 @@
             <article class="dash-widget" data-widget-type="quick_upload" style="grid-column: 25 / span 24; grid-row: 1 / span 16;">
                 <header class="dash-widget-header">
                     <h3 class="dash-widget-title">Quick Upload</h3>
-                    <div class="dash-widget-header-aside">
-                        <div class="dash-widget-tools">
-                            <button
-                                type="button"
-                                class="dash-widget-gear"
-                                data-widget-settings-button
-                                data-widget-settings-title="Quick Upload"
-                                aria-label="Open Quick Upload widget settings"
-                                aria-haspopup="dialog"
-                                aria-expanded="false"
-                            >&#9881;</button>
-                        </div>
-                    </div>
                 </header>
                 <div class="dash-widget-body">
                     @include('home.widgets.quick-upload')
