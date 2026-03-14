@@ -861,6 +861,20 @@ section {
     margin: 0 0 0.85rem;
 }
 
+.dashboard-shell.is-edit-mode .dashboard-toolbar {
+    position: sticky;
+    top: 0.45rem;
+    z-index: 12;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid color-mix(in srgb, var(--border) 76%, transparent);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--page-bg) 84%, var(--card) 16%);
+    box-shadow:
+        0 8px 20px rgb(var(--shadow-rgb, 7 4 18) / 0.12),
+        inset 0 1px 0 rgb(255 255 255 / 0.04);
+    backdrop-filter: blur(8px);
+}
+
 .dashboard-toolbar-status {
     min-width: min(100%, 18rem);
     margin: 0 0 0 auto;
@@ -908,28 +922,28 @@ section {
     background-image:
         linear-gradient(
             to right,
-            rgb(var(--shadow-rgb, 55 69 73) / 0.05) 0,
-            rgb(var(--shadow-rgb, 55 69 73) / 0.05) 1px,
+            rgb(var(--shadow-rgb, 55 69 73) / 0.022) 0,
+            rgb(var(--shadow-rgb, 55 69 73) / 0.022) 1px,
             transparent 1px,
             transparent 100%
         ),
         linear-gradient(
             to bottom,
-            rgb(255 255 255 / 0.025) 0,
-            rgb(255 255 255 / 0.025) 1px,
+            rgb(255 255 255 / 0.014) 0,
+            rgb(255 255 255 / 0.014) 1px,
             transparent 1px,
             transparent 100%
         ),
         radial-gradient(
             circle at 1.4px 1.4px,
-            rgb(160 198 255 / 0.11) 0,
-            rgb(160 198 255 / 0.06) 1.45px,
-            transparent 3.2px
+            color-mix(in srgb, var(--header-line-top) 22%, transparent) 0,
+            color-mix(in srgb, var(--header-line-top) 16%, transparent) 2px,
+            transparent 2.25px
         ),
         radial-gradient(
             circle at 1.4px 1.4px,
-            color-mix(in srgb, var(--link) 46%, rgb(18 30 50) 54%) 0,
-            color-mix(in srgb, var(--link) 36%, rgb(12 20 36) 64%) 0.7px,
+            color-mix(in srgb, var(--page-bg) 72%, var(--ink) 28%) 0,
+            color-mix(in srgb, var(--page-bg) 62%, var(--ink) 38%) 0.82px,
             transparent 1.05px
         );
     background-size:
@@ -938,9 +952,7 @@ section {
         var(--dashboard-grid-step-x, 18px) var(--dashboard-grid-step-y, 13px),
         var(--dashboard-grid-step-x, 18px) var(--dashboard-grid-step-y, 13px);
     background-position: 0 0, 0 0, 0 0, 0 0;
-    filter:
-        drop-shadow(0 0 0.8px rgb(176 214 255 / 0.16))
-        drop-shadow(0 0 2.8px rgb(176 214 255 / 0.05));
+    filter: drop-shadow(0 0 2px color-mix(in srgb, var(--header-line-top) 16%, transparent));
 }
 
 .dashboard-grid-overlay.is-visible {
@@ -1073,13 +1085,17 @@ section {
 
 .dash-widget-resize {
     position: absolute;
-    right: 2px;
     bottom: 2px;
     width: 14px;
     height: 14px;
     padding: 0;
     border: 0;
     border-radius: 0;
+    background: none;
+}
+
+.dash-widget-resize-right {
+    right: 2px;
     background: linear-gradient(
         135deg,
         transparent 0 50%,
@@ -1087,6 +1103,17 @@ section {
         transparent 62% 100%
     );
     cursor: nwse-resize;
+}
+
+.dash-widget-resize-left {
+    left: 2px;
+    background: linear-gradient(
+        225deg,
+        transparent 0 50%,
+        color-mix(in srgb, var(--muted) 58%, white 42%) 50% 60%,
+        transparent 62% 100%
+    );
+    cursor: nesw-resize;
 }
 
 body.is-dash-interacting {

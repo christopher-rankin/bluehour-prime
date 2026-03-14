@@ -256,6 +256,9 @@
 
                 const header = document.createElement('header');
                 header.className = 'dash-widget-header';
+                if (isEditMode) {
+                    header.title = 'Drag to move widget';
+                }
 
                 const title = document.createElement('h3');
                 title.className = 'dash-widget-title';
@@ -286,17 +289,6 @@
                     beginInteraction(event, widget.id, 'move');
                 });
 
-                const moveHandle = document.createElement('button');
-                moveHandle.type = 'button';
-                moveHandle.className = 'dash-widget-move';
-                moveHandle.textContent = 'Move';
-                moveHandle.addEventListener('pointerdown', function (event) {
-                    if (!isEditMode) {
-                        return;
-                    }
-                    beginInteraction(event, widget.id, 'move');
-                });
-
                 const removeButton = document.createElement('button');
                 removeButton.type = 'button';
                 removeButton.className = 'dash-widget-remove';
@@ -312,7 +304,7 @@
                     render();
                 });
 
-                controls.append(moveHandle, removeButton);
+                controls.append(removeButton);
                 headerAside.appendChild(controls);
                 header.append(title, headerAside);
 
@@ -325,18 +317,29 @@
                     body.appendChild(template.content.cloneNode(true));
                 }
 
-                const resizeHandle = document.createElement('button');
-                resizeHandle.type = 'button';
-                resizeHandle.className = 'dash-widget-resize';
-                resizeHandle.setAttribute('aria-label', 'Resize widget');
-                resizeHandle.addEventListener('pointerdown', function (event) {
+                const leftResizeHandle = document.createElement('button');
+                leftResizeHandle.type = 'button';
+                leftResizeHandle.className = 'dash-widget-resize dash-widget-resize-left';
+                leftResizeHandle.setAttribute('aria-label', 'Resize widget from lower left corner');
+                leftResizeHandle.addEventListener('pointerdown', function (event) {
+                    if (!isEditMode) {
+                        return;
+                    }
+                    beginInteraction(event, widget.id, 'resize-left');
+                });
+
+                const rightResizeHandle = document.createElement('button');
+                rightResizeHandle.type = 'button';
+                rightResizeHandle.className = 'dash-widget-resize dash-widget-resize-right';
+                rightResizeHandle.setAttribute('aria-label', 'Resize widget from lower right corner');
+                rightResizeHandle.addEventListener('pointerdown', function (event) {
                     if (!isEditMode) {
                         return;
                     }
                     beginInteraction(event, widget.id, 'resize');
                 });
 
-                widgetElement.append(header, body, resizeHandle);
+                widgetElement.append(header, body, leftResizeHandle, rightResizeHandle);
                 grid.appendChild(widgetElement);
             });
         } catch (_error) {
@@ -417,6 +420,17 @@
             const y = interaction.originY + Math.round(dy / stepY);
             widget.x = clamp(x, 0, columns - widget.w);
             widget.y = Math.max(0, y);
+        } else if (interaction.mode === 'resize-left') {
+            const meta = widgetMeta[widget.type];
+            const rightEdge = interaction.originX + interaction.originW;
+            const proposedLeft = interaction.originX + Math.round(dx / stepX);
+            const maxLeft = Math.max(0, rightEdge - meta.minW);
+            const x = clamp(proposedLeft, 0, maxLeft);
+            const h = interaction.originH + Math.round(dy / stepY);
+
+            widget.x = x;
+            widget.w = clamp(rightEdge - x, meta.minW, columns - x);
+            widget.h = clamp(h, meta.minH, maxWidgetHeight);
         } else {
             const meta = widgetMeta[widget.type];
             const w = interaction.originW + Math.round(dx / stepX);
@@ -995,10 +1009,9 @@
             cloneBody.style.flex = '0 0 auto';
         }
 
-        const cloneResizeHandle = clone.querySelector('.dash-widget-resize');
-        if (cloneResizeHandle) {
-            cloneResizeHandle.remove();
-        }
+        clone.querySelectorAll('.dash-widget-resize').forEach(function (handle) {
+            handle.remove();
+        });
 
         document.body.appendChild(clone);
 
@@ -1912,7 +1925,13 @@
         }
 
         if (customTitleField) {
-            customTitleField.hidden = widgetType !== 'archive_viewer';
+            customTitleField.hidden = widgetType !== 'archive_viewer'
+                || archiveViewerSettings.title_mode !== 'custom';
+        }
+
+        if (customTitleInput) {
+            customTitleInput.disabled = widgetType !== 'archive_viewer'
+                || archiveViewerSettings.title_mode !== 'custom';
         }
 
         const canSaveSettings = widgetType === 'archive_viewer' || styles.length > 0;
