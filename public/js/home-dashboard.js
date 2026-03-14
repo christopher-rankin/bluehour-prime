@@ -2104,6 +2104,22 @@
         });
     }
 
+    function syncCustomTitleFieldVisibility(popover) {
+        if (!popover) {
+            return;
+        }
+
+        const customTitleField = popover.querySelector('[data-widget-settings-custom-title-field]');
+        const customTitleInput = popover.querySelector('[data-widget-settings-custom-title]');
+        const showCustomTitle = Boolean(customTitleInput) && customTitleInput.disabled === false;
+
+        if (customTitleField) {
+            customTitleField.hidden = !showCustomTitle;
+            customTitleField.style.display = showCustomTitle ? '' : 'none';
+            customTitleField.setAttribute('aria-hidden', showCustomTitle ? 'false' : 'true');
+        }
+    }
+
     function syncArchiveViewerTitleFieldState(popover) {
         if (!popover) {
             return;
@@ -2127,6 +2143,8 @@
                 customTitleInput.value = customTitleInput.value.trim();
             }
         }
+
+        syncCustomTitleFieldVisibility(popover);
     }
 
     function currentWidgetSettingsDraft(popover) {
@@ -2188,6 +2206,7 @@
                 && normalizedArchiveViewerTitleMode(titleModeSelect?.value) === 'custom';
             customTitleInput.disabled = Boolean(isSaving) || !showCustomTitle;
         }
+        syncCustomTitleFieldVisibility(popover);
         if (status && canSaveSettings && !isSaving && !isDirty && status.textContent === 'Saving settings...') {
             status.textContent = '';
         }
