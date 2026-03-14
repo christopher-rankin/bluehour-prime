@@ -11,8 +11,8 @@
 }
 
 .quick-upload-widget {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
     gap: 0.65rem;
     min-height: 100%;
     overflow: hidden;
@@ -92,13 +92,21 @@
     justify-self: end;
 }
 
+.quick-upload-commit-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.65rem;
+    align-items: start;
+    min-height: 0;
+}
+
 .quick-upload-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
     justify-content: flex-end;
-    margin-top: auto;
     flex: 0 0 auto;
+    align-self: start;
 }
 
 .dash-widget[data-widget-type="quick_upload"][data-widget-compact="true"] .quick-upload-actions {
@@ -113,7 +121,6 @@
     gap: 0.45rem;
     align-content: start;
     justify-content: flex-start;
-    flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;

@@ -53,7 +53,7 @@
     const singleInstanceWidgetMessages = {
         gallery_updates: 'Only one Archive Updates widget can be added to the home page.',
         recent_uploads: 'Only one Recent Image Uploads widget can be added to the home page.',
-        image_of_day: 'Only one Random Imagery widget can be added to the home page.',
+        image_of_day: 'Only one Rotating Imagery widget can be added to the home page.',
     };
 
     const widgetMeta = {
@@ -86,10 +86,10 @@
             minH: 16,
         },
         image_of_day: {
-            title: 'Random Imagery',
+            title: 'Rotating Imagery',
             defaultW: 24,
             defaultH: 24,
-            minW: 12,
+            minW: 6,
             minH: 16,
         },
     };
@@ -1704,7 +1704,8 @@
             const matchedOption = Array.from(targetSelect?.options || []).find(function (option) {
                 return option.value === currentValue;
             });
-            nameField.textContent = matchedOption?.textContent?.trim() || 'Quick Upload archive';
+            const destinationName = matchedOption?.textContent?.trim() || 'Quick Upload archive';
+            nameField.textContent = '[' + destinationName + ']';
         });
     }
 

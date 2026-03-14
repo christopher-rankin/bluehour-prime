@@ -1044,6 +1044,7 @@ section {
     align-items: center;
     justify-content: space-between;
     gap: 0.4rem;
+    min-width: 0;
     border-bottom: 1px solid var(--border);
     padding: 0.4rem 0.5rem;
     background: color-mix(in srgb, var(--header-bg) 84%, white 16%);
@@ -1053,6 +1054,10 @@ section {
 .dash-widget-title {
     margin: 0;
     font-size: 0.88rem;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .dash-widget-header-aside {

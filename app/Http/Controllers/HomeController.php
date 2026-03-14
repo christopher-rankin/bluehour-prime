@@ -42,7 +42,7 @@ class HomeController extends Controller
     private const SINGLE_INSTANCE_WIDGET_TYPES = [
         'gallery_updates' => 'Only one Archive Updates widget can be added to the home page.',
         'recent_uploads' => 'Only one Recent Image Uploads widget can be added to the home page.',
-        'image_of_day' => 'Only one Random Imagery widget can be added to the home page.',
+        'image_of_day' => 'Only one Rotating Imagery widget can be added to the home page.',
     ];
 
     public function index(Request $request)
@@ -874,7 +874,7 @@ class HomeController extends Controller
             'quick_upload' => 'Quick Upload',
             'recent_uploads' => 'Recent Image Uploads',
             'archive_viewer' => 'Archive Viewer',
-            'image_of_day' => 'Random Imagery',
+            'image_of_day' => 'Rotating Imagery',
             default => 'Widget',
         };
     }

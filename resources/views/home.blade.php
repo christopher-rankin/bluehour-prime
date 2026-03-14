@@ -31,7 +31,7 @@
                 <option value="quick_upload">Quick Upload</option>
                 <option value="recent_uploads">Recent Image Uploads</option>
                 <option value="archive_viewer">Archive Viewer</option>
-                <option value="image_of_day">Random Imagery</option>
+                <option value="image_of_day">Rotating Imagery</option>
             </select>
             <button id="dashboard-add-widget" type="button">Add Widget</button>
             <button id="dashboard-reset-layout" type="button" class="dashboard-reset-btn">Reset Layout</button>
