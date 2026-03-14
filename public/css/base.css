@@ -886,6 +886,57 @@ section {
     min-width: 180px;
 }
 
+.dashboard-scroll-top-wrap {
+    position: sticky;
+    bottom: 0.9rem;
+    display: flex;
+    justify-content: flex-end;
+    margin-top: -3.6rem;
+    margin-bottom: 0.8rem;
+    z-index: 18;
+    pointer-events: none;
+}
+
+.dashboard-scroll-top {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--border) 74%, transparent);
+    background: color-mix(in srgb, var(--card) 78%, var(--header-bg) 22%);
+    color: var(--ink);
+    box-shadow:
+        0 10px 24px rgb(var(--shadow-rgb, 7 4 18) / 0.22),
+        inset 0 1px 0 rgb(255 255 255 / 0.08);
+    opacity: 0;
+    transform: translateY(10px);
+    transition:
+        opacity 220ms ease,
+        transform 220ms ease,
+        border-color 180ms ease,
+        background 180ms ease;
+    visibility: hidden;
+}
+
+.dashboard-scroll-top.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+    visibility: visible;
+}
+
+.dashboard-scroll-top:hover {
+    background: color-mix(in srgb, var(--card) 66%, var(--link) 34%);
+    border-color: color-mix(in srgb, var(--link) 48%, var(--border) 52%);
+}
+
+.dashboard-scroll-top span {
+    font-size: 1.05rem;
+    line-height: 1;
+}
+
 .dashboard-reset-btn {
     background: color-mix(in srgb, var(--card) 85%, black 15%);
     color: var(--ink);

@@ -123,6 +123,12 @@
         </div>
     </section>
 
+    <div class="dashboard-scroll-top-wrap" aria-hidden="true">
+        <button type="button" id="dashboard-scroll-top" class="dashboard-scroll-top" aria-label="Scroll page content to top" aria-hidden="true" tabindex="-1">
+            <span aria-hidden="true">&uarr;</span>
+        </button>
+    </div>
+
     <template id="widget-template-gallery_updates">
         <div>
             @include('home.widgets.archive-updates')
