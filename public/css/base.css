@@ -25,6 +25,7 @@
     --header-gradient-top: calc(var(--header-nav-padding-top) + var(--header-stripe-height));
     --header-gradient-bottom: calc(var(--header-logo-top) + var(--header-logo-size));
     --header-min-height: calc(var(--header-gradient-bottom) + 18px);
+    --header-content-bridge-bg: var(--page-bg);
     --breadcrumb-band-height: 2.5rem;
     --header-content-offset: 65px;
     --content-left-offset: calc((var(--header-logo-size) * 0.5) + 10px);
@@ -696,7 +697,11 @@ section {
     );
     margin-left: var(--content-rail-edge);
     margin-right: var(--content-rail-edge);
-    background: var(--page-bg, rgb(19, 13, 48));
+    background-color: var(--page-bg, rgb(19, 13, 48));
+    background-image: linear-gradient(to bottom, var(--header-content-bridge-bg) 0%, transparent 100%);
+    background-repeat: no-repeat;
+    background-size: 100% 5%;
+    background-position: top left;
     overflow-y: auto;
     overflow-x: hidden;
     scrollbar-color: var(--card) color-mix(in srgb, var(--page-bg, #130d30) 86%, black 14%);
@@ -715,7 +720,7 @@ section {
 
 body[data-background-image="true"] .content-shell,
 body[data-background-texture]:not([data-background-texture=""]) .content-shell {
-    background: transparent;
+    background-color: transparent;
 }
 
 .content-shell::-webkit-scrollbar {
