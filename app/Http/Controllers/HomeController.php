@@ -25,6 +25,14 @@ class HomeController extends Controller
         'custom',
     ];
 
+    private const RECENT_UPLOAD_DAY_OPTIONS = [1, 3, 7, 14];
+
+    private const IMAGE_OF_DAY_SOURCES = [
+        'owned',
+        'shared',
+        'all',
+    ];
+
     private const DEFAULT_DASHBOARD_LAYOUT = [
         ['id' => 'gallery_updates-1', 'type' => 'gallery_updates', 'x' => 0, 'y' => 0, 'w' => 24, 'h' => 16, 'grid_version' => 3],
         ['id' => 'quick_upload-1', 'type' => 'quick_upload', 'x' => 24, 'y' => 0, 'w' => 24, 'h' => 16, 'grid_version' => 3],
@@ -34,6 +42,7 @@ class HomeController extends Controller
     private const SINGLE_INSTANCE_WIDGET_TYPES = [
         'gallery_updates' => 'Only one Archive Updates widget can be added to the home page.',
         'recent_uploads' => 'Only one Recent Image Uploads widget can be added to the home page.',
+        'image_of_day' => 'Only one Image of the Day widget can be added to the home page.',
     ];
 
     public function index(Request $request)
@@ -56,7 +65,7 @@ class HomeController extends Controller
             ->limit(12)
             ->get();
 
-        $recentUploads = $this->recentUploadLinks($user);
+        $recentUploads = $this->recentUploadLinks($user, []);
         $quickUploadDrafts = $this->quickUploadDrafts($user);
         $galleryCount = $this->accessibleGalleryCount($user);
         $imageCount = $this->accessibleImageCount($user);
@@ -87,7 +96,7 @@ class HomeController extends Controller
         $validated = $request->validate([
             'layout' => ['required', 'array', 'min:1', 'max:24'],
             'layout.*.id' => ['required', 'string', 'max:120'],
-            'layout.*.type' => ['required', 'string', 'in:archive_stats,gallery_updates,quick_upload,recent_uploads,archive_viewer'],
+            'layout.*.type' => ['required', 'string', 'in:archive_stats,gallery_updates,quick_upload,recent_uploads,archive_viewer,image_of_day'],
             'layout.*.x' => ['required', 'integer', 'min:0', 'max:47'],
             'layout.*.y' => ['required', 'integer', 'min:0', 'max:800'],
             'layout.*.w' => ['required', 'integer', 'min:1', 'max:48'],
@@ -166,7 +175,7 @@ class HomeController extends Controller
             return response()->json([
                 'type' => $type,
                 'html' => view('home.widgets.recent-uploads', [
-                    'recentUploads' => $this->recentUploadLinks($user),
+                    'recentUploads' => $this->recentUploadLinks($user, []),
                     'isPersonalUploads' => true,
                 ])->render(),
             ]);
@@ -177,6 +186,15 @@ class HomeController extends Controller
                 'type' => $type,
                 'html' => view('home.widgets.archive-viewer', [
                     'archiveViewer' => $this->archiveViewerPayload($user, ['settings' => []]),
+                ])->render(),
+            ]);
+        }
+
+        if ($type === 'image_of_day') {
+            return response()->json([
+                'type' => $type,
+                'html' => view('home.widgets.image-of-day', [
+                    'imageOfDay' => $this->imageOfDayPayload($user, ['settings' => []]),
                 ])->render(),
             ]);
         }
@@ -242,6 +260,8 @@ class HomeController extends Controller
             'settings.gallery_id' => ['nullable', 'integer'],
             'settings.title_mode' => ['nullable', 'string', Rule::in(self::ARCHIVE_VIEWER_TITLE_MODES)],
             'settings.custom_title' => ['nullable', 'string', 'max:120'],
+            'settings.recent_days' => ['nullable', 'integer', Rule::in(self::RECENT_UPLOAD_DAY_OPTIONS)],
+            'settings.image_scope' => ['nullable', 'string', Rule::in(self::IMAGE_OF_DAY_SOURCES)],
         ]);
 
         $settings = $this->normalizedWidgetSettings($user, $widgetType, (array) ($data['settings'] ?? []));
@@ -309,14 +329,19 @@ class HomeController extends Controller
         });
     }
 
-    private function recentUploadLinks(?User $user): Collection
+    private function recentUploadLinks(?User $user, array $settings = []): Collection
     {
+        $recentDays = $this->normalizedRecentUploadDays($settings['recent_days'] ?? null);
+        $threshold = now()->subDays($recentDays);
         $query = GalleryImage::query()
             ->with([
                 'gallery:id,title,slug,visibility,owner_user_id,preview_image_mime_type,preview_image_size_bytes',
                 'image:id,owner_user_id,original_filename,created_at',
                 'image.variants:id,image_id,variant_type,stored_filename',
             ])
+            ->whereHas('image', function (Builder $imageQuery) use ($threshold): void {
+                $imageQuery->where('created_at', '>=', $threshold);
+            })
             ->orderByDesc('created_at')
             ->limit(80);
 
@@ -537,6 +562,18 @@ class HomeController extends Controller
             ];
         }
 
+        if ($widgetType === 'recent_uploads') {
+            return [
+                'recent_days' => $this->normalizedRecentUploadDays($settings['recent_days'] ?? null),
+            ];
+        }
+
+        if ($widgetType === 'image_of_day') {
+            return [
+                'image_scope' => $this->normalizedImageOfDayScope($settings['image_scope'] ?? null),
+            ];
+        }
+
         return $settings;
     }
 
@@ -553,6 +590,18 @@ class HomeController extends Controller
         $value = preg_replace('/\s+/u', ' ', $value) ?? $value;
 
         return Str::limit($value, 120, '');
+    }
+
+    private function normalizedRecentUploadDays(mixed $days): int
+    {
+        $value = (int) $days;
+
+        return in_array($value, self::RECENT_UPLOAD_DAY_OPTIONS, true) ? $value : 7;
+    }
+
+    private function normalizedImageOfDayScope(mixed $scope): string
+    {
+        return in_array($scope, self::IMAGE_OF_DAY_SOURCES, true) ? $scope : 'owned';
     }
 
     private function viewableGalleryOptions(?User $user): array
@@ -616,9 +665,17 @@ class HomeController extends Controller
         }
 
         if ($widgetType === 'recent_uploads') {
+            $settings = $this->normalizedWidgetSettings($user, 'recent_uploads', (array) ($preference['settings'] ?? []));
+
             return view('home.widgets.recent-uploads', [
-                'recentUploads' => $this->recentUploadLinks($user),
+                'recentUploads' => $this->recentUploadLinks($user, $settings),
                 'isPersonalUploads' => true,
+            ])->render();
+        }
+
+        if ($widgetType === 'image_of_day') {
+            return view('home.widgets.image-of-day', [
+                'imageOfDay' => $this->imageOfDayPayload($user, $preference),
             ])->render();
         }
 
@@ -699,6 +756,57 @@ class HomeController extends Controller
         ];
     }
 
+    private function imageOfDayPayload(User $user, array $preference): array
+    {
+        $settings = $this->normalizedWidgetSettings($user, 'image_of_day', (array) ($preference['settings'] ?? []));
+        $imageScope = $settings['image_scope'] ?? 'owned';
+        $query = GalleryImage::query()
+            ->with([
+                'gallery:id,title,slug,visibility,owner_user_id,preview_image_mime_type,preview_image_size_bytes',
+                'image:id,owner_user_id,original_filename,created_at',
+                'image.variants:id,image_id,variant_type,stored_filename',
+            ])
+            ->whereHas('gallery', function (Builder $galleryQuery) use ($user, $imageScope): void {
+                if ($imageScope === 'owned') {
+                    $galleryQuery->where('owner_user_id', $user->id);
+                    return;
+                }
+
+                if ($imageScope === 'shared') {
+                    $galleryQuery->where('owner_user_id', '!=', $user->id)
+                        ->whereIn('id', $this->viewableGalleriesQuery($user)->select('galleries.id'));
+                    return;
+                }
+
+                $galleryQuery->whereIn('id', $this->viewableGalleriesQuery($user)->select('galleries.id'));
+            })
+            ->whereHas('image')
+            ->inRandomOrder();
+
+        $galleryImage = $query->first();
+        if (! $galleryImage || ! $galleryImage->gallery || ! $galleryImage->image) {
+            return [
+                'gallery' => null,
+                'image' => null,
+                'thumb_url' => null,
+                'display_url' => null,
+                'show_url' => null,
+                'image_scope' => $imageScope,
+            ];
+        }
+
+        return [
+            'gallery' => $galleryImage->gallery,
+            'image' => $galleryImage->image,
+            'thumb_url' => $this->resolveRecentUploadThumbUrl($galleryImage->gallery, $galleryImage->image),
+            'display_url' => $galleryImage->image->variant('display')
+                ? route('images.variant', [$galleryImage->gallery, $galleryImage->image, 'display'])
+                : $this->resolveRecentUploadThumbUrl($galleryImage->gallery, $galleryImage->image),
+            'show_url' => route('images.show', [$galleryImage->gallery, $galleryImage->image]),
+            'image_scope' => $imageScope,
+        ];
+    }
+
     private function defaultWidgetTitle(string $widgetType): string
     {
         return match ($widgetType) {
@@ -706,6 +814,7 @@ class HomeController extends Controller
             'quick_upload' => 'Quick Upload',
             'recent_uploads' => 'Recent Image Uploads',
             'archive_viewer' => 'Archive Viewer',
+            'image_of_day' => 'Image of the Day',
             default => 'Widget',
         };
     }

@@ -1105,12 +1105,43 @@ section {
     color: var(--ink);
 }
 
+.widget-settings-popover-field legend {
+    padding: 0;
+    font-size: inherit;
+    font-weight: 600;
+}
+
 .widget-settings-popover-field select {
     width: 100%;
 }
 
 .widget-settings-popover-field input[type="text"] {
     width: 100%;
+}
+
+.widget-settings-popover-radio-group {
+    border: 0;
+    padding: 0;
+    margin: 0.45rem 0 0.5rem;
+}
+
+.widget-settings-radio-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.7rem;
+    margin-top: 0.2rem;
+}
+
+.widget-settings-radio-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.82rem;
+}
+
+.widget-settings-radio-option input {
+    width: auto;
+    margin: 0;
 }
 
 .widget-settings-popover-actions {

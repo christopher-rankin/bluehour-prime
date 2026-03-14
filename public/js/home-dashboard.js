@@ -52,6 +52,7 @@
     const singleInstanceWidgetMessages = {
         gallery_updates: 'Only one Archive Updates widget can be added to the home page.',
         recent_uploads: 'Only one Recent Image Uploads widget can be added to the home page.',
+        image_of_day: 'Only one Image of the Day widget can be added to the home page.',
     };
 
     const widgetMeta = {
@@ -83,6 +84,13 @@
             minW: 12,
             minH: 16,
         },
+        image_of_day: {
+            title: 'Image of the Day',
+            defaultW: 24,
+            defaultH: 24,
+            minW: 12,
+            minH: 16,
+        },
     };
 
     const defaultLayout = [
@@ -97,15 +105,25 @@
 
     Object.keys(widgetPreferences).forEach(function (widgetId) {
         const preference = widgetPreferences[widgetId];
-        if (!preference || preference.widget_type !== 'archive_viewer') {
+        if (!preference) {
             return;
+        }
+
+        const widgetType = preference.widget_type || '';
+        let settings = preference.settings || {};
+        if (widgetType === 'archive_viewer') {
+            settings = normalizedArchiveViewerSettings(settings);
+        } else if (widgetType === 'recent_uploads') {
+            settings = normalizedRecentUploadsSettings(settings);
+        } else if (widgetType === 'image_of_day') {
+            settings = normalizedImageOfDaySettings(settings);
         }
 
         widgetPreferences[widgetId] = {
             widget_id: preference.widget_id || widgetId,
-            widget_type: preference.widget_type,
-            style_slug: preference.style_slug || defaultStyleSlugForWidgetType('archive_viewer'),
-            settings: normalizedArchiveViewerSettings(preference.settings || {}),
+            widget_type: widgetType,
+            style_slug: preference.style_slug || defaultStyleSlugForWidgetType(widgetType),
+            settings: settings,
         };
     });
 
@@ -822,11 +840,20 @@
             return;
         }
 
+        let settings = {};
+        if (widget.type === 'archive_viewer') {
+            settings = normalizedArchiveViewerSettings({});
+        } else if (widget.type === 'recent_uploads') {
+            settings = normalizedRecentUploadsSettings({});
+        } else if (widget.type === 'image_of_day') {
+            settings = normalizedImageOfDaySettings({});
+        }
+
         widgetPreferences[widget.id] = {
             widget_id: widget.id,
             widget_type: widget.type,
             style_slug: defaultStyleSlugForWidgetType(widget.type),
-            settings: widget.type === 'archive_viewer' ? normalizedArchiveViewerSettings({}) : {},
+            settings: settings,
         };
     }
 
@@ -873,6 +900,18 @@
         return widgetType === 'archive_viewer';
     }
 
+    function widgetSupportsImmediateGalleryApply(widgetType) {
+        return widgetType === 'archive_viewer';
+    }
+
+    function widgetSupportsImmediateRecentDaysApply(widgetType) {
+        return widgetType === 'recent_uploads';
+    }
+
+    function widgetSupportsImmediateImageScopeApply(widgetType) {
+        return widgetType === 'image_of_day';
+    }
+
     function widgetSettingsConfig(widgetType) {
         if (widgetType === 'archive_viewer') {
             return {
@@ -881,18 +920,50 @@
                     gallery: true,
                     titleMode: true,
                     customTitle: true,
+                    recentDays: false,
+                    imageScope: false,
                 },
                 hasDeferredApply: true,
             };
         }
 
-        if (widgetType === 'gallery_updates' || widgetType === 'recent_uploads') {
+        if (widgetType === 'gallery_updates') {
             return {
                 fields: {
                     style: true,
                     gallery: false,
                     titleMode: false,
                     customTitle: false,
+                    recentDays: false,
+                    imageScope: false,
+                },
+                hasDeferredApply: false,
+            };
+        }
+
+        if (widgetType === 'recent_uploads') {
+            return {
+                fields: {
+                    style: true,
+                    gallery: false,
+                    titleMode: false,
+                    customTitle: false,
+                    recentDays: true,
+                    imageScope: false,
+                },
+                hasDeferredApply: false,
+            };
+        }
+
+        if (widgetType === 'image_of_day') {
+            return {
+                fields: {
+                    style: false,
+                    gallery: false,
+                    titleMode: false,
+                    customTitle: false,
+                    recentDays: false,
+                    imageScope: true,
                 },
                 hasDeferredApply: false,
             };
@@ -904,6 +975,8 @@
                 gallery: false,
                 titleMode: false,
                 customTitle: false,
+                recentDays: false,
+                imageScope: false,
             },
             hasDeferredApply: false,
         };
@@ -924,6 +997,22 @@
             gallery_id: settings?.gallery_id ? Number.parseInt(settings.gallery_id, 10) || null : null,
             title_mode: normalizedArchiveViewerTitleMode(settings?.title_mode),
             custom_title: customTitle,
+        };
+    }
+
+    function normalizedRecentUploadsSettings(settings) {
+        const recentDays = Number.parseInt(settings?.recent_days, 10);
+
+        return {
+            recent_days: [1, 3, 7, 14].includes(recentDays) ? recentDays : 7,
+        };
+    }
+
+    function normalizedImageOfDaySettings(settings) {
+        const scope = settings?.image_scope;
+
+        return {
+            image_scope: scope === 'shared' || scope === 'all' ? scope : 'owned',
         };
     }
 
@@ -1376,8 +1465,8 @@
                             ? 'Applied ' + payload.saved_count + ' upload' + (payload.saved_count === 1 ? '' : 's') + ' to Quick Upload.'
                             : 'Uploads applied.'
                         );
-                        refreshDashboardWidgets(['recent_uploads', 'gallery_updates']);
-                        refreshWidgetInstancesByType(['archive_viewer']);
+                        refreshDashboardWidgets(['gallery_updates']);
+                        refreshWidgetInstancesByType(['recent_uploads', 'archive_viewer', 'image_of_day']);
                         refreshLiveStats();
                     })
                     .catch(function (error) {
@@ -1525,8 +1614,8 @@
                 })
                     .then(function () {
                         setToolbarStatus('');
-                        refreshDashboardWidgets(['recent_uploads', 'gallery_updates']);
-                        refreshWidgetInstancesByType(['archive_viewer']);
+                        refreshDashboardWidgets(['gallery_updates']);
+                        refreshWidgetInstancesByType(['recent_uploads', 'archive_viewer', 'image_of_day']);
                         refreshLiveStats();
                     })
                     .catch(function (error) {
@@ -1915,6 +2004,8 @@
         const archiveField = popover.querySelector('[data-widget-settings-gallery-field]');
         const titleField = popover.querySelector('[data-widget-settings-title-field]');
         const customTitleField = popover.querySelector('[data-widget-settings-custom-title-field]');
+        const recentDaysField = popover.querySelector('[data-widget-settings-recent-days-field]');
+        const imageScopeField = popover.querySelector('[data-widget-settings-image-scope-field]');
         const actions = popover.querySelector('[data-widget-settings-actions]');
 
         if (styleField) {
@@ -1938,6 +2029,16 @@
             customTitleField.setAttribute('aria-hidden', 'true');
         }
 
+        if (recentDaysField) {
+            recentDaysField.hidden = !config.fields.recentDays;
+            recentDaysField.style.display = config.fields.recentDays ? '' : 'none';
+        }
+
+        if (imageScopeField) {
+            imageScopeField.hidden = !config.fields.imageScope;
+            imageScopeField.style.display = config.fields.imageScope ? '' : 'none';
+        }
+
         if (actions) {
             actions.hidden = !config.hasDeferredApply;
             actions.style.display = config.hasDeferredApply ? '' : 'none';
@@ -1953,7 +2054,17 @@
             widget_id: widgetId,
             widget_type: widgetType,
             style_slug: defaultStyleSlugForWidgetType(widgetType),
-            settings: widgetType === 'archive_viewer' ? normalizedArchiveViewerSettings({}) : {},
+            settings: widgetType === 'archive_viewer'
+                ? normalizedArchiveViewerSettings({})
+                : (
+                    widgetType === 'recent_uploads'
+                        ? normalizedRecentUploadsSettings({})
+                        : (
+                            widgetType === 'image_of_day'
+                                ? normalizedImageOfDaySettings({})
+                                : {}
+                        )
+                ),
         };
         const preference = {
             widget_id: storedPreference.widget_id || widgetId,
@@ -1961,7 +2072,15 @@
             style_slug: storedPreference.style_slug || defaultStyleSlugForWidgetType(widgetType),
             settings: widgetType === 'archive_viewer'
                 ? normalizedArchiveViewerSettings(storedPreference.settings || {})
-                : (storedPreference.settings || {}),
+                : (
+                    widgetType === 'recent_uploads'
+                        ? normalizedRecentUploadsSettings(storedPreference.settings || {})
+                        : (
+                            widgetType === 'image_of_day'
+                                ? normalizedImageOfDaySettings(storedPreference.settings || {})
+                                : (storedPreference.settings || {})
+                        )
+                ),
         };
 
         if (!button.dataset.settingsButtonId) {
@@ -1982,12 +2101,22 @@
         const titleModeSelect = popover.querySelector('[data-widget-settings-title-mode]');
         const customTitleField = popover.querySelector('[data-widget-settings-custom-title-field]');
         const customTitleInput = popover.querySelector('[data-widget-settings-custom-title]');
+        const recentDaysField = popover.querySelector('[data-widget-settings-recent-days-field]');
+        const recentDaysInputs = popover.querySelectorAll('[data-widget-settings-recent-days]');
+        const imageScopeField = popover.querySelector('[data-widget-settings-image-scope-field]');
+        const imageScopeSelect = popover.querySelector('[data-widget-settings-image-scope]');
         const saveButton = popover.querySelector('[data-widget-settings-save]');
         const status = popover.querySelector('[data-widget-settings-status]');
         const config = widgetSettingsConfig(widgetType);
         const archiveViewerSettings = widgetType === 'archive_viewer'
             ? normalizedArchiveViewerSettings(preference.settings || {})
             : normalizedArchiveViewerSettings({});
+        const recentUploadsSettings = widgetType === 'recent_uploads'
+            ? normalizedRecentUploadsSettings(preference.settings || {})
+            : normalizedRecentUploadsSettings({});
+        const imageOfDaySettings = widgetType === 'image_of_day'
+            ? normalizedImageOfDaySettings(preference.settings || {})
+            : normalizedImageOfDaySettings({});
         const currentGalleryId = archiveViewerSettings.gallery_id
             ? String(archiveViewerSettings.gallery_id)
             : '';
@@ -2041,6 +2170,25 @@
             customTitleInput.disabled = !config.fields.customTitle
                 || widgetType !== 'archive_viewer'
                 || archiveViewerSettings.title_mode !== 'custom';
+        }
+
+        if (recentDaysField) {
+            recentDaysField.hidden = !config.fields.recentDays;
+            recentDaysField.style.display = config.fields.recentDays ? '' : 'none';
+        }
+        recentDaysInputs.forEach(function (input) {
+            input.checked = Number.parseInt(input.value, 10) === recentUploadsSettings.recent_days;
+            input.disabled = !config.fields.recentDays;
+        });
+
+        if (imageScopeSelect) {
+            imageScopeSelect.value = imageOfDaySettings.image_scope;
+            imageScopeSelect.disabled = !config.fields.imageScope;
+        }
+
+        if (imageScopeField) {
+            imageScopeField.hidden = !config.fields.imageScope;
+            imageScopeField.style.display = config.fields.imageScope ? '' : 'none';
         }
 
         syncWidgetSettingsFieldVisibility(popover, widgetType);
@@ -2141,6 +2289,58 @@
         customTitleInput.dataset.widgetSettingsCustomTitle = '';
         customTitleLabel.appendChild(customTitleInput);
 
+        const recentDaysField = document.createElement('fieldset');
+        recentDaysField.className = 'widget-settings-popover-field widget-settings-popover-radio-group';
+        recentDaysField.dataset.widgetSettingsRecentDaysField = '';
+        recentDaysField.hidden = true;
+
+        const recentDaysLegend = document.createElement('legend');
+        recentDaysLegend.textContent = 'Days of Recent Images';
+        recentDaysField.appendChild(recentDaysLegend);
+
+        const recentDaysChoices = document.createElement('div');
+        recentDaysChoices.className = 'widget-settings-radio-options';
+
+        [1, 3, 7, 14].forEach(function (days) {
+            const optionLabel = document.createElement('label');
+            optionLabel.className = 'widget-settings-radio-option';
+
+            const optionInput = document.createElement('input');
+            optionInput.type = 'radio';
+            optionInput.name = 'widget-settings-recent-days';
+            optionInput.value = String(days);
+            optionInput.dataset.widgetSettingsRecentDays = '';
+
+            const optionText = document.createElement('span');
+            optionText.textContent = String(days);
+
+            optionLabel.append(optionInput, optionText);
+            recentDaysChoices.appendChild(optionLabel);
+        });
+
+        recentDaysField.appendChild(recentDaysChoices);
+
+        const imageScopeLabel = document.createElement('label');
+        imageScopeLabel.className = 'widget-settings-popover-field';
+        imageScopeLabel.dataset.widgetSettingsImageScopeField = '';
+        imageScopeLabel.hidden = true;
+        imageScopeLabel.textContent = 'Image Source';
+
+        const imageScopeSelect = document.createElement('select');
+        imageScopeSelect.dataset.widgetSettingsImageScope = '';
+
+        [
+            ['owned', 'My archives'],
+            ['shared', 'Accessible archives not owned by me'],
+            ['all', 'All accessible archives'],
+        ].forEach(function (entry) {
+            const option = document.createElement('option');
+            option.value = entry[0];
+            option.textContent = entry[1];
+            imageScopeSelect.appendChild(option);
+        });
+        imageScopeLabel.appendChild(imageScopeSelect);
+
         const status = document.createElement('p');
         status.className = 'meta';
         status.dataset.widgetSettingsStatus = '';
@@ -2156,7 +2356,17 @@
 
         actions.appendChild(saveButton);
 
-        popover.append(title, styleLabel, galleryLabel, titleLabel, customTitleLabel, status, actions);
+        popover.append(
+            title,
+            styleLabel,
+            galleryLabel,
+            titleLabel,
+            customTitleLabel,
+            recentDaysField,
+            imageScopeLabel,
+            status,
+            actions
+        );
         document.body.appendChild(popover);
 
         saveButton.addEventListener('click', function () {
@@ -2170,6 +2380,7 @@
 
         gallerySelect.addEventListener('change', function () {
             syncWidgetSettingsSaveState(popover);
+            queueImmediateWidgetSettingsSave(popover, 'gallery');
         });
 
         titleModeSelect.addEventListener('change', function () {
@@ -2181,6 +2392,18 @@
         customTitleInput.addEventListener('input', function () {
             syncArchiveViewerTitleFieldState(popover);
             syncWidgetSettingsSaveState(popover);
+        });
+
+        recentDaysChoices.querySelectorAll('[data-widget-settings-recent-days]').forEach(function (input) {
+            input.addEventListener('change', function () {
+                syncWidgetSettingsSaveState(popover);
+                queueImmediateWidgetSettingsSave(popover, 'recent_days');
+            });
+        });
+
+        imageScopeSelect.addEventListener('change', function () {
+            syncWidgetSettingsSaveState(popover);
+            queueImmediateWidgetSettingsSave(popover, 'image_scope');
         });
 
         document.addEventListener('click', function (event) {
@@ -2225,12 +2448,22 @@
 
         const customTitleField = popover.querySelector('[data-widget-settings-custom-title-field]');
         const customTitleInput = popover.querySelector('[data-widget-settings-custom-title]');
+        const recentDaysField = popover.querySelector('[data-widget-settings-recent-days-field]');
+        const imageScopeField = popover.querySelector('[data-widget-settings-image-scope-field]');
         const showCustomTitle = Boolean(customTitleInput) && customTitleInput.disabled === false;
 
         if (customTitleField) {
             customTitleField.hidden = !showCustomTitle;
             customTitleField.style.display = showCustomTitle ? '' : 'none';
             customTitleField.setAttribute('aria-hidden', showCustomTitle ? 'false' : 'true');
+        }
+
+        if (recentDaysField && recentDaysField.hidden) {
+            recentDaysField.style.display = 'none';
+        }
+
+        if (imageScopeField && imageScopeField.hidden) {
+            imageScopeField.style.display = 'none';
         }
     }
 
@@ -2267,6 +2500,8 @@
         const archiveSelect = popover.querySelector('[data-widget-settings-gallery]');
         const titleModeSelect = popover.querySelector('[data-widget-settings-title-mode]');
         const customTitleInput = popover.querySelector('[data-widget-settings-custom-title]');
+        const recentDaysInput = popover.querySelector('[data-widget-settings-recent-days]:checked');
+        const imageScopeSelect = popover.querySelector('[data-widget-settings-image-scope]');
         const draft = {
             style_slug: styleSelect?.value || defaultStyleSlugForWidgetType(widgetType) || '',
             settings: {},
@@ -2276,6 +2511,14 @@
             draft.settings.gallery_id = archiveSelect?.value ? String(archiveSelect.value) : '';
             draft.settings.title_mode = normalizedArchiveViewerTitleMode(titleModeSelect?.value);
             draft.settings.custom_title = (customTitleInput?.value || '').trim().replace(/\s+/g, ' ').slice(0, 120);
+        } else if (widgetType === 'recent_uploads') {
+            draft.settings.recent_days = normalizedRecentUploadsSettings({
+                recent_days: recentDaysInput?.value,
+            }).recent_days;
+        } else if (widgetType === 'image_of_day') {
+            draft.settings.image_scope = normalizedImageOfDaySettings({
+                image_scope: imageScopeSelect?.value,
+            }).image_scope;
         }
 
         return draft;
@@ -2302,7 +2545,7 @@
         const currentDraft = currentWidgetSettingsDraft(popover);
         const savedDraft = savedWidgetSettingsDraft(popover);
         const payload = {
-            style_slug: currentDraft.style_slug,
+            style_slug: currentDraft.style_slug || null,
             settings: {},
         };
 
@@ -2312,6 +2555,10 @@
                 : null;
             payload.settings.title_mode = currentDraft.settings?.title_mode || 'default';
             payload.settings.custom_title = savedDraft.settings?.custom_title || '';
+        } else if (widgetType === 'recent_uploads') {
+            payload.settings.recent_days = currentDraft.settings?.recent_days || 7;
+        } else if (widgetType === 'image_of_day') {
+            payload.settings.image_scope = currentDraft.settings?.image_scope || 'owned';
         }
 
         return payload;
@@ -2325,7 +2572,12 @@
         const widgetType = popover.dataset.widgetType || '';
         const shouldApplyImmediately = field === 'style'
             ? widgetSupportsImmediateStyleApply(widgetType)
-            : (field === 'title_mode' && widgetSupportsImmediateTitleModeApply(widgetType));
+            : (
+                (field === 'title_mode' && widgetSupportsImmediateTitleModeApply(widgetType))
+                || (field === 'gallery' && widgetSupportsImmediateGalleryApply(widgetType))
+                || (field === 'recent_days' && widgetSupportsImmediateRecentDaysApply(widgetType))
+                || (field === 'image_scope' && widgetSupportsImmediateImageScopeApply(widgetType))
+            );
 
         if (!shouldApplyImmediately) {
             return;
@@ -2347,8 +2599,8 @@
         const savedState = savedWidgetSettingsDraft(popover);
 
         if (widgetType === 'archive_viewer') {
-            return String(currentState.settings?.gallery_id || '') !== String(savedState.settings?.gallery_id || '')
-                || currentState.settings?.custom_title !== (savedState.settings?.custom_title || '');
+            return currentState.settings?.title_mode === 'custom'
+                && currentState.settings?.custom_title !== (savedState.settings?.custom_title || '');
         }
 
         return false;
@@ -2368,6 +2620,8 @@
         const archiveSelect = popover.querySelector('[data-widget-settings-gallery]');
         const titleModeSelect = popover.querySelector('[data-widget-settings-title-mode]');
         const customTitleInput = popover.querySelector('[data-widget-settings-custom-title]');
+        const recentDaysInputs = popover.querySelectorAll('[data-widget-settings-recent-days]');
+        const imageScopeSelect = popover.querySelector('[data-widget-settings-image-scope]');
         const status = popover.querySelector('[data-widget-settings-status]');
         const isDirty = widgetSettingsHasPendingApplyChanges(popover);
 
@@ -2389,6 +2643,12 @@
                 && normalizedArchiveViewerTitleMode(titleModeSelect?.value) === 'custom';
             customTitleInput.disabled = Boolean(isSaving) || !showCustomTitle;
         }
+        recentDaysInputs.forEach(function (input) {
+            input.disabled = Boolean(isSaving) || !config.fields.recentDays;
+        });
+        if (imageScopeSelect) {
+            imageScopeSelect.disabled = Boolean(isSaving) || !config.fields.imageScope;
+        }
         syncCustomTitleFieldVisibility(popover);
         if (status && canSaveSettings && !isSaving && !isDirty && status.textContent === 'Applying changes...') {
             status.textContent = '';
@@ -2404,6 +2664,10 @@
         const titleField = popover.querySelector('[data-widget-settings-title-field]');
         const titleModeSelect = popover.querySelector('[data-widget-settings-title-mode]');
         const customTitleInput = popover.querySelector('[data-widget-settings-custom-title]');
+        const recentDaysField = popover.querySelector('[data-widget-settings-recent-days-field]');
+        const recentDaysInput = popover.querySelector('[data-widget-settings-recent-days]:checked');
+        const imageScopeField = popover.querySelector('[data-widget-settings-image-scope-field]');
+        const imageScopeSelect = popover.querySelector('[data-widget-settings-image-scope]');
         const status = popover.querySelector('[data-widget-settings-status]');
         const requestMode = options?.mode === 'immediate' ? 'immediate' : 'apply';
         const requestPayload = options?.payload || {
@@ -2418,6 +2682,16 @@
             if (widgetType === 'archive_viewer' && titleField && titleField.hidden === false) {
                 requestPayload.settings.title_mode = normalizedArchiveViewerTitleMode(titleModeSelect?.value);
                 requestPayload.settings.custom_title = (customTitleInput?.value || '').trim().replace(/\s+/g, ' ').slice(0, 120);
+            }
+            if (widgetType === 'recent_uploads' && recentDaysField && recentDaysField.hidden === false) {
+                requestPayload.settings.recent_days = normalizedRecentUploadsSettings({
+                    recent_days: recentDaysInput?.value,
+                }).recent_days;
+            }
+            if (widgetType === 'image_of_day' && imageScopeField && imageScopeField.hidden === false) {
+                requestPayload.settings.image_scope = normalizedImageOfDaySettings({
+                    image_scope: imageScopeSelect?.value,
+                }).image_scope;
             }
         }
 
@@ -2471,6 +2745,10 @@
                 if (payload && payload.preference && payload.preference.widget_id) {
                     if (payload.preference.widget_type === 'archive_viewer') {
                         payload.preference.settings = normalizedArchiveViewerSettings(payload.preference.settings || {});
+                    } else if (payload.preference.widget_type === 'recent_uploads') {
+                        payload.preference.settings = normalizedRecentUploadsSettings(payload.preference.settings || {});
+                    } else if (payload.preference.widget_type === 'image_of_day') {
+                        payload.preference.settings = normalizedImageOfDaySettings(payload.preference.settings || {});
                     }
                     widgetPreferences[payload.preference.widget_id] = payload.preference;
                     document.querySelectorAll('.dash-widget[data-widget-id="' + payload.preference.widget_id + '"]').forEach(function (widgetElement) {
@@ -2505,7 +2783,15 @@
                     style_slug: payload?.preference?.style_slug || defaultStyleSlugForWidgetType(widgetType) || '',
                     settings: payload?.preference?.widget_type === 'archive_viewer'
                         ? normalizedArchiveViewerSettings(payload.preference.settings || {})
-                        : (payload?.preference?.settings || {}),
+                        : (
+                            payload?.preference?.widget_type === 'recent_uploads'
+                                ? normalizedRecentUploadsSettings(payload.preference.settings || {})
+                                : (
+                                    payload?.preference?.widget_type === 'image_of_day'
+                                        ? normalizedImageOfDaySettings(payload.preference.settings || {})
+                                        : (payload?.preference?.settings || {})
+                                )
+                        ),
                 });
                 if (requestMode === 'apply') {
                     popover.dataset.initialState = popover.dataset.lastSavedState;

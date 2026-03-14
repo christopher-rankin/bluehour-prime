@@ -456,4 +456,154 @@ class ExampleTest extends TestCase
             (string) $response->json('html')
         );
     }
+
+    public function test_recent_uploads_widget_can_filter_by_recent_days(): void
+    {
+        $user = User::factory()->create();
+        $gallery = Gallery::create([
+            'title' => 'Recent Uploads Test',
+            'slug' => 'recent-uploads-test',
+            'description' => 'Recent uploads widget test gallery',
+            'visibility' => 'restricted',
+            'owner_user_id' => $user->id,
+        ]);
+
+        $newImage = Image::create([
+            'owner_user_id' => $user->id,
+            'original_filename' => 'new-image.jpg',
+            'stored_filename' => 'new-image.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 1200,
+            'height' => 900,
+            'filesize_bytes' => 2048,
+            'checksum' => str_repeat('d', 64),
+            'original_blob' => 'new-image-binary',
+            'metadata_json' => [],
+        ]);
+        $newImage->forceFill(['created_at' => now()->subHours(6), 'updated_at' => now()->subHours(6)])->save();
+
+        $oldImage = Image::create([
+            'owner_user_id' => $user->id,
+            'original_filename' => 'old-image.jpg',
+            'stored_filename' => 'old-image.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 1200,
+            'height' => 900,
+            'filesize_bytes' => 2048,
+            'checksum' => str_repeat('e', 64),
+            'original_blob' => 'old-image-binary',
+            'metadata_json' => [],
+        ]);
+        $oldImage->forceFill(['created_at' => now()->subDays(10), 'updated_at' => now()->subDays(10)])->save();
+
+        GalleryImage::create([
+            'gallery_id' => $gallery->id,
+            'image_id' => $newImage->id,
+            'sort_order' => 1,
+        ]);
+        GalleryImage::create([
+            'gallery_id' => $gallery->id,
+            'image_id' => $oldImage->id,
+            'sort_order' => 2,
+        ]);
+
+        $user->homepage_widget_layout = [
+            ['id' => 'recent_uploads-1', 'type' => 'recent_uploads', 'x' => 0, 'y' => 0, 'w' => 12, 'h' => 8],
+            ['id' => 'quick_upload-1', 'type' => 'quick_upload', 'x' => 12, 'y' => 0, 'w' => 6, 'h' => 4],
+        ];
+        $user->save();
+
+        $response = $this->actingAs($user)->putJson(route('home.widget.settings', ['widgetId' => 'recent_uploads-1']), [
+            'style_slug' => 'image-frame',
+            'settings' => [
+                'recent_days' => 1,
+            ],
+        ]);
+
+        $response->assertOk();
+        $response->assertJsonPath('preference.settings.recent_days', 1);
+        $this->assertStringContainsString('new-image.jpg', (string) $response->json('html'));
+        $this->assertStringNotContainsString('old-image.jpg', (string) $response->json('html'));
+        $this->assertStringContainsString('loading="lazy"', (string) $response->json('html'));
+    }
+
+    public function test_image_of_day_widget_can_use_shared_image_source_scope(): void
+    {
+        $viewer = User::factory()->create();
+        $owner = User::factory()->create();
+
+        $ownedGallery = Gallery::create([
+            'title' => 'Owned Image Pool',
+            'slug' => 'owned-image-pool',
+            'description' => 'Owned images',
+            'visibility' => 'restricted',
+            'owner_user_id' => $viewer->id,
+        ]);
+        $sharedGallery = Gallery::create([
+            'title' => 'Shared Image Pool',
+            'slug' => 'shared-image-pool',
+            'description' => 'Shared images',
+            'visibility' => 'restricted',
+            'owner_user_id' => $owner->id,
+        ]);
+
+        \App\Models\GalleryPermission::create([
+            'gallery_id' => $sharedGallery->id,
+            'user_id' => $viewer->id,
+            'permission' => 'view',
+        ]);
+
+        $ownedImage = Image::create([
+            'owner_user_id' => $viewer->id,
+            'original_filename' => 'owned-image.jpg',
+            'stored_filename' => 'owned-image.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 1200,
+            'height' => 900,
+            'filesize_bytes' => 2048,
+            'checksum' => str_repeat('f', 64),
+            'original_blob' => 'owned-image-binary',
+            'metadata_json' => [],
+        ]);
+        $sharedImage = Image::create([
+            'owner_user_id' => $owner->id,
+            'original_filename' => 'shared-image.jpg',
+            'stored_filename' => 'shared-image.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 1200,
+            'height' => 900,
+            'filesize_bytes' => 2048,
+            'checksum' => str_repeat('1', 64),
+            'original_blob' => 'shared-image-binary',
+            'metadata_json' => [],
+        ]);
+
+        GalleryImage::create([
+            'gallery_id' => $ownedGallery->id,
+            'image_id' => $ownedImage->id,
+            'sort_order' => 1,
+        ]);
+        GalleryImage::create([
+            'gallery_id' => $sharedGallery->id,
+            'image_id' => $sharedImage->id,
+            'sort_order' => 1,
+        ]);
+
+        $viewer->homepage_widget_layout = [
+            ['id' => 'image_of_day-1', 'type' => 'image_of_day', 'x' => 0, 'y' => 0, 'w' => 12, 'h' => 8],
+            ['id' => 'quick_upload-1', 'type' => 'quick_upload', 'x' => 12, 'y' => 0, 'w' => 6, 'h' => 4],
+        ];
+        $viewer->save();
+
+        $response = $this->actingAs($viewer)->putJson(route('home.widget.settings', ['widgetId' => 'image_of_day-1']), [
+            'settings' => [
+                'image_scope' => 'shared',
+            ],
+        ]);
+
+        $response->assertOk();
+        $response->assertJsonPath('preference.settings.image_scope', 'shared');
+        $this->assertStringContainsString('shared-image.jpg', (string) $response->json('html'));
+        $this->assertStringNotContainsString('owned-image.jpg', (string) $response->json('html'));
+    }
 }

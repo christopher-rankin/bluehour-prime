@@ -31,6 +31,7 @@
                 <option value="quick_upload">Quick Upload</option>
                 <option value="recent_uploads">Recent Image Uploads</option>
                 <option value="archive_viewer">Archive Viewer</option>
+                <option value="image_of_day">Image of the Day</option>
             </select>
             <button id="dashboard-add-widget" type="button">Add Widget</button>
             <button id="dashboard-reset-layout" type="button" class="dashboard-reset-btn">Reset Layout</button>
@@ -140,6 +141,21 @@
                 'archiveViewer' => [
                     'gallery' => null,
                     'images' => collect(),
+                ],
+            ])
+        </div>
+    </template>
+
+    <template id="widget-template-image_of_day">
+        <div>
+            @include('home.widgets.image-of-day', [
+                'imageOfDay' => [
+                    'gallery' => null,
+                    'image' => null,
+                    'thumb_url' => null,
+                    'display_url' => null,
+                    'show_url' => null,
+                    'image_scope' => 'owned',
                 ],
             ])
         </div>

@@ -42,6 +42,9 @@
                                     class="archive-viewer-thumb"
                                     src="{{ $link['thumb_url'] }}"
                                     alt="{{ $image->original_filename }}"
+                                    loading="lazy"
+                                    decoding="async"
+                                    fetchpriority="low"
                                 >
                             </a>
                         </div>

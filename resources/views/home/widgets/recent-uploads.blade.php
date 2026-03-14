@@ -27,11 +27,17 @@
                         class="recent-upload-thumb"
                         src="{{ $link['thumb_url'] }}"
                         alt="{{ $image->original_filename }}"
+                        loading="lazy"
+                        decoding="async"
+                        fetchpriority="low"
                     >
                     <span class="recent-upload-hover-preview" aria-hidden="true">
                         <img
                             src="{{ route('images.variant', [$gallery, $image, 'display']) }}"
                             alt="{{ $image->original_filename }} preview"
+                            loading="lazy"
+                            decoding="async"
+                            fetchpriority="low"
                         >
                     </span>
                     </a>

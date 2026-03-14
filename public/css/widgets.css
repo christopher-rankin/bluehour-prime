@@ -645,3 +645,50 @@
 .dash-widget[data-widget-type="archive_viewer"][data-card-style="archive-contact-sheet"] .archive-viewer-body {
     padding: 0.35rem 0.42rem 0.42rem;
 }
+
+.image-of-day-widget {
+    display: grid;
+    gap: 0.7rem;
+    align-content: start;
+    min-height: 100%;
+}
+
+.image-of-day-hero {
+    display: block;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--card) 90%, black 10%);
+}
+
+.image-of-day-image {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    display: block;
+    object-fit: cover;
+    object-position: center;
+}
+
+.image-of-day-body {
+    display: grid;
+    gap: 0.16rem;
+}
+
+.image-of-day-kicker,
+.image-of-day-empty {
+    margin: 0;
+}
+
+.image-of-day-title {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.2;
+}
+
+.image-of-day-title a {
+    text-decoration: none;
+}
+
+.image-of-day-title a:hover {
+    text-decoration: underline;
+}
