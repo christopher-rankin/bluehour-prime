@@ -74,6 +74,42 @@ class QuickUploadTest extends TestCase
         ]);
     }
 
+    public function test_quick_upload_apply_can_target_a_selected_archive(): void
+    {
+        $user = User::factory()->create();
+
+        $selectedGallery = Gallery::create([
+            'title' => 'Ready Room',
+            'slug' => 'ready-room',
+            'description' => 'Direct destination',
+            'visibility' => 'restricted',
+            'owner_user_id' => $user->id,
+        ]);
+
+        $this->actingAs($user)->post(route('upload.quick'), [
+            'image' => UploadedFile::fake()->image('corridor.jpg', 900, 600),
+        ]);
+
+        $response = $this->actingAs($user)->post(route('upload.quick.apply'), [
+            'gallery_id' => $selectedGallery->id,
+        ]);
+
+        $response->assertOk();
+        $response->assertJson([
+            'saved' => true,
+            'saved_count' => 1,
+            'gallery' => [
+                'id' => $selectedGallery->id,
+                'title' => 'Ready Room',
+            ],
+        ]);
+
+        $this->assertDatabaseHas('gallery_images', [
+            'gallery_id' => $selectedGallery->id,
+        ]);
+        $this->assertSame(0, Gallery::where('owner_user_id', $user->id)->where('title', 'Quick Upload')->count());
+    }
+
     public function test_quick_upload_cancel_discards_staged_images(): void
     {
         $user = User::factory()->create();

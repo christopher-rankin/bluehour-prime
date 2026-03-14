@@ -30,6 +30,16 @@
                 data-quick-upload-input
             >
         </div>
+
+        <label class="quick-upload-target-field">
+            <span class="meta">Destination</span>
+            <select data-quick-upload-gallery>
+                <option value="">Quick Upload archive</option>
+                @foreach (($manageableGalleries ?? []) as $gallery)
+                    <option value="{{ $gallery['id'] }}">{{ $gallery['title'] }}</option>
+                @endforeach
+            </select>
+        </label>
     </form>
 
     <div class="quick-upload-thumb-list" data-quick-upload-list>

@@ -156,6 +156,9 @@ class UploadController extends Controller
     public function quickApply(Request $request): JsonResponse
     {
         $user = $request->user();
+        $data = $request->validate([
+            'gallery_id' => ['nullable', 'integer'],
+        ]);
         $drafts = QuickUploadDraft::query()
             ->with('variants')
             ->where('owner_user_id', $user->id)
@@ -168,8 +171,25 @@ class UploadController extends Controller
             ], 422);
         }
 
-        [$gallery, $savedCount] = DB::transaction(function () use ($user, $drafts): array {
-            [$gallery] = $this->ensureQuickUploadGallery($user);
+        $selectedGalleryId = isset($data['gallery_id']) ? (int) $data['gallery_id'] : null;
+        $selectedGallery = null;
+
+        if ($selectedGalleryId) {
+            $selectedGallery = $this->manageableQuickUploadTarget($user, $selectedGalleryId);
+            if (! $selectedGallery) {
+                return response()->json([
+                    'message' => 'That archive is not available for quick upload.',
+                ], 422);
+            }
+        }
+
+        [$gallery, $savedCount] = DB::transaction(function () use ($user, $drafts, $selectedGallery): array {
+            $gallery = $selectedGallery;
+
+            if (! $gallery instanceof Gallery) {
+                [$gallery] = $this->ensureQuickUploadGallery($user);
+            }
+
             $nextSortOrder = (int) GalleryImage::where('gallery_id', $gallery->id)->max('sort_order');
 
             foreach ($drafts as $draft) {
@@ -193,6 +213,7 @@ class UploadController extends Controller
             'saved' => true,
             'saved_count' => $savedCount,
             'gallery' => [
+                'id' => $gallery->id,
                 'title' => $gallery->title,
                 'url' => route('galleries.show', $gallery),
             ],
@@ -252,28 +273,37 @@ class UploadController extends Controller
     private function manageableGalleries(Request $request)
     {
         $user = $request->user();
-        $columns = [
-            'id',
-            'title',
-            'slug',
-            'visibility',
-            'owner_user_id',
-            'preview_image_mime_type',
-            'preview_image_size_bytes',
-        ];
-
-        if ($user->isAdmin()) {
-            return Gallery::select($columns)
-                ->with('owner:id,display_name')
-                ->orderBy('title')
-                ->get();
-        }
-
-        return Gallery::select($columns)
+        return $this->manageableGalleryQuery($user)
+            ->select([
+                'id',
+                'title',
+                'slug',
+                'visibility',
+                'owner_user_id',
+                'preview_image_mime_type',
+                'preview_image_size_bytes',
+            ])
             ->with('owner:id,display_name')
-            ->where('owner_user_id', $user->id)
             ->orderBy('title')
             ->get();
+    }
+
+    private function manageableGalleryQuery(User $user)
+    {
+        $query = Gallery::query();
+
+        if (! $user->isAdmin()) {
+            $query->where('owner_user_id', $user->id);
+        }
+
+        return $query;
+    }
+
+    private function manageableQuickUploadTarget(User $user, int $galleryId): ?Gallery
+    {
+        return $this->manageableGalleryQuery($user)
+            ->where('id', $galleryId)
+            ->first();
     }
 
     private function storeUploadedImage(UploadedFile $file, int $ownerUserId): Image

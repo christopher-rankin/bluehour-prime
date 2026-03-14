@@ -606,4 +606,78 @@ class ExampleTest extends TestCase
         $this->assertStringContainsString('shared-image.jpg', (string) $response->json('html'));
         $this->assertStringNotContainsString('owned-image.jpg', (string) $response->json('html'));
     }
+
+    public function test_random_imagery_widget_can_use_owned_image_source_scope(): void
+    {
+        $viewer = User::factory()->create();
+        $owner = User::factory()->create();
+
+        $ownedGallery = Gallery::create([
+            'title' => 'Owned Image Pool',
+            'slug' => 'owned-image-pool',
+            'description' => 'Owned images',
+            'visibility' => 'restricted',
+            'owner_user_id' => $viewer->id,
+        ]);
+        $otherGallery = Gallery::create([
+            'title' => 'Other Image Pool',
+            'slug' => 'other-image-pool',
+            'description' => 'Other images',
+            'visibility' => 'public',
+            'owner_user_id' => $owner->id,
+        ]);
+
+        $ownedImage = Image::create([
+            'owner_user_id' => $viewer->id,
+            'original_filename' => 'owned-image.jpg',
+            'stored_filename' => 'owned-image.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 1200,
+            'height' => 900,
+            'filesize_bytes' => 2048,
+            'checksum' => str_repeat('e', 64),
+            'original_blob' => 'owned-image-binary',
+            'metadata_json' => [],
+        ]);
+        $otherImage = Image::create([
+            'owner_user_id' => $owner->id,
+            'original_filename' => 'other-image.jpg',
+            'stored_filename' => 'other-image.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 1200,
+            'height' => 900,
+            'filesize_bytes' => 2048,
+            'checksum' => str_repeat('d', 64),
+            'original_blob' => 'other-image-binary',
+            'metadata_json' => [],
+        ]);
+
+        GalleryImage::create([
+            'gallery_id' => $ownedGallery->id,
+            'image_id' => $ownedImage->id,
+            'sort_order' => 1,
+        ]);
+        GalleryImage::create([
+            'gallery_id' => $otherGallery->id,
+            'image_id' => $otherImage->id,
+            'sort_order' => 1,
+        ]);
+
+        $viewer->homepage_widget_layout = [
+            ['id' => 'image_of_day-1', 'type' => 'image_of_day', 'x' => 0, 'y' => 0, 'w' => 12, 'h' => 8],
+            ['id' => 'quick_upload-1', 'type' => 'quick_upload', 'x' => 12, 'y' => 0, 'w' => 6, 'h' => 4],
+        ];
+        $viewer->save();
+
+        $response = $this->actingAs($viewer)->putJson(route('home.widget.settings', ['widgetId' => 'image_of_day-1']), [
+            'settings' => [
+                'image_scope' => 'owned',
+            ],
+        ]);
+
+        $response->assertOk();
+        $response->assertJsonPath('preference.settings.image_scope', 'owned');
+        $this->assertStringContainsString('owned-image.jpg', (string) $response->json('html'));
+        $this->assertStringNotContainsString('other-image.jpg', (string) $response->json('html'));
+    }
 }

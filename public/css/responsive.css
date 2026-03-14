@@ -16,7 +16,7 @@
         --header-nav-offset: 114px;
         --header-stack-shift: 35px;
         --breadcrumb-band-height: 2.35rem;
-        --header-content-offset: 65px;
+        --header-content-offset: 34px;
         --content-left-offset: calc((var(--header-logo-size) * 0.5) + 2px);
     }
 
@@ -36,7 +36,7 @@
         --header-stack-shift: 0px;
         --breadcrumb-band-height: auto;
         --header-divider-left: 0px;
-        --header-content-offset: 40px;
+        --header-content-offset: 24px;
         --content-left-offset: 0px;
         --breadcrumb-start: 0px;
         --flash-offset: 0px;

@@ -42,7 +42,7 @@ class HomeController extends Controller
     private const SINGLE_INSTANCE_WIDGET_TYPES = [
         'gallery_updates' => 'Only one Archive Updates widget can be added to the home page.',
         'recent_uploads' => 'Only one Recent Image Uploads widget can be added to the home page.',
-        'image_of_day' => 'Only one Image of the Day widget can be added to the home page.',
+        'image_of_day' => 'Only one Random Imagery widget can be added to the home page.',
     ];
 
     public function index(Request $request)
@@ -73,6 +73,7 @@ class HomeController extends Controller
         $widgetCardStyles = $this->widgetCardStyles();
         $widgetPreferences = $this->widgetPreferences($user, $widgetCardStyles);
         $viewableGalleries = $this->viewableGalleryOptions($user);
+        $manageableGalleries = $this->manageableGalleryOptions($user);
 
         return view('home', [
             'galleryUpdates' => $galleryUpdates,
@@ -83,6 +84,7 @@ class HomeController extends Controller
             'widgetCardStyles' => $widgetCardStyles,
             'widgetPreferences' => $widgetPreferences,
             'viewableGalleries' => $viewableGalleries,
+            'manageableGalleries' => $manageableGalleries,
             'archiveStats' => [
                 'last_login_text' => $lastLoginText,
                 'accessible_gallery_count' => $galleryCount,
@@ -622,6 +624,34 @@ class HomeController extends Controller
             ->all();
     }
 
+    private function manageableGalleryOptions(?User $user): array
+    {
+        if (! $user) {
+            return [];
+        }
+
+        $query = Gallery::query()
+            ->select(['id', 'title', 'owner_user_id']);
+
+        if (! $user->isAdmin()) {
+            $query->where('owner_user_id', $user->id);
+        }
+
+        return $query
+            ->orderBy('title')
+            ->get()
+            ->reject(function (Gallery $gallery) use ($user): bool {
+                return (int) $gallery->owner_user_id === (int) $user->id
+                    && $gallery->title === 'Quick Upload';
+            })
+            ->map(fn (Gallery $gallery): array => [
+                'id' => $gallery->id,
+                'title' => $gallery->title,
+            ])
+            ->values()
+            ->all();
+    }
+
     private function normalizedAccessibleGalleryId(?User $user, ?int $galleryId): ?int
     {
         if (! $user || ! $galleryId) {
@@ -765,8 +795,10 @@ class HomeController extends Controller
                 'gallery:id,title,slug,visibility,owner_user_id,preview_image_mime_type,preview_image_size_bytes',
                 'image:id,owner_user_id,original_filename,created_at',
                 'image.variants:id,image_id,variant_type,stored_filename',
-            ])
-            ->whereHas('gallery', function (Builder $galleryQuery) use ($user, $imageScope): void {
+            ]);
+
+        $query->where(function (Builder $scopeQuery) use ($user, $imageScope): void {
+            $scopeQuery->whereHas('gallery', function (Builder $galleryQuery) use ($user, $imageScope): void {
                 if ($imageScope === 'owned') {
                     $galleryQuery->where('owner_user_id', $user->id);
                     return;
@@ -779,8 +811,16 @@ class HomeController extends Controller
                 }
 
                 $galleryQuery->whereIn('id', $this->viewableGalleriesQuery($user)->select('galleries.id'));
-            })
-            ->whereHas('image')
+            });
+
+            if ($imageScope === 'owned') {
+                $scopeQuery->orWhereHas('image', function (Builder $imageQuery) use ($user): void {
+                    $imageQuery->where('owner_user_id', $user->id);
+                });
+            }
+        });
+
+        $query->whereHas('image')
             ->inRandomOrder();
 
         $galleryImage = $query->first();
@@ -814,7 +854,7 @@ class HomeController extends Controller
             'quick_upload' => 'Quick Upload',
             'recent_uploads' => 'Recent Image Uploads',
             'archive_viewer' => 'Archive Viewer',
-            'image_of_day' => 'Image of the Day',
+            'image_of_day' => 'Random Imagery',
             default => 'Widget',
         };
     }
