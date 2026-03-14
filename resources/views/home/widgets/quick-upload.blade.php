@@ -1,7 +1,6 @@
 @php
     $quickUploadDraftCount = $quickUploadDrafts->count();
     $quickUploadIsFull = $quickUploadDraftCount >= 10;
-    $quickUploadRemainingCount = max(0, 10 - $quickUploadDraftCount);
     $quickUploadStatus = $quickUploadIsFull
         ? '10 staged uploads ready to apply. Apply or Cancel before uploading more.'
         : ($quickUploadDraftCount > 0
@@ -20,8 +19,17 @@
         @csrf
         <div class="quick-upload-form-row">
             <button type="button" data-quick-upload-browse @disabled($quickUploadIsFull)>Browse</button>
-            <span class="meta quick-upload-status" data-quick-upload-status>{{ $quickUploadStatus }}</span>
-            <span class="meta quick-upload-capacity" data-quick-upload-capacity>{{ $quickUploadRemainingCount }} remaining</span>
+            <div class="quick-upload-feedback" data-quick-upload-feedback>
+                <span class="meta quick-upload-status" data-quick-upload-status hidden>{{ $quickUploadStatus }}</span>
+                <select data-quick-upload-gallery aria-label="Quick upload destination archive">
+                    <option value="">Quick Upload archive</option>
+                    @foreach (($manageableGalleries ?? []) as $gallery)
+                        <option value="{{ $gallery['id'] }}">{{ $gallery['title'] }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <span class="meta quick-upload-destination-name" data-quick-upload-destination-name>Quick Upload archive</span>
+            <span class="meta quick-upload-capacity" data-quick-upload-capacity>{{ $quickUploadDraftCount }} / 10</span>
             <input
                 class="quick-upload-input"
                 type="file"
@@ -30,16 +38,6 @@
                 data-quick-upload-input
             >
         </div>
-
-        <label class="quick-upload-target-field">
-            <span class="meta">Destination</span>
-            <select data-quick-upload-gallery>
-                <option value="">Quick Upload archive</option>
-                @foreach (($manageableGalleries ?? []) as $gallery)
-                    <option value="{{ $gallery['id'] }}">{{ $gallery['title'] }}</option>
-                @endforeach
-            </select>
-        </label>
     </form>
 
     <div class="quick-upload-thumb-list" data-quick-upload-list>

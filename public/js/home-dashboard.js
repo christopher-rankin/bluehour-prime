@@ -304,6 +304,26 @@
                 if (widgetHasSettingsButton(widget.type)) {
                     const tools = document.createElement('div');
                     tools.className = 'dash-widget-tools';
+                    if (widgetHasRefreshButton(widget.type)) {
+                        const refreshButton = createWidgetRefreshButton(widgetTitleForModel(widget));
+                        refreshButton.addEventListener('click', function (event) {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            if (isEditMode) {
+                                return;
+                            }
+
+                            const currentImageId = widgetElement.querySelector('[data-random-imagery-image-id]')?.dataset.randomImageryImageId || '';
+                            refreshWidgetInstancesByType(['image_of_day'], {
+                                onlyWidgetIds: [widget.id],
+                                query: {
+                                    refresh: 1,
+                                    exclude_image_id: currentImageId,
+                                },
+                            });
+                        });
+                        tools.appendChild(refreshButton);
+                    }
                     tools.appendChild(createWidgetSettingsButton(widgetTitleForModel(widget)));
                     headerAside.appendChild(tools);
                 }
@@ -1393,6 +1413,7 @@
             const widget = form.closest('.quick-upload-widget');
             const list = widget?.querySelector('[data-quick-upload-list]');
             const targetSelect = form.querySelector('[data-quick-upload-gallery]');
+            const statusField = form.querySelector('[data-quick-upload-status]');
 
             const setQuickUploadBusy = function (isBusy) {
                 if (widget) {
@@ -1406,11 +1427,16 @@
                 if (savedTarget && quickUploadTargetExists(savedTarget, targetSelect)) {
                     targetSelect.value = savedTarget;
                 }
+                updateQuickUploadDestinationName(targetSelect.value || '');
+                setQuickUploadFeedbackMode(widget, 'selector');
 
                 targetSelect.addEventListener('change', function () {
                     saveQuickUploadTarget(targetSelect.value || '');
                     syncQuickUploadTargetSelections(targetSelect.value || '', targetSelect);
+                    updateQuickUploadDestinationName(targetSelect.value || '');
                 });
+            } else if (statusField) {
+                setQuickUploadFeedbackMode(widget, 'status');
             }
 
             browseButton?.addEventListener('click', function () {
@@ -1422,19 +1448,18 @@
 
             input?.addEventListener('change', function () {
                 if (!(input?.files && input.files[0])) {
-                    updateQuickUploadStatus(describeQuickUploadQueue());
                     return;
                 }
 
                 if (countQuickUploadItems() >= maxQuickUploadItems) {
                     form.reset();
                     syncQuickUploadControlsState();
-                    updateQuickUploadStatus(describeQuickUploadQueue(countQuickUploadItems(), true));
+                    updateQuickUploadStatus(describeQuickUploadQueue(countQuickUploadItems(), true), { reveal: true });
                     return;
                 }
 
                 setQuickUploadBusy(true);
-                updateQuickUploadStatus('Uploading image...');
+                updateQuickUploadStatus('Uploading image...', { reveal: true });
 
                 fetch(form.action, {
                     method: 'POST',
@@ -1458,10 +1483,10 @@
                         }
 
                         form.reset();
-                        updateQuickUploadStatus(describeQuickUploadQueue(payload && payload.draft_count ? payload.draft_count : 1));
+                        updateQuickUploadStatus(describeQuickUploadQueue(payload && payload.draft_count ? payload.draft_count : 1), { reveal: true });
                     })
                     .catch(function (error) {
-                        updateQuickUploadStatus(error.message || 'Quick upload failed.');
+                        updateQuickUploadStatus(error.message || 'Quick upload failed.', { reveal: true });
                     })
                     .finally(function () {
                         setQuickUploadBusy(false);
@@ -1470,7 +1495,7 @@
 
             widget?.querySelector('[data-quick-upload-apply]')?.addEventListener('click', function () {
                 setQuickUploadBusy(true);
-                updateQuickUploadStatus('Applying staged uploads...');
+                updateQuickUploadStatus('Applying staged uploads...', { reveal: true });
                 const selectedGalleryId = targetSelect?.value || '';
                 const requestBody = new FormData();
                 if (selectedGalleryId) {
@@ -1500,13 +1525,13 @@
                         updateQuickUploadStatus(payload && payload.saved_count
                             ? 'Applied ' + payload.saved_count + ' upload' + (payload.saved_count === 1 ? '' : 's') + ' to ' + appliedGalleryTitle + '.'
                             : 'Uploads applied.'
-                        );
+                        , { reveal: true });
                         refreshDashboardWidgets(['gallery_updates']);
                         refreshWidgetInstancesByType(['recent_uploads', 'archive_viewer', 'image_of_day']);
                         refreshLiveStats();
                     })
                     .catch(function (error) {
-                        updateQuickUploadStatus(error.message || 'Could not apply staged uploads.');
+                        updateQuickUploadStatus(error.message || 'Could not apply staged uploads.', { reveal: true });
                     })
                     .finally(function () {
                         setQuickUploadBusy(false);
@@ -1515,7 +1540,7 @@
 
             widget?.querySelector('[data-quick-upload-cancel]')?.addEventListener('click', function () {
                 setQuickUploadBusy(true);
-                updateQuickUploadStatus('Discarding staged uploads...');
+                updateQuickUploadStatus('Discarding staged uploads...', { reveal: true });
 
                 fetch('/upload/quick/cancel', {
                     method: 'POST',
@@ -1539,10 +1564,10 @@
                         updateQuickUploadStatus(count > 0
                             ? 'Discarded ' + count + ' staged upload' + (count === 1 ? '' : 's') + '.'
                             : 'No staged uploads to discard.'
-                        );
+                        , { reveal: true });
                     })
                     .catch(function (error) {
-                        updateQuickUploadStatus(error.message || 'Could not cancel staged uploads.');
+                        updateQuickUploadStatus(error.message || 'Could not cancel staged uploads.', { reveal: true });
                     })
                     .finally(function () {
                         setQuickUploadBusy(false);
@@ -1564,7 +1589,7 @@
                 }
 
                 setQuickUploadBusy(true);
-                updateQuickUploadStatus('Discarding staged image...');
+                updateQuickUploadStatus('Discarding staged image...', { reveal: true });
 
                 fetch(removeUrl, {
                     method: 'POST',
@@ -1586,10 +1611,10 @@
                         removeQuickUploadItem(payload && payload.draft_id ? payload.draft_id : draftId);
                         updateQuickUploadStatus(describeQuickUploadQueue(
                             payload && typeof payload.draft_count === 'number' ? payload.draft_count : countQuickUploadItems()
-                        ));
+                        ), { reveal: true });
                     })
                     .catch(function (error) {
-                        updateQuickUploadStatus(error.message || 'Could not discard staged image.');
+                        updateQuickUploadStatus(error.message || 'Could not discard staged image.', { reveal: true });
                     })
                     .finally(function () {
                         setQuickUploadBusy(false);
@@ -1598,7 +1623,7 @@
 
             syncQuickUploadControlsState();
             syncQuickUploadTargetSelections(loadQuickUploadTarget());
-            updateQuickUploadStatus(describeQuickUploadQueue());
+            updateQuickUploadStatus(describeQuickUploadQueue(), { reveal: false });
         });
     }
 
@@ -1640,6 +1665,46 @@
             }
 
             selectElement.value = value;
+        });
+
+        updateQuickUploadDestinationName(value);
+    }
+
+    function setQuickUploadFeedbackMode(widget, mode) {
+        if (!widget) {
+            return;
+        }
+
+        widget.dataset.quickUploadFeedbackMode = mode === 'status' ? 'status' : 'selector';
+        const showStatus = widget.dataset.quickUploadFeedbackMode === 'status';
+        const statusField = widget.querySelector('[data-quick-upload-status]');
+        const targetSelect = widget.querySelector('[data-quick-upload-gallery]');
+
+        if (statusField) {
+            statusField.hidden = !showStatus;
+            statusField.style.display = showStatus ? '' : 'none';
+        }
+
+        if (targetSelect) {
+            targetSelect.hidden = showStatus;
+            targetSelect.style.display = showStatus ? 'none' : '';
+        }
+    }
+
+    function updateQuickUploadDestinationName(selectedValue) {
+        const currentValue = selectedValue || loadQuickUploadTarget();
+
+        document.querySelectorAll('.quick-upload-widget').forEach(function (widget) {
+            const targetSelect = widget.querySelector('[data-quick-upload-gallery]');
+            const nameField = widget.querySelector('[data-quick-upload-destination-name]');
+            if (!nameField) {
+                return;
+            }
+
+            const matchedOption = Array.from(targetSelect?.options || []).find(function (option) {
+                return option.value === currentValue;
+            });
+            nameField.textContent = matchedOption?.textContent?.trim() || 'Quick Upload archive';
         });
     }
 
@@ -1816,14 +1881,17 @@
         refreshWidgetInstancesByType(['archive_viewer', 'image_of_day']);
     }
 
-    function refreshWidgetInstancesByType(types) {
+    function refreshWidgetInstancesByType(types, options) {
         if (!widgetInstanceBaseUrl || !Array.isArray(types) || types.length === 0) {
             return Promise.resolve();
         }
 
+        const onlyWidgetIds = Array.isArray(options?.onlyWidgetIds) ? options.onlyWidgetIds.filter(Boolean) : null;
         const widgetIds = Array.from(document.querySelectorAll('.dash-widget[data-widget-id]'))
             .filter(function (widgetElement) {
-                return types.includes(widgetElement.dataset.widgetType || '');
+                const widgetId = widgetElement.dataset.widgetId || '';
+                return types.includes(widgetElement.dataset.widgetType || '')
+                    && (!onlyWidgetIds || onlyWidgetIds.includes(widgetId));
             })
             .map(function (widgetElement) {
                 return widgetElement.dataset.widgetId || '';
@@ -1835,7 +1903,7 @@
         }
 
         return Promise.all(widgetIds.map(function (widgetId) {
-            return fetch(widgetInstanceBaseUrl + '/' + encodeURIComponent(widgetId), {
+            return fetch(widgetInstanceUrl(widgetId, options?.query), {
                 headers: {
                     Accept: 'application/json',
                     'X-Requested-With': 'XMLHttpRequest',
@@ -1893,6 +1961,17 @@
         }));
     }
 
+    function widgetInstanceUrl(widgetId, query) {
+        const url = new URL(widgetInstanceBaseUrl + '/' + encodeURIComponent(widgetId), window.location.origin);
+        Object.entries(query || {}).forEach(function (entry) {
+            if (entry[1] === null || entry[1] === undefined || entry[1] === '') {
+                return;
+            }
+            url.searchParams.set(entry[0], String(entry[1]));
+        });
+        return url.toString();
+    }
+
     function syncQuickUploadControlsState() {
         const count = countQuickUploadItems();
         const hasItems = count > 0;
@@ -1927,7 +2006,8 @@
         return currentCount + ' staged upload' + (currentCount === 1 ? '' : 's') + ' ready to apply.';
     }
 
-    function updateQuickUploadStatus(message) {
+    function updateQuickUploadStatus(message, options) {
+        const revealStatus = options?.reveal === true;
         document.querySelectorAll('[data-quick-upload-status]').forEach(function (field) {
             const widgetElement = field.closest('.dash-widget');
             const compact = widgetElement?.dataset.widgetCompact === 'true';
@@ -1935,15 +2015,17 @@
 
             field.textContent = displayMessage;
             field.title = compact && displayMessage !== message ? message : '';
+            if (revealStatus) {
+                setQuickUploadFeedbackMode(field.closest('.quick-upload-widget'), 'status');
+            }
         });
     }
 
     function updateQuickUploadCapacity(count) {
         const currentCount = typeof count === 'number' ? count : countQuickUploadItems();
-        const remaining = Math.max(0, maxQuickUploadItems - currentCount);
 
         document.querySelectorAll('[data-quick-upload-capacity]').forEach(function (field) {
-            field.textContent = String(remaining) + ' remaining';
+            field.textContent = String(currentCount) + ' / ' + String(maxQuickUploadItems);
         });
     }
 
@@ -2020,6 +2102,10 @@
         return Object.values(config.fields).some(Boolean);
     }
 
+    function widgetHasRefreshButton(type) {
+        return type === 'image_of_day';
+    }
+
     function createWidgetSettingsButton(titleText) {
         const button = document.createElement('button');
         button.type = 'button';
@@ -2030,6 +2116,17 @@
         button.setAttribute('aria-haspopup', 'dialog');
         button.setAttribute('aria-expanded', 'false');
         button.textContent = '⚙';
+        return button;
+    }
+
+    function createWidgetRefreshButton(titleText) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'dash-widget-gear';
+        button.dataset.widgetRefreshButton = '';
+        button.setAttribute('aria-label', 'Refresh ' + titleText);
+        button.title = 'Refresh';
+        button.textContent = '↻';
         return button;
     }
 

@@ -225,12 +225,23 @@ class HomeController extends Controller
             'settings' => $this->normalizedWidgetSettings($user, (string) ($widget['type'] ?? ''), []),
         ];
 
+        $widgetType = (string) ($widget['type'] ?? '');
+        $html = $widgetType === 'image_of_day'
+            ? view('home.widgets.image-of-day', [
+                'imageOfDay' => $this->imageOfDayPayload(
+                    $user,
+                    $preference,
+                    $request->integer('exclude_image_id') ?: null
+                ),
+            ])->render()
+            : $this->renderWidgetBody($user, $widgetType, $preference);
+
         return response()->json([
             'widget_id' => $widgetId,
-            'type' => $widget['type'] ?? '',
-            'title' => $this->widgetTitle($user, (string) ($widget['type'] ?? ''), $preference),
+            'type' => $widgetType,
+            'title' => $this->widgetTitle($user, $widgetType, $preference),
             'preference' => $preference,
-            'html' => $this->renderWidgetBody($user, (string) ($widget['type'] ?? ''), $preference),
+            'html' => $html,
         ]);
     }
 
@@ -786,44 +797,14 @@ class HomeController extends Controller
         ];
     }
 
-    private function imageOfDayPayload(User $user, array $preference): array
+    private function imageOfDayPayload(User $user, array $preference, ?int $excludeImageId = null): array
     {
         $settings = $this->normalizedWidgetSettings($user, 'image_of_day', (array) ($preference['settings'] ?? []));
         $imageScope = $settings['image_scope'] ?? 'owned';
-        $query = GalleryImage::query()
-            ->with([
-                'gallery:id,title,slug,visibility,owner_user_id,preview_image_mime_type,preview_image_size_bytes',
-                'image:id,owner_user_id,original_filename,created_at',
-                'image.variants:id,image_id,variant_type,stored_filename',
-            ]);
-
-        $query->where(function (Builder $scopeQuery) use ($user, $imageScope): void {
-            $scopeQuery->whereHas('gallery', function (Builder $galleryQuery) use ($user, $imageScope): void {
-                if ($imageScope === 'owned') {
-                    $galleryQuery->where('owner_user_id', $user->id);
-                    return;
-                }
-
-                if ($imageScope === 'shared') {
-                    $galleryQuery->where('owner_user_id', '!=', $user->id)
-                        ->whereIn('id', $this->viewableGalleriesQuery($user)->select('galleries.id'));
-                    return;
-                }
-
-                $galleryQuery->whereIn('id', $this->viewableGalleriesQuery($user)->select('galleries.id'));
-            });
-
-            if ($imageScope === 'owned') {
-                $scopeQuery->orWhereHas('image', function (Builder $imageQuery) use ($user): void {
-                    $imageQuery->where('owner_user_id', $user->id);
-                });
-            }
-        });
-
-        $query->whereHas('image')
-            ->inRandomOrder();
-
-        $galleryImage = $query->first();
+        $galleryImage = $this->randomImageryQuery($user, $imageScope, $excludeImageId)->first();
+        if (! $galleryImage && $excludeImageId) {
+            $galleryImage = $this->randomImageryQuery($user, $imageScope)->first();
+        }
         if (! $galleryImage || ! $galleryImage->gallery || ! $galleryImage->image) {
             return [
                 'gallery' => null,
@@ -845,6 +826,45 @@ class HomeController extends Controller
             'show_url' => route('images.show', [$galleryImage->gallery, $galleryImage->image]),
             'image_scope' => $imageScope,
         ];
+    }
+
+    private function randomImageryQuery(User $user, string $imageScope, ?int $excludeImageId = null): Builder
+    {
+        $query = GalleryImage::query()
+            ->with([
+                'gallery:id,title,slug,visibility,owner_user_id,preview_image_mime_type,preview_image_size_bytes',
+                'image:id,owner_user_id,original_filename,created_at',
+                'image.variants:id,image_id,variant_type,stored_filename',
+            ])
+            ->where(function (Builder $scopeQuery) use ($user, $imageScope): void {
+                $scopeQuery->whereHas('gallery', function (Builder $galleryQuery) use ($user, $imageScope): void {
+                    if ($imageScope === 'owned') {
+                        $galleryQuery->where('owner_user_id', $user->id);
+                        return;
+                    }
+
+                    if ($imageScope === 'shared') {
+                        $galleryQuery->where('owner_user_id', '!=', $user->id)
+                            ->whereIn('id', $this->viewableGalleriesQuery($user)->select('galleries.id'));
+                        return;
+                    }
+
+                    $galleryQuery->whereIn('id', $this->viewableGalleriesQuery($user)->select('galleries.id'));
+                });
+
+                if ($imageScope === 'owned') {
+                    $scopeQuery->orWhereHas('image', function (Builder $imageQuery) use ($user): void {
+                        $imageQuery->where('owner_user_id', $user->id);
+                    });
+                }
+            })
+            ->whereHas('image');
+
+        if ($excludeImageId) {
+            $query->where('image_id', '!=', $excludeImageId);
+        }
+
+        return $query->inRandomOrder();
     }
 
     private function defaultWidgetTitle(string $widgetType): string

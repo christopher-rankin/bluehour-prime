@@ -37,27 +37,24 @@
 
 .quick-upload-form-row {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
     gap: 0.5rem;
     align-items: center;
 }
 
-.quick-upload-target-field {
-    display: grid;
-    gap: 0.28rem;
-    align-items: start;
-}
-
-.quick-upload-target-field span {
-    display: inline-block;
-}
-
-.quick-upload-target-field select {
-    width: min(100%, 20rem);
-}
-
 .dash-widget[data-widget-type="quick_upload"][data-widget-compact="true"] .quick-upload-form-row {
     align-items: center;
+}
+
+.quick-upload-feedback {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+}
+
+.quick-upload-feedback select {
+    width: min(100%, 18rem);
+    max-width: 100%;
 }
 
 .quick-upload-input {
@@ -80,6 +77,14 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.quick-upload-destination-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: right;
 }
 
 .quick-upload-capacity {

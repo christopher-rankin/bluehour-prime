@@ -6,7 +6,7 @@
     $showUrl = $imageOfDay['show_url'] ?? null;
 @endphp
 
-<div class="image-of-day-widget">
+<div class="image-of-day-widget" @if ($image) data-random-imagery-image-id="{{ $image->id }}" @endif>
     @if (! $gallery || ! $image || ! $showUrl)
         <p class="image-of-day-empty">No accessible images are available for this source yet.</p>
     @else
