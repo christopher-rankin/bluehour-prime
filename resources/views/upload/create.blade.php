@@ -6,7 +6,7 @@
 <section class="gallery-select-shell upload-page-shell">
     <h1 class="upload-page-title">Upload Images</h1>
 
-    <form id="upload-images-form" method="post" action="{{ route('upload.store') }}" enctype="multipart/form-data" class="stack-form">
+    <form id="upload-images-form" method="post" action="{{ route('upload.store') }}" enctype="multipart/form-data" class="stack-form" data-uuid-v7-sync-form>
         @csrf
         <label>Image files
             <input id="upload-images-input" class="upload-file-input" type="file" name="images[]" accept="image/*" multiple required>
@@ -24,7 +24,14 @@
             <div class="gallery-select-grid">
                 @foreach ($galleries as $gallery)
                     <label class="gallery-select-card">
-                        <input type="checkbox" name="gallery_ids[]" value="{{ $gallery->id }}" @checked(in_array((int) $gallery->id, $selectedGalleryIds, true))>
+                        <input
+                            type="checkbox"
+                            name="gallery_ids[]"
+                            value="{{ $gallery->id }}"
+                            data-uuid-v7-name="gallery_uuid_v7s[]"
+                            data-uuid-v7-value="{{ $gallery->uuid_v7_text }}"
+                            @checked(in_array((int) $gallery->id, $selectedGalleryIds, true))
+                        >
                         @if ($gallery->hasPreviewImage())
                             <img
                                 class="gallery-select-thumb"
@@ -55,4 +62,5 @@
 
 @section('scripts')
     <script src="{{ asset('js/upload-preview.js') }}?v={{ filemtime(public_path('js/upload-preview.js')) }}"></script>
+    <script src="{{ asset('js/form-uuid-v7-sync.js') }}?v={{ filemtime(public_path('js/form-uuid-v7-sync.js')) }}"></script>
 @endsection

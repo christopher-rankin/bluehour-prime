@@ -82,13 +82,17 @@ class LibraryController extends Controller
         $request->validate([
             'gallery_ids' => ['array'],
             'gallery_ids.*' => ['integer'],
+            'gallery_uuid_v7s' => ['array'],
+            'gallery_uuid_v7s.*' => ['uuid'],
         ]);
 
         $manageableIds = $this->manageableGalleries($request)->pluck('id')->all();
-        $selectedIds = collect($request->input('gallery_ids', []))
-            ->map(fn ($id) => (int) $id)
-            ->intersect($manageableIds)
-            ->values();
+        $selectedIds = collect($this->resolveModelPrimaryKeys(
+            Gallery::class,
+            $request->input('gallery_ids', []),
+            $request->input('gallery_uuid_v7s', []),
+            fn ($query) => $query->whereIn('id', $manageableIds)
+        ));
 
         $existingLinks = GalleryImage::where('image_id', $image->id)
             ->whereIn('gallery_id', $manageableIds)
@@ -152,6 +156,7 @@ class LibraryController extends Controller
         $user = $request->user();
         $columns = [
             'id',
+            'uuid_v7',
             'title',
             'slug',
             'visibility',

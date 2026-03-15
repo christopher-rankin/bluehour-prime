@@ -41,14 +41,17 @@ class UploadController extends Controller
             'images.*' => ['file', 'max:'.$maxUploadKilobytes],
             'gallery_ids' => ['array'],
             'gallery_ids.*' => ['integer'],
+            'gallery_uuid_v7s' => ['array'],
+            'gallery_uuid_v7s.*' => ['uuid'],
         ]);
 
         $files = $request->file('images', []);
-        $manageableIds = $this->manageableGalleries($request)->pluck('id')->all();
-        $selectedGalleryIds = collect($request->input('gallery_ids', []))
-            ->map(fn ($id) => (int) $id)
-            ->intersect($manageableIds)
-            ->values();
+        $selectedGalleryIds = collect($this->resolveModelPrimaryKeys(
+            Gallery::class,
+            $request->input('gallery_ids', []),
+            $request->input('gallery_uuid_v7s', []),
+            fn ($query) => $query->whereIn('id', $this->manageableGalleries($request)->pluck('id')->all())
+        ));
 
         $createdCount = 0;
         $skipped = [];
@@ -147,6 +150,7 @@ class UploadController extends Controller
             'draft_count' => $draftCount,
             'item' => [
                 'id' => $draft->id,
+                'uuid_v7' => $draft->uuid_v7_text,
                 'filename' => $draft->original_filename,
                 'thumb_url' => route('upload.quick.draft.thumb', $draft),
             ],
@@ -158,6 +162,7 @@ class UploadController extends Controller
         $user = $request->user();
         $data = $request->validate([
             'gallery_id' => ['nullable', 'integer'],
+            'gallery_uuid_v7' => ['nullable', 'uuid'],
         ]);
         $drafts = QuickUploadDraft::query()
             ->with('variants')
@@ -171,7 +176,12 @@ class UploadController extends Controller
             ], 422);
         }
 
-        $selectedGalleryId = isset($data['gallery_id']) ? (int) $data['gallery_id'] : null;
+        $selectedGalleryId = $this->resolveModelPrimaryKey(
+            Gallery::class,
+            $data['gallery_id'] ?? null,
+            $data['gallery_uuid_v7'] ?? null,
+            fn ($query) => $query->where('owner_user_id', $user->id)
+        );
         $selectedGallery = null;
 
         if ($selectedGalleryId) {
@@ -214,6 +224,7 @@ class UploadController extends Controller
             'saved_count' => $savedCount,
             'gallery' => [
                 'id' => $gallery->id,
+                'uuid_v7' => $gallery->uuid_v7_text,
                 'title' => $gallery->title,
                 'url' => route('galleries.show', $gallery),
             ],
@@ -248,6 +259,7 @@ class UploadController extends Controller
         return response()->json([
             'discarded' => true,
             'draft_id' => $draftId,
+            'draft_uuid_v7' => $draft->uuid_v7_text,
             'draft_count' => QuickUploadDraft::where('owner_user_id', $request->user()->id)->count(),
         ]);
     }
@@ -276,6 +288,7 @@ class UploadController extends Controller
         return $this->manageableGalleryQuery($user)
             ->select([
                 'id',
+                'uuid_v7',
                 'title',
                 'slug',
                 'visibility',

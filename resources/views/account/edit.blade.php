@@ -156,12 +156,30 @@
                         >
                             <option value="">Select an archive</option>
                             @foreach ($backgroundGalleryOptions as $galleryOption)
-                                <option value="{{ $galleryOption['id'] }}" @selected($selectedBackgroundGalleryId === (int) $galleryOption['id'])>
+                                <option
+                                    value="{{ $galleryOption['id'] }}"
+                                    data-gallery-uuid-v7="{{ $galleryOption['uuid_v7'] }}"
+                                    @selected($selectedBackgroundGalleryId === (int) $galleryOption['id'])
+                                >
                                     {{ $galleryOption['title'] }}
                                 </option>
                             @endforeach
                         </select>
                     </label>
+
+                    <input
+                        type="hidden"
+                        name="background_gallery_uuid_v7"
+                        value=""
+                        data-account-background-gallery-uuid-input
+                    >
+
+                    <input
+                        type="hidden"
+                        name="background_image_uuid_v7"
+                        value=""
+                        data-account-background-image-uuid-input
+                    >
 
                     <div data-account-background-image-browser>
                         @include('account.partials.background-image-options', [

@@ -6,6 +6,8 @@
     const themeStatus = document.querySelector('[data-account-theme-status]');
     const gallerySelect = document.querySelector('[data-account-background-gallery-select]');
     const imageBrowser = document.querySelector('[data-account-background-image-browser]');
+    const backgroundGalleryUuidInput = document.querySelector('[data-account-background-gallery-uuid-input]');
+    const backgroundImageUuidInput = document.querySelector('[data-account-background-image-uuid-input]');
     const body = document.body;
 
     if (!form || !saveButton || !themeSelect || !body) {
@@ -60,6 +62,34 @@
         });
 
         return checked ? checked.value : '';
+    }
+
+    function selectedBackgroundImageUuid() {
+        const checked = Array.from(form.querySelectorAll('[data-account-background-image-option]')).find(function (field) {
+            return field.checked;
+        });
+
+        return checked && checked.dataset.imageUuidV7 ? checked.dataset.imageUuidV7 : '';
+    }
+
+    function selectedBackgroundGalleryUuid() {
+        const selectedOption = gallerySelect?.selectedOptions?.[0];
+
+        return selectedOption && selectedOption.dataset.galleryUuidV7 ? selectedOption.dataset.galleryUuidV7 : '';
+    }
+
+    function syncBackgroundUuidFields() {
+        if (backgroundGalleryUuidInput) {
+            backgroundGalleryUuidInput.value = currentBackgroundSource() === 'image'
+                ? selectedBackgroundGalleryUuid()
+                : '';
+        }
+
+        if (backgroundImageUuidInput) {
+            backgroundImageUuidInput.value = currentBackgroundSource() === 'image'
+                ? selectedBackgroundImageUuid()
+                : '';
+        }
     }
 
     function setStatus(element, message) {
@@ -294,7 +324,7 @@
             });
     }
 
-    function loadBackgroundGalleryImages(selectedGalleryId, selectedImageId) {
+    function loadBackgroundGalleryImages(selectedGalleryId, selectedImageId, selectedGalleryUuid, selectedImageUuid) {
         if (!gallerySelect || !imageBrowser) {
             return Promise.resolve();
         }
@@ -307,8 +337,14 @@
 
         const requestUrl = new URL(gallerySelect.dataset.backgroundGalleryImagesUrl || '', window.location.origin);
         requestUrl.searchParams.set('gallery_id', String(selectedGalleryId));
+        if (selectedGalleryUuid) {
+            requestUrl.searchParams.set('gallery_uuid_v7', String(selectedGalleryUuid));
+        }
         if (selectedImageId) {
             requestUrl.searchParams.set('selected_image_id', String(selectedImageId));
+        }
+        if (selectedImageUuid) {
+            requestUrl.searchParams.set('selected_image_uuid_v7', String(selectedImageUuid));
         }
 
         galleryImagesRequestInFlight = true;
@@ -332,6 +368,7 @@
             })
             .then(function (payload) {
                 imageBrowser.innerHTML = payload && typeof payload.html === 'string' ? payload.html : '';
+                syncBackgroundUuidFields();
                 setStatus(backgroundStatus, '');
                 scheduleSaveButtonStateSync();
             })
@@ -373,7 +410,7 @@
                 setBackgroundSource('image');
             }
 
-            loadBackgroundGalleryImages(gallerySelect.value, '');
+            loadBackgroundGalleryImages(gallerySelect.value, '', selectedBackgroundGalleryUuid(), '');
             return;
         }
 
@@ -395,7 +432,12 @@
             }
 
             if (gallerySelect && gallerySelect.value) {
-                loadBackgroundGalleryImages(gallerySelect.value, selectedBackgroundImageId());
+                loadBackgroundGalleryImages(
+                    gallerySelect.value,
+                    selectedBackgroundImageId(),
+                    selectedBackgroundGalleryUuid(),
+                    selectedBackgroundImageUuid()
+                );
             } else {
                 setStatus(backgroundStatus, 'Select an archive to choose a background image.');
                 scheduleSaveButtonStateSync();
@@ -405,6 +447,7 @@
 
         if (target.matches('[data-account-background-image-option]')) {
             setBackgroundSource('image');
+            syncBackgroundUuidFields();
             setStatus(backgroundStatus, '');
             scheduleSaveButtonStateSync();
             return;
@@ -433,10 +476,13 @@
             return;
         }
 
+        syncBackgroundUuidFields();
         isSubmitting = true;
         saveButton.disabled = true;
     });
 
+    syncBackgroundUuidFields();
+    savedSnapshot = serializeSavableFields();
     window.addEventListener('pageshow', updateSaveButtonState);
     window.setInterval(updateSaveButtonState, 250);
     updateSaveButtonState();

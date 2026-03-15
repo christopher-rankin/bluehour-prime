@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Gallery;
 use App\Models\GalleryImage;
+use App\Models\Image;
 use App\Models\ImageVariant;
 use App\Models\User;
 use App\Services\AvatarService;
@@ -85,7 +86,9 @@ class AccountController extends Controller
             'gravatar_url' => ['nullable', 'url', 'max:2048'],
             'background_source' => ['required', Rule::in(['none', 'image', 'texture'])],
             'background_gallery_id' => ['nullable', 'integer'],
+            'background_gallery_uuid_v7' => ['nullable', 'uuid'],
             'background_image_id' => ['nullable', 'integer'],
+            'background_image_uuid_v7' => ['nullable', 'uuid'],
             'background_texture_slug' => ['nullable', Rule::in(array_keys($this->backgroundTextureOptions()))],
         ]);
 
@@ -166,7 +169,8 @@ class AccountController extends Controller
         if ($backgroundSource === 'image') {
             $selectedImageId = $this->normalizedAccessibleBackgroundImageId(
                 $user,
-                isset($data['background_image_id']) ? (int) $data['background_image_id'] : null
+                $data['background_image_id'] ?? null,
+                $data['background_image_uuid_v7'] ?? null
             );
 
             if (! $selectedImageId && ! $user->hasUploadedBackgroundImage()) {
@@ -282,11 +286,13 @@ class AccountController extends Controller
         $user = $request->user();
         $selectedGalleryId = $this->normalizedAccessibleBackgroundGalleryId(
             $user,
-            $request->filled('gallery_id') ? (int) $request->input('gallery_id') : null
+            $request->input('gallery_id'),
+            $request->input('gallery_uuid_v7')
         );
         $selectedImageId = $this->normalizedAccessibleBackgroundImageId(
             $user,
-            $request->filled('selected_image_id') ? (int) $request->input('selected_image_id') : null
+            $request->input('selected_image_id'),
+            $request->input('selected_image_uuid_v7')
         );
         $imageOptions = $this->backgroundImageOptions($user, $selectedGalleryId, $selectedImageId);
 
@@ -379,7 +385,7 @@ class AccountController extends Controller
     private function backgroundGalleryOptions(User $user, ?int $selectedGalleryId = null): array
     {
         $galleries = GalleryImage::query()
-            ->with('gallery:id,title,slug,visibility,owner_user_id')
+            ->with('gallery:id,title,slug,visibility,owner_user_id,uuid_v7')
             ->orderByDesc('created_at')
             ->get()
             ->filter(function (GalleryImage $galleryImage) use ($user): bool {
@@ -394,7 +400,7 @@ class AccountController extends Controller
 
         if ($selectedGalleryId && ! $galleries->contains(fn (Gallery $gallery): bool => (int) $gallery->id === $selectedGalleryId)) {
             $selectedGallery = Gallery::query()
-                ->select(['id', 'title', 'slug', 'visibility', 'owner_user_id'])
+                ->select(['id', 'title', 'slug', 'visibility', 'owner_user_id', 'uuid_v7'])
                 ->where('id', $selectedGalleryId)
                 ->whereHas('galleryImages')
                 ->first();
@@ -407,6 +413,7 @@ class AccountController extends Controller
         return $galleries
             ->map(fn (Gallery $gallery): array => [
                 'id' => $gallery->id,
+                'uuid_v7' => $gallery->uuid_v7_text,
                 'title' => $gallery->title,
             ])
             ->values()
@@ -421,8 +428,8 @@ class AccountController extends Controller
 
         $links = GalleryImage::query()
             ->with([
-                'gallery:id,title,slug,visibility,owner_user_id',
-                'image:id,owner_user_id,original_filename,created_at',
+                'gallery:id,title,slug,visibility,owner_user_id,uuid_v7',
+                'image:id,owner_user_id,original_filename,created_at,uuid_v7',
                 'image.variants:id,image_id,variant_type,stored_filename',
             ])
             ->where('gallery_id', $selectedGalleryId)
@@ -442,8 +449,8 @@ class AccountController extends Controller
         if ($selectedImageId && ! $links->contains(fn (GalleryImage $galleryImage): bool => (int) $galleryImage->image_id === $selectedImageId)) {
             $selectedLink = GalleryImage::query()
                 ->with([
-                    'gallery:id,title,slug,visibility,owner_user_id',
-                    'image:id,owner_user_id,original_filename,created_at',
+                    'gallery:id,title,slug,visibility,owner_user_id,uuid_v7',
+                    'image:id,owner_user_id,original_filename,created_at,uuid_v7',
                     'image.variants:id,image_id,variant_type,stored_filename',
                 ])
                 ->where('image_id', $selectedImageId)
@@ -468,6 +475,7 @@ class AccountController extends Controller
 
                 return [
                     'id' => $image->id,
+                    'uuid_v7' => $image->uuid_v7_text,
                     'filename' => $image->original_filename,
                     'gallery_title' => $gallery->title,
                     'thumb_url' => route('images.variant', [$gallery, $image, 'thumb']),
@@ -490,7 +498,7 @@ class AccountController extends Controller
         }
 
         $galleryImage = GalleryImage::query()
-            ->with('gallery:id,title,slug,visibility,owner_user_id')
+            ->with('gallery:id,title,slug,visibility,owner_user_id,uuid_v7')
             ->where('image_id', $selectedImageId)
             ->latest('created_at')
             ->get()
@@ -501,15 +509,16 @@ class AccountController extends Controller
         return $galleryImage?->gallery ? (int) $galleryImage->gallery->id : null;
     }
 
-    private function normalizedAccessibleBackgroundGalleryId(User $user, ?int $galleryId): ?int
+    private function normalizedAccessibleBackgroundGalleryId(User $user, mixed $galleryId, mixed $galleryUuid = null): ?int
     {
-        if (! $galleryId || $galleryId <= 0) {
+        $resolvedGalleryId = $this->resolveModelPrimaryKey(Gallery::class, $galleryId, $galleryUuid);
+        if (! $resolvedGalleryId) {
             return null;
         }
 
         $gallery = Gallery::query()
-            ->select(['id', 'title', 'slug', 'visibility', 'owner_user_id'])
-            ->where('id', $galleryId)
+            ->select(['id', 'title', 'slug', 'visibility', 'owner_user_id', 'uuid_v7'])
+            ->where('id', $resolvedGalleryId)
             ->whereHas('galleryImages')
             ->first();
 
@@ -518,15 +527,15 @@ class AccountController extends Controller
             : null;
     }
 
-    private function normalizedAccessibleBackgroundImageId(User $user, mixed $imageId): ?int
+    private function normalizedAccessibleBackgroundImageId(User $user, mixed $imageId, mixed $imageUuid = null): ?int
     {
-        $normalizedId = (int) $imageId;
-        if ($normalizedId <= 0) {
+        $normalizedId = $this->resolveModelPrimaryKey(Image::class, $imageId, $imageUuid);
+        if (! $normalizedId) {
             return null;
         }
 
         $galleryImage = GalleryImage::query()
-            ->with('gallery:id,title,slug,visibility,owner_user_id')
+            ->with('gallery:id,title,slug,visibility,owner_user_id,uuid_v7')
             ->where('image_id', $normalizedId)
             ->latest('created_at')
             ->get()

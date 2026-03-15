@@ -2,12 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasUuidV7Text;
+use App\Models\Concerns\ResolvesRouteBindingByUuidV7;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class QuickUploadDraft extends Model
 {
     use HasFactory;
+    use HasUuidV7Text;
+    use ResolvesRouteBindingByUuidV7;
 
     protected $fillable = [
         'owner_user_id',

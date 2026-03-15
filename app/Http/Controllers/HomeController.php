@@ -52,6 +52,7 @@ class HomeController extends Controller
         $galleryUpdates = $this->viewableGalleriesQuery($user)
             ->select([
                 'id',
+                'uuid_v7',
                 'title',
                 'slug',
                 'visibility',
@@ -157,6 +158,7 @@ class HomeController extends Controller
                     'galleryUpdates' => $this->viewableGalleriesQuery($user)
                         ->select([
                             'id',
+                            'uuid_v7',
                             'title',
                             'slug',
                             'visibility',
@@ -231,7 +233,11 @@ class HomeController extends Controller
                 'imageOfDay' => $this->imageOfDayPayload(
                     $user,
                     $preference,
-                    $request->integer('exclude_image_id') ?: null
+                    $this->resolveModelPrimaryKey(
+                        Image::class,
+                        $request->input('exclude_image_id'),
+                        $request->input('exclude_image_uuid_v7')
+                    )
                 ),
             ])->render()
             : $this->renderWidgetBody($user, $widgetType, $preference);
@@ -271,6 +277,7 @@ class HomeController extends Controller
             ],
             'settings' => ['nullable', 'array'],
             'settings.gallery_id' => ['nullable', 'integer'],
+            'settings.gallery_uuid_v7' => ['nullable', 'uuid'],
             'settings.title_mode' => ['nullable', 'string', Rule::in(self::ARCHIVE_VIEWER_TITLE_MODES)],
             'settings.custom_title' => ['nullable', 'string', 'max:120'],
             'settings.recent_days' => ['nullable', 'integer', Rule::in(self::RECENT_UPLOAD_DAY_OPTIONS)],
@@ -348,8 +355,8 @@ class HomeController extends Controller
         $threshold = now()->subDays($recentDays);
         $query = GalleryImage::query()
             ->with([
-                'gallery:id,title,slug,visibility,owner_user_id,preview_image_mime_type,preview_image_size_bytes',
-                'image:id,owner_user_id,original_filename,created_at',
+                'gallery:id,title,slug,visibility,owner_user_id,preview_image_mime_type,preview_image_size_bytes,uuid_v7',
+                'image:id,owner_user_id,original_filename,created_at,uuid_v7',
                 'image.variants:id,image_id,variant_type,stored_filename',
             ])
             ->whereHas('image', function (Builder $imageQuery) use ($threshold): void {
@@ -426,6 +433,7 @@ class HomeController extends Controller
             ->map(function (QuickUploadDraft $draft): array {
                 return [
                     'id' => $draft->id,
+                    'uuid_v7' => $draft->uuid_v7_text,
                     'filename' => $draft->original_filename,
                     'thumb_url' => route('upload.quick.draft.thumb', $draft),
                     'remove_url' => route('upload.quick.draft.discard', $draft),
@@ -565,11 +573,15 @@ class HomeController extends Controller
     private function normalizedWidgetSettings(?User $user, string $widgetType, array $settings): array
     {
         if ($widgetType === 'archive_viewer') {
+            $galleryReference = $this->normalizedAccessibleGalleryReference(
+                $user,
+                $settings['gallery_id'] ?? null,
+                $settings['gallery_uuid_v7'] ?? null
+            );
+
             return [
-                'gallery_id' => $this->normalizedAccessibleGalleryId(
-                    $user,
-                    isset($settings['gallery_id']) ? (int) $settings['gallery_id'] : null
-                ),
+                'gallery_id' => $galleryReference['id'],
+                'gallery_uuid_v7' => $galleryReference['uuid_v7'],
                 'title_mode' => $this->normalizedArchiveViewerTitleMode($settings['title_mode'] ?? null),
                 'custom_title' => $this->normalizedArchiveViewerCustomTitle($settings['custom_title'] ?? null),
             ];
@@ -624,11 +636,12 @@ class HomeController extends Controller
         }
 
         return $this->viewableGalleriesQuery($user)
-            ->select(['id', 'title'])
+            ->select(['id', 'title', 'uuid_v7'])
             ->orderBy('title')
             ->get()
             ->map(fn (Gallery $gallery): array => [
                 'id' => $gallery->id,
+                'uuid_v7' => $gallery->uuid_v7_text,
                 'title' => $gallery->title,
             ])
             ->values()
@@ -642,7 +655,7 @@ class HomeController extends Controller
         }
 
         $query = Gallery::query()
-            ->select(['id', 'title', 'owner_user_id']);
+            ->select(['id', 'title', 'owner_user_id', 'uuid_v7']);
 
         if (! $user->isAdmin()) {
             $query->where('owner_user_id', $user->id);
@@ -657,6 +670,7 @@ class HomeController extends Controller
             })
             ->map(fn (Gallery $gallery): array => [
                 'id' => $gallery->id,
+                'uuid_v7' => $gallery->uuid_v7_text,
                 'title' => $gallery->title,
             ])
             ->values()
@@ -665,16 +679,27 @@ class HomeController extends Controller
 
     private function normalizedAccessibleGalleryId(?User $user, ?int $galleryId): ?int
     {
-        if (! $user || ! $galleryId) {
-            return null;
+        return $this->normalizedAccessibleGalleryReference($user, $galleryId, null)['id'];
+    }
+
+    private function normalizedAccessibleGalleryReference(?User $user, mixed $galleryId, mixed $galleryUuid): array
+    {
+        if (! $user) {
+            return ['id' => null, 'uuid_v7' => null];
         }
 
-        $gallery = $this->viewableGalleriesQuery($user)
-            ->select(['id'])
-            ->where('id', $galleryId)
-            ->first();
+        $query = $this->viewableGalleriesQuery($user)->select(['id', 'uuid_v7']);
+        $gallery = null;
 
-        return $gallery ? (int) $gallery->id : null;
+        if ($normalizedUuid = $this->normalizeUuidV7($galleryUuid)) {
+            $gallery = (clone $query)->where('uuid_v7', \App\Support\UuidV7::stringToBinary($normalizedUuid))->first();
+        } elseif ($normalizedId = $this->normalizePositiveInteger($galleryId)) {
+            $gallery = (clone $query)->where('id', $normalizedId)->first();
+        }
+
+        return $gallery
+            ? ['id' => (int) $gallery->id, 'uuid_v7' => (string) $gallery->uuid_v7_text]
+            : ['id' => null, 'uuid_v7' => null];
     }
 
     private function renderWidgetBody(User $user, string $widgetType, array $preference): string
@@ -690,6 +715,7 @@ class HomeController extends Controller
                 'galleryUpdates' => $this->viewableGalleriesQuery($user)
                     ->select([
                         'id',
+                        'uuid_v7',
                         'title',
                         'slug',
                         'visibility',
@@ -753,6 +779,7 @@ class HomeController extends Controller
             $gallery = $this->viewableGalleriesQuery($user)
                 ->select([
                     'id',
+                    'uuid_v7',
                     'title',
                     'slug',
                     'visibility',
@@ -768,7 +795,7 @@ class HomeController extends Controller
         if ($gallery) {
             $images = GalleryImage::query()
                 ->with([
-                    'image:id,owner_user_id,original_filename,created_at',
+                    'image:id,owner_user_id,original_filename,created_at,uuid_v7',
                     'image.variants:id,image_id,variant_type,stored_filename',
                 ])
                 ->where('gallery_id', $gallery->id)
@@ -832,8 +859,8 @@ class HomeController extends Controller
     {
         $query = GalleryImage::query()
             ->with([
-                'gallery:id,title,slug,visibility,owner_user_id,preview_image_mime_type,preview_image_size_bytes',
-                'image:id,owner_user_id,original_filename,created_at',
+                'gallery:id,title,slug,visibility,owner_user_id,preview_image_mime_type,preview_image_size_bytes,uuid_v7',
+                'image:id,owner_user_id,original_filename,created_at,uuid_v7',
                 'image.variants:id,image_id,variant_type,stored_filename',
             ])
             ->where(function (Builder $scopeQuery) use ($user, $imageScope): void {

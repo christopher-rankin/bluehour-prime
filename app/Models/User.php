@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasUuidV7Text;
+use App\Models\Concerns\ResolvesRouteBindingByUuidV7;
 use App\Services\ThemeService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -11,7 +13,9 @@ use Illuminate\Support\Str;
 class User extends Authenticatable
 {
     use HasFactory;
+    use HasUuidV7Text;
     use Notifiable;
+    use ResolvesRouteBindingByUuidV7;
 
     protected $fillable = [
         'display_name',

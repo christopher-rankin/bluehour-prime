@@ -313,12 +313,15 @@
                                 return;
                             }
 
-                            const currentImageId = widgetElement.querySelector('[data-random-imagery-image-id]')?.dataset.randomImageryImageId || '';
+                            const currentImage = widgetElement.querySelector('[data-random-imagery-image-id]');
+                            const currentImageId = currentImage?.dataset.randomImageryImageId || '';
+                            const currentImageUuid = currentImage?.dataset.randomImageryImageUuid || '';
                             refreshWidgetInstancesByType(['image_of_day'], {
                                 onlyWidgetIds: [widget.id],
                                 query: {
                                     refresh: 1,
                                     exclude_image_id: currentImageId,
+                                    exclude_image_uuid_v7: currentImageUuid,
                                 },
                             });
                         });
@@ -1031,6 +1034,7 @@
 
         return {
             gallery_id: settings?.gallery_id ? Number.parseInt(settings.gallery_id, 10) || null : null,
+            gallery_uuid_v7: typeof settings?.gallery_uuid_v7 === 'string' ? settings.gallery_uuid_v7 : '',
             title_mode: normalizedArchiveViewerTitleMode(settings?.title_mode),
             custom_title: customTitle,
         };
@@ -1497,9 +1501,13 @@
                 setQuickUploadBusy(true);
                 updateQuickUploadStatus('Applying staged uploads...', { reveal: true });
                 const selectedGalleryId = targetSelect?.value || '';
+                const selectedGalleryUuid = targetSelect?.selectedOptions?.[0]?.dataset.galleryUuidV7 || '';
                 const requestBody = new FormData();
                 if (selectedGalleryId) {
                     requestBody.set('gallery_id', selectedGalleryId);
+                }
+                if (selectedGalleryUuid) {
+                    requestBody.set('gallery_uuid_v7', selectedGalleryUuid);
                 }
 
                 fetch('/upload/quick/apply', {
@@ -2327,6 +2335,7 @@
             viewableGalleries.forEach(function (gallery) {
                 const option = document.createElement('option');
                 option.value = String(gallery.id);
+                option.dataset.galleryUuidV7 = gallery.uuid_v7 || '';
                 option.textContent = gallery.title;
                 archiveSelect.appendChild(option);
             });
@@ -2693,6 +2702,7 @@
 
         if (widgetType === 'archive_viewer') {
             draft.settings.gallery_id = archiveSelect?.value ? String(archiveSelect.value) : '';
+            draft.settings.gallery_uuid_v7 = archiveSelect?.selectedOptions?.[0]?.dataset.galleryUuidV7 || '';
             draft.settings.title_mode = normalizedArchiveViewerTitleMode(titleModeSelect?.value);
             draft.settings.custom_title = (customTitleInput?.value || '').trim().replace(/\s+/g, ' ').slice(0, 120);
         } else if (widgetType === 'recent_uploads') {
@@ -2737,6 +2747,7 @@
             payload.settings.gallery_id = currentDraft.settings?.gallery_id
                 ? Number.parseInt(currentDraft.settings.gallery_id, 10)
                 : null;
+            payload.settings.gallery_uuid_v7 = currentDraft.settings?.gallery_uuid_v7 || '';
             payload.settings.title_mode = currentDraft.settings?.title_mode || 'default';
             payload.settings.custom_title = savedDraft.settings?.custom_title || '';
         } else if (widgetType === 'recent_uploads') {
@@ -2862,6 +2873,7 @@
         if (!options?.payload) {
             if (widgetType === 'archive_viewer' && archiveField && archiveField.hidden === false) {
                 requestPayload.settings.gallery_id = archiveSelect?.value ? Number.parseInt(archiveSelect.value, 10) : null;
+                requestPayload.settings.gallery_uuid_v7 = archiveSelect?.selectedOptions?.[0]?.dataset.galleryUuidV7 || '';
             }
             if (widgetType === 'archive_viewer' && titleField && titleField.hidden === false) {
                 requestPayload.settings.title_mode = normalizedArchiveViewerTitleMode(titleModeSelect?.value);

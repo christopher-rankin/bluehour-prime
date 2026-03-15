@@ -24,7 +24,7 @@
                 <select data-quick-upload-gallery aria-label="Quick upload destination archive">
                     <option value="">Quick Upload archive</option>
                     @foreach (($manageableGalleries ?? []) as $gallery)
-                        <option value="{{ $gallery['id'] }}">{{ $gallery['title'] }}</option>
+                        <option value="{{ $gallery['id'] }}" data-gallery-uuid-v7="{{ $gallery['uuid_v7'] }}">{{ $gallery['title'] }}</option>
                     @endforeach
                 </select>
             </div>

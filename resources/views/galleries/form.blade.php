@@ -6,7 +6,7 @@
 <section class="form-shell">
     <h1>{{ $gallery ? 'Edit Archive Entry' : 'Create Archive Entry' }}</h1>
 
-    <form id="gallery-form" method="post" action="{{ $gallery ? route('galleries.update', $gallery) : route('galleries.store') }}" enctype="multipart/form-data" class="stack-form">
+    <form id="gallery-form" method="post" action="{{ $gallery ? route('galleries.update', $gallery) : route('galleries.store') }}" enctype="multipart/form-data" class="stack-form" data-uuid-v7-sync-form>
         @csrf
         @if ($gallery)
             @method('PUT')
@@ -42,7 +42,14 @@
                 @foreach ($users as $user)
                     @if (! $gallery || $gallery->owner_user_id !== $user->id)
                         <label class="allowed-user-option">
-                            <input type="checkbox" name="permitted_user_ids[]" value="{{ $user->id }}" @checked(in_array($user->id, $selected, true))>
+                            <input
+                                type="checkbox"
+                                name="permitted_user_ids[]"
+                                value="{{ $user->id }}"
+                                data-uuid-v7-name="permitted_user_uuid_v7s[]"
+                                data-uuid-v7-value="{{ $user->uuid_v7_text }}"
+                                @checked(in_array($user->id, $selected, true))
+                            >
                             <img class="avatar avatar-sm allowed-user-avatar" src="{{ $user->avatarUrl(48) }}" alt="{{ $user->display_name }} avatar">
                             <span class="allowed-user-detail">
                                 <span class="allowed-user-name">{{ $user->display_name }}</span>
@@ -109,6 +116,8 @@
                                             type="radio"
                                             name="preview_image_id"
                                             value="{{ $previewImage->id }}"
+                                            data-uuid-v7-name="preview_image_uuid_v7"
+                                            data-uuid-v7-value="{{ $previewImage->uuid_v7_text }}"
                                             @checked($selectedPreviewImageId === (int) $previewImage->id)
                                         >
                                         <img
@@ -128,10 +137,14 @@
                 @else
                     <label>
                         Uploaded image selection
-                        <select name="preview_image_id">
+                        <select name="preview_image_id" data-uuid-v7-name="preview_image_uuid_v7">
                             <option value="">Select an image</option>
                             @foreach ($previewImages as $previewImage)
-                                <option value="{{ $previewImage->id }}" @selected($selectedPreviewImageId === (int) $previewImage->id)>
+                                <option
+                                    value="{{ $previewImage->id }}"
+                                    data-uuid-v7="{{ $previewImage->uuid_v7_text }}"
+                                    @selected($selectedPreviewImageId === (int) $previewImage->id)
+                                >
                                     {{ $previewImage->original_filename }}
                                     @if ($previewImage->owner)
                                         — {{ $previewImage->owner->display_name }}
@@ -155,6 +168,10 @@
 
     </form>
 </section>
+@endsection
+
+@section('scripts')
+    <script src="{{ asset('js/form-uuid-v7-sync.js') }}?v={{ filemtime(public_path('js/form-uuid-v7-sync.js')) }}"></script>
 @endsection
 
 @section('footer_actions')

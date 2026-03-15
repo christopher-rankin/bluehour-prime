@@ -32,6 +32,7 @@ class GalleryController extends Controller
         $galleries = Gallery::query()
             ->select([
                 'id',
+                'uuid_v7',
                 'title',
                 'slug',
                 'description',
@@ -77,9 +78,12 @@ class GalleryController extends Controller
             'visibility' => ['required', 'in:public,restricted'],
             'permitted_user_ids' => ['array'],
             'permitted_user_ids.*' => ['integer', 'exists:users,id'],
+            'permitted_user_uuid_v7s' => ['array'],
+            'permitted_user_uuid_v7s.*' => ['uuid'],
             'preview_mode' => ['nullable', 'in:none,upload,library'],
             'preview_upload' => ['nullable', 'file', 'image', 'max:8192'],
             'preview_image_id' => ['nullable', 'integer', 'exists:images,id'],
+            'preview_image_uuid_v7' => ['nullable', 'uuid'],
         ]);
 
         $slug = $this->uniqueSlug($data['slug'] ?: $data['title']);
@@ -92,7 +96,7 @@ class GalleryController extends Controller
             'owner_user_id' => $user->id,
         ]);
 
-        $this->syncPermissions($gallery, $data['permitted_user_ids'] ?? []);
+        $this->syncPermissions($gallery, $this->resolvedPermittedUserIds($data));
         $this->applyPreviewFromRequest($gallery, $request, $data, $user, false);
 
         return redirect()->route('galleries.show', $gallery)->with('status', 'Gallery created.');
@@ -130,9 +134,12 @@ class GalleryController extends Controller
             'visibility' => ['required', 'in:public,restricted'],
             'permitted_user_ids' => ['array'],
             'permitted_user_ids.*' => ['integer', 'exists:users,id'],
+            'permitted_user_uuid_v7s' => ['array'],
+            'permitted_user_uuid_v7s.*' => ['uuid'],
             'preview_mode' => ['nullable', 'in:keep,none,upload,library'],
             'preview_upload' => ['nullable', 'file', 'image', 'max:8192'],
             'preview_image_id' => ['nullable', 'integer', 'exists:images,id'],
+            'preview_image_uuid_v7' => ['nullable', 'uuid'],
         ]);
 
         $gallery->update([
@@ -142,7 +149,7 @@ class GalleryController extends Controller
             'visibility' => $data['visibility'],
         ]);
 
-        $this->syncPermissions($gallery, $data['permitted_user_ids'] ?? []);
+        $this->syncPermissions($gallery, $this->resolvedPermittedUserIds($data));
         $this->applyPreviewFromRequest($gallery, $request, $data, $user, true);
 
         return redirect()->route('galleries.show', $gallery)->with('status', 'Gallery updated.');
@@ -297,10 +304,19 @@ class GalleryController extends Controller
         }
     }
 
+    private function resolvedPermittedUserIds(array $data): array
+    {
+        return $this->resolveModelPrimaryKeys(
+            User::class,
+            $data['permitted_user_ids'] ?? [],
+            $data['permitted_user_uuid_v7s'] ?? []
+        );
+    }
+
     private function previewImagesForUser(User $user)
     {
         $query = Image::query()
-            ->select(['id', 'owner_user_id', 'original_filename', 'mime_type', 'created_at'])
+            ->select(['id', 'owner_user_id', 'original_filename', 'mime_type', 'created_at', 'uuid_v7'])
             ->with('owner:id,display_name')
             ->where('mime_type', 'like', 'image/%')
             ->orderByDesc('created_at')
@@ -368,8 +384,12 @@ class GalleryController extends Controller
         }
 
         if ($mode === 'library') {
-            $selectedImageId = (int) ($data['preview_image_id'] ?? 0);
-            if ($selectedImageId < 1) {
+            $selectedImageId = $this->resolveModelPrimaryKey(
+                Image::class,
+                $data['preview_image_id'] ?? null,
+                $data['preview_image_uuid_v7'] ?? null
+            );
+            if (! $selectedImageId) {
                 throw ValidationException::withMessages([
                     'preview_image_id' => 'Select one of your uploaded images.',
                 ]);

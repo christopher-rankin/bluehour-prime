@@ -10,6 +10,7 @@
                     type="radio"
                     name="background_image_id"
                     value="{{ $backgroundImage['id'] }}"
+                    data-image-uuid-v7="{{ $backgroundImage['uuid_v7'] }}"
                     data-account-background-image-option
                     @checked($selectedBackgroundImageId === (int) $backgroundImage['id'])
                 >
