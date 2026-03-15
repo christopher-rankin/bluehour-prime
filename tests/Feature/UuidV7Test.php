@@ -8,6 +8,7 @@ use App\Models\ThemeDefinition;
 use App\Models\User;
 use App\Support\UuidV7;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class UuidV7Test extends TestCase
@@ -61,5 +62,25 @@ class UuidV7Test extends TestCase
                 (string) UuidV7::binaryToString($record->uuid_v7)
             );
         }
+    }
+
+    public function test_mysql_generated_uuid_v7_text_column_matches_binary_value(): void
+    {
+        if (! in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+            $this->markTestSkipped('MySQL/MariaDB generated UUIDv7 text columns are not available on this driver.');
+        }
+
+        $user = User::factory()->create();
+
+        $lookedUpId = DB::table('users')
+            ->where('uuid_v7_text', $user->uuid_v7_text)
+            ->value('id');
+
+        $this->assertSame(UuidV7::binaryToString($user->uuid_v7), $user->uuid_v7_text);
+        $this->assertMatchesRegularExpression(
+            '/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/',
+            (string) $user->uuid_v7_text
+        );
+        $this->assertSame($user->id, $lookedUpId);
     }
 }
