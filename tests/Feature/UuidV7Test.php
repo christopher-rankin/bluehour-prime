@@ -9,11 +9,49 @@ use App\Models\User;
 use App\Support\UuidV7;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class UuidV7Test extends TestCase
 {
     use RefreshDatabase;
+
+    private const CORE_TABLES = [
+        'users',
+        'galleries',
+        'gallery_permissions',
+        'images',
+        'image_variants',
+        'gallery_images',
+        'comments',
+        'star_ratings',
+        'anon_votes',
+        'gallery_metadata_configs',
+        'quick_upload_drafts',
+        'quick_upload_draft_variants',
+        'widget_card_styles',
+        'home_widget_preferences',
+        'theme_background_assets',
+        'theme_definitions',
+    ];
+
+    private const FOREIGN_UUID_COLUMNS = [
+        'users' => ['background_image_uuid_v7'],
+        'galleries' => ['owner_user_uuid_v7', 'preview_image_source_image_uuid_v7'],
+        'gallery_permissions' => ['gallery_uuid_v7', 'user_uuid_v7'],
+        'images' => ['owner_user_uuid_v7'],
+        'image_variants' => ['image_uuid_v7'],
+        'gallery_images' => ['gallery_uuid_v7', 'image_uuid_v7'],
+        'comments' => ['image_uuid_v7', 'user_uuid_v7'],
+        'star_ratings' => ['image_uuid_v7', 'user_uuid_v7'],
+        'anon_votes' => ['image_uuid_v7'],
+        'gallery_metadata_configs' => ['gallery_uuid_v7'],
+        'quick_upload_drafts' => ['owner_user_uuid_v7'],
+        'quick_upload_draft_variants' => ['quick_upload_draft_uuid_v7'],
+        'home_widget_preferences' => ['user_uuid_v7', 'widget_card_style_uuid_v7'],
+        'theme_background_assets' => ['image_uuid_v7'],
+        'theme_definitions' => ['theme_background_asset_uuid_v7'],
+    ];
 
     public function test_migration_backfills_uuid_v7_for_existing_seeded_rows(): void
     {
@@ -82,5 +120,143 @@ class UuidV7Test extends TestCase
             (string) $user->uuid_v7_text
         );
         $this->assertSame($user->id, $lookedUpId);
+    }
+
+    public function test_multiple_new_rows_receive_distinct_uuid_v7_values(): void
+    {
+        $users = User::factory()->count(12)->create();
+
+        $binaryValues = $users->pluck('uuid_v7')->filter()->map(fn ($value) => bin2hex((string) $value));
+
+        $this->assertCount(12, $binaryValues);
+        $this->assertCount(12, $binaryValues->unique());
+
+        if (in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+            $textValues = $users->pluck('uuid_v7_text')->filter();
+
+            $this->assertCount(12, $textValues);
+            $this->assertCount(12, $textValues->unique());
+        }
+    }
+
+    public function test_all_core_tables_have_uuid_v7_columns_after_step_one(): void
+    {
+        foreach (self::CORE_TABLES as $tableName) {
+            $this->assertTrue(
+                Schema::hasColumn($tableName, 'uuid_v7'),
+                "Expected {$tableName}.uuid_v7 to exist after step 1."
+            );
+
+            if (in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+                $this->assertTrue(
+                    Schema::hasColumn($tableName, 'uuid_v7_text'),
+                    "Expected {$tableName}.uuid_v7_text to exist on MySQL/MariaDB after step 1."
+                );
+            }
+        }
+    }
+
+    public function test_all_uuid_foreign_key_columns_exist_after_step_two(): void
+    {
+        foreach (self::FOREIGN_UUID_COLUMNS as $tableName => $columns) {
+            foreach ($columns as $column) {
+                $this->assertTrue(
+                    Schema::hasColumn($tableName, $column),
+                    "Expected {$tableName}.{$column} to exist after step 2."
+                );
+            }
+        }
+    }
+
+    public function test_foreign_uuid_v7_columns_are_populated_for_representative_relationships(): void
+    {
+        $user = User::factory()->create();
+
+        $image = \App\Models\Image::create([
+            'owner_user_id' => $user->id,
+            'original_filename' => 'uuid-owner.jpg',
+            'stored_filename' => 'uuid-owner.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 1200,
+            'height' => 800,
+            'filesize_bytes' => 123456,
+            'checksum' => str_repeat('b', 64),
+            'original_blob' => 'binary-image',
+            'metadata_json' => [],
+        ]);
+
+        $gallery = Gallery::create([
+            'title' => 'UUID-linked Gallery',
+            'slug' => 'uuid-linked-gallery',
+            'description' => 'Step 2 relationship test',
+            'visibility' => 'restricted',
+            'owner_user_id' => $user->id,
+            'preview_image_source_image_id' => $image->id,
+        ]);
+
+        $permission = \App\Models\GalleryPermission::create([
+            'gallery_id' => $gallery->id,
+            'user_id' => $user->id,
+            'permission' => 'view',
+        ]);
+
+        $style = \App\Models\WidgetCardStyle::create([
+            'widget_type' => 'archive_viewer',
+            'slug' => 'uuid-test-style',
+            'label' => 'UUID Test Style',
+            'description' => 'Step 2 widget style',
+            'is_default' => false,
+        ]);
+
+        $preference = \App\Models\HomeWidgetPreference::create([
+            'user_id' => $user->id,
+            'widget_id' => 'archive_viewer-1',
+            'widget_type' => 'archive_viewer',
+            'widget_card_style_id' => $style->id,
+            'settings_json' => ['gallery_id' => $gallery->id],
+        ]);
+
+        $draft = QuickUploadDraft::create([
+            'owner_user_id' => $user->id,
+            'original_filename' => 'uuid-draft.jpg',
+            'stored_filename' => 'uuid-draft.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 800,
+            'height' => 600,
+            'filesize_bytes' => 12345,
+            'checksum' => str_repeat('c', 64),
+            'original_blob' => 'draft-binary',
+            'metadata_json' => [],
+        ]);
+
+        $draftVariant = \App\Models\QuickUploadDraftVariant::create([
+            'quick_upload_draft_id' => $draft->id,
+            'variant_type' => 'preview',
+            'mime_type' => 'image/jpeg',
+            'stored_filename' => 'uuid-draft-preview.jpg',
+            'width' => 400,
+            'height' => 300,
+            'filesize_bytes' => 2345,
+            'binary_blob' => 'preview-binary',
+        ]);
+
+        $user->refresh();
+        $image->refresh();
+        $gallery->refresh();
+        $permission->refresh();
+        $preference->refresh();
+        $draft->refresh();
+        $draftVariant->refresh();
+
+        $this->assertNull($user->background_image_uuid_v7);
+        $this->assertSame($user->uuid_v7, $image->owner_user_uuid_v7);
+        $this->assertSame($user->uuid_v7, $gallery->owner_user_uuid_v7);
+        $this->assertSame($image->uuid_v7, $gallery->preview_image_source_image_uuid_v7);
+        $this->assertSame($gallery->uuid_v7, $permission->gallery_uuid_v7);
+        $this->assertSame($user->uuid_v7, $permission->user_uuid_v7);
+        $this->assertSame($user->uuid_v7, $preference->user_uuid_v7);
+        $this->assertSame($style->uuid_v7, $preference->widget_card_style_uuid_v7);
+        $this->assertSame($user->uuid_v7, $draft->owner_user_uuid_v7);
+        $this->assertSame($draft->uuid_v7, $draftVariant->quick_upload_draft_uuid_v7);
     }
 }

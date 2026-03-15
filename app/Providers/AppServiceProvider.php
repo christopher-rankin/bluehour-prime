@@ -44,6 +44,144 @@ class AppServiceProvider extends ServiceProvider
         ThemeDefinition::class,
     ];
 
+    private const UUID_V7_FOREIGN_KEY_MODELS = [
+        User::class => [
+            [
+                'id_column' => 'background_image_id',
+                'uuid_column' => 'background_image_uuid_v7',
+                'related_model' => Image::class,
+            ],
+        ],
+        Gallery::class => [
+            [
+                'id_column' => 'owner_user_id',
+                'uuid_column' => 'owner_user_uuid_v7',
+                'related_model' => User::class,
+            ],
+            [
+                'id_column' => 'preview_image_source_image_id',
+                'uuid_column' => 'preview_image_source_image_uuid_v7',
+                'related_model' => Image::class,
+            ],
+        ],
+        GalleryPermission::class => [
+            [
+                'id_column' => 'gallery_id',
+                'uuid_column' => 'gallery_uuid_v7',
+                'related_model' => Gallery::class,
+            ],
+            [
+                'id_column' => 'user_id',
+                'uuid_column' => 'user_uuid_v7',
+                'related_model' => User::class,
+            ],
+        ],
+        Image::class => [
+            [
+                'id_column' => 'owner_user_id',
+                'uuid_column' => 'owner_user_uuid_v7',
+                'related_model' => User::class,
+            ],
+        ],
+        ImageVariant::class => [
+            [
+                'id_column' => 'image_id',
+                'uuid_column' => 'image_uuid_v7',
+                'related_model' => Image::class,
+            ],
+        ],
+        GalleryImage::class => [
+            [
+                'id_column' => 'gallery_id',
+                'uuid_column' => 'gallery_uuid_v7',
+                'related_model' => Gallery::class,
+            ],
+            [
+                'id_column' => 'image_id',
+                'uuid_column' => 'image_uuid_v7',
+                'related_model' => Image::class,
+            ],
+        ],
+        Comment::class => [
+            [
+                'id_column' => 'image_id',
+                'uuid_column' => 'image_uuid_v7',
+                'related_model' => Image::class,
+            ],
+            [
+                'id_column' => 'user_id',
+                'uuid_column' => 'user_uuid_v7',
+                'related_model' => User::class,
+            ],
+        ],
+        StarRating::class => [
+            [
+                'id_column' => 'image_id',
+                'uuid_column' => 'image_uuid_v7',
+                'related_model' => Image::class,
+            ],
+            [
+                'id_column' => 'user_id',
+                'uuid_column' => 'user_uuid_v7',
+                'related_model' => User::class,
+            ],
+        ],
+        AnonVote::class => [
+            [
+                'id_column' => 'image_id',
+                'uuid_column' => 'image_uuid_v7',
+                'related_model' => Image::class,
+            ],
+        ],
+        GalleryMetadataConfig::class => [
+            [
+                'id_column' => 'gallery_id',
+                'uuid_column' => 'gallery_uuid_v7',
+                'related_model' => Gallery::class,
+            ],
+        ],
+        QuickUploadDraft::class => [
+            [
+                'id_column' => 'owner_user_id',
+                'uuid_column' => 'owner_user_uuid_v7',
+                'related_model' => User::class,
+            ],
+        ],
+        QuickUploadDraftVariant::class => [
+            [
+                'id_column' => 'quick_upload_draft_id',
+                'uuid_column' => 'quick_upload_draft_uuid_v7',
+                'related_model' => QuickUploadDraft::class,
+            ],
+        ],
+        HomeWidgetPreference::class => [
+            [
+                'id_column' => 'user_id',
+                'uuid_column' => 'user_uuid_v7',
+                'related_model' => User::class,
+            ],
+            [
+                'id_column' => 'widget_card_style_id',
+                'uuid_column' => 'widget_card_style_uuid_v7',
+                'related_model' => WidgetCardStyle::class,
+            ],
+        ],
+        ThemeBackgroundAsset::class => [
+            [
+                'id_column' => 'image_id',
+                'uuid_column' => 'image_uuid_v7',
+                'related_model' => Image::class,
+            ],
+        ],
+        ThemeDefinition::class => [
+            [
+                'id_column' => 'theme_background_asset_id',
+                'uuid_column' => 'theme_background_asset_uuid_v7',
+                'related_model' => ThemeBackgroundAsset::class,
+            ],
+        ],
+    ];
+
     /**
      * Register any application services.
      */
@@ -58,6 +196,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->registerUuidV7Generation();
+        $this->registerUuidV7ForeignKeySync();
     }
 
     private function registerUuidV7Generation(): void
@@ -77,16 +216,61 @@ class AppServiceProvider extends ServiceProvider
         }
     }
 
+    private function registerUuidV7ForeignKeySync(): void
+    {
+        foreach (self::UUID_V7_FOREIGN_KEY_MODELS as $modelClass => $mappings) {
+            $modelClass::saving(function (Model $model) use ($mappings): void {
+                foreach ($mappings as $mapping) {
+                    $this->syncUuidV7ForeignKey($model, $mapping);
+                }
+            });
+        }
+    }
+
+    /**
+     * @param  array{id_column:string,uuid_column:string,related_model:class-string<Model>}  $mapping
+     */
+    private function syncUuidV7ForeignKey(Model $model, array $mapping): void
+    {
+        if (! $this->modelTableHasColumn($model, $mapping['uuid_column'])) {
+            return;
+        }
+
+        $relatedId = $model->getAttribute($mapping['id_column']);
+
+        if (! filled($relatedId)) {
+            $model->setAttribute($mapping['uuid_column'], null);
+
+            return;
+        }
+
+        if (! $model->isDirty($mapping['id_column']) && filled($model->getAttribute($mapping['uuid_column']))) {
+            return;
+        }
+
+        $relatedUuid = $mapping['related_model']::query()
+            ->whereKey($relatedId)
+            ->value('uuid_v7');
+
+        $model->setAttribute($mapping['uuid_column'], $relatedUuid);
+    }
+
     private function modelTableHasUuidV7Column(Model $model): bool
+    {
+        return $this->modelTableHasColumn($model, 'uuid_v7');
+    }
+
+    private function modelTableHasColumn(Model $model, string $column): bool
     {
         static $columnCache = [];
 
         $table = $model->getTable();
+        $cacheKey = $table.':'.$column;
 
-        if (array_key_exists($table, $columnCache)) {
-            return $columnCache[$table];
+        if (array_key_exists($cacheKey, $columnCache)) {
+            return $columnCache[$cacheKey];
         }
 
-        return $columnCache[$table] = Schema::hasColumn($table, 'uuid_v7');
+        return $columnCache[$cacheKey] = Schema::hasColumn($table, $column);
     }
 }
