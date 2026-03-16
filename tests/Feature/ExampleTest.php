@@ -46,8 +46,8 @@ class ExampleTest extends TestCase
         $response->assertSee('Quick Upload');
         $response->assertSee('My Recent Image Uploads');
         $response->assertSee('Archive Viewer');
-        $response->assertSee('Edit Page');
-        $response->assertDontSee('Edit Layout');
+        $response->assertSee('Edit Layout');
+        $response->assertDontSee('Edit Page');
         $response->assertDontSee('Edit Homepage');
         $response->assertSee('Open My Recent Archive Updates widget settings', false);
         $response->assertDontSee('Open Quick Upload widget settings', false);

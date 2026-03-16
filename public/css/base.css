@@ -545,16 +545,13 @@ a:hover {
     align-items: center;
     justify-content: flex-end;
     gap: 0.6rem;
-    width: auto;
-    max-width: min(
-        calc(var(--content-width) + var(--content-right-bleed) + (var(--content-rail-bleed) * 2)),
-        calc(100vw - (var(--content-rail-edge) * 2))
-    );
-    margin-left: var(--content-rail-edge);
-    margin-right: var(--content-rail-edge);
-    padding: 0.15rem 0 0.2rem;
+    width: 100%;
+    max-width: none;
+    margin-left: auto;
+    margin-right: auto;
+    padding: 0;
     position: relative;
-    top: calc(var(--header-stack-shift) + 8px);
+    top: calc(var(--header-stack-shift) - 22px);
     z-index: 4;
 }
 
@@ -674,7 +671,7 @@ a:hover {
 }
 
 .footer-version {
-    margin-left: 0;
+    margin-left: var(--content-left-offset);
     color: var(--muted);
     font-size: 0.85rem;
     line-height: 1;
@@ -986,22 +983,22 @@ section {
         radial-gradient(circle at 46% 74%, rgb(255 255 255 / 0.016), transparent 20%),
         radial-gradient(
             circle at 50% 50%,
-            rgb(255 255 255 / 0.34) 0 0.35px,
-            rgb(255 255 255 / 0.2) 0.95px,
-            rgb(255 255 255 / 0.08) 1.55px,
+            rgb(248 248 250 / 0.38) 0 0.42px,
+            rgb(248 248 250 / 0.24) 0.98px,
+            rgb(248 248 250 / 0.1) 1.62px,
             transparent 2px
         );
     background-size:
         100% 100%,
         100% 100%,
         100% 100%,
-        calc(var(--dashboard-grid-step-x, 18px) * 2) calc(var(--dashboard-grid-step-y, 13px) * 2),
+        var(--dashboard-grid-step-x, 18px) calc(var(--dashboard-grid-step-y, 13px) * 2),
         0 0;
     background-position: 0 0, 0 0, 0 0, 0 0;
 }
 
 .dashboard-grid-overlay.is-visible {
-    opacity: 0.72;
+    opacity: 0.79;
 }
 
 .dash-widget {

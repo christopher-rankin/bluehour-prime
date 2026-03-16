@@ -1368,7 +1368,7 @@
         document.body.classList.toggle('is-dashboard-edit-mode', isEditMode);
 
         if (editToggleButton) {
-            const viewLabel = editToggleButton.dataset.labelView || 'Edit Page';
+            const viewLabel = editToggleButton.dataset.labelView || 'Edit Layout';
             const editLabel = editToggleButton.dataset.labelEdit || 'Apply';
             editToggleButton.textContent = isEditMode ? editLabel : viewLabel;
             editToggleButton.setAttribute('aria-pressed', isEditMode ? 'true' : 'false');

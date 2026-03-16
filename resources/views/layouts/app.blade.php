@@ -226,6 +226,10 @@
 
     @auth
         <div class="container action-nav-row">
+            @if (request()->routeIs('home'))
+                <button type="button" id="dashboard-edit-toggle" data-label-view="Edit Layout" data-label-edit="Apply">Edit Layout</button>
+                <button type="button" id="dashboard-cancel-toggle" hidden>Cancel</button>
+            @endif
             <form method="post" action="{{ route('logout') }}" class="inline-form nav-logout">
                 @csrf
                 <button type="submit">Logout</button>
@@ -257,10 +261,6 @@
         <div class="footer-right">
             @auth
                 @yield('footer_actions')
-                @if (request()->routeIs('home'))
-                    <button type="button" id="dashboard-edit-toggle" data-label-view="Edit Page" data-label-edit="Apply">Edit Page</button>
-                    <button type="button" id="dashboard-cancel-toggle" hidden>Cancel</button>
-                @endif
             @endauth
         </div>
     </div>
