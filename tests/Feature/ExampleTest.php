@@ -24,8 +24,8 @@ class ExampleTest extends TestCase
         $response->assertSee('Sign in to your account');
         $response->assertSee('Register for an account');
         $response->assertSee('Bluehour Atlas');
-        $response->assertDontSee('Archive Updates');
-        $response->assertDontSee('Recent Image Uploads');
+        $response->assertDontSee('My Recent Archive Updates');
+        $response->assertDontSee('My Recent Image Uploads');
         $response->assertDontSee('Quick Upload');
         $response->assertSee('Sign in to Bluehour Atlas');
         $response->assertSee('name="email"', false);
@@ -42,16 +42,16 @@ class ExampleTest extends TestCase
         $response = $this->actingAs($user)->get('/');
 
         $response->assertOk();
-        $response->assertSee('Archive Updates');
+        $response->assertSee('My Recent Archive Updates');
         $response->assertSee('Quick Upload');
-        $response->assertSee('Recent Image Uploads');
+        $response->assertSee('My Recent Image Uploads');
         $response->assertSee('Archive Viewer');
         $response->assertSee('Edit Page');
         $response->assertDontSee('Edit Layout');
         $response->assertDontSee('Edit Homepage');
-        $response->assertSee('Open Archive Updates widget settings', false);
+        $response->assertSee('Open My Recent Archive Updates widget settings', false);
         $response->assertDontSee('Open Quick Upload widget settings', false);
-        $response->assertSee('Open Recent Image Uploads widget settings', false);
+        $response->assertSee('Open My Recent Image Uploads widget settings', false);
         $response->assertSee('id="dashboard-cancel-toggle" hidden', false);
         $response->assertSee('data-quick-upload-apply disabled', false);
         $response->assertSee('data-quick-upload-cancel disabled', false);
@@ -213,7 +213,7 @@ class ExampleTest extends TestCase
 
         $response->assertStatus(422);
         $response->assertJson([
-            'message' => 'Only one Archive Updates widget can be added to the home page.',
+            'message' => 'Only one My Recent Archive Updates widget can be added to the home page.',
         ]);
     }
 
@@ -231,7 +231,7 @@ class ExampleTest extends TestCase
 
         $response->assertStatus(422);
         $response->assertJson([
-            'message' => 'Only one Recent Image Uploads widget can be added to the home page.',
+            'message' => 'Only one My Recent Image Uploads widget can be added to the home page.',
         ]);
     }
 
@@ -290,6 +290,26 @@ class ExampleTest extends TestCase
             'widget_type' => 'archive_viewer',
             'slug' => 'archive-window',
             'label' => 'Archive Window',
+        ]);
+        $this->assertDatabaseHas('widget_card_styles', [
+            'widget_type' => 'archive_viewer',
+            'slug' => 'image-only',
+            'label' => 'Image only',
+        ]);
+        $this->assertDatabaseHas('widget_card_styles', [
+            'widget_type' => 'image_of_day',
+            'slug' => 'image-poster',
+            'label' => 'Image Poster',
+        ]);
+        $this->assertDatabaseHas('widget_card_styles', [
+            'widget_type' => 'image_of_day',
+            'slug' => 'image-frame',
+            'label' => 'Image Frame',
+        ]);
+        $this->assertDatabaseHas('widget_card_styles', [
+            'widget_type' => 'image_of_day',
+            'slug' => 'image-only',
+            'label' => 'Image only',
         ]);
     }
 
@@ -537,6 +557,54 @@ class ExampleTest extends TestCase
         $this->assertStringContainsString('loading="lazy"', (string) $response->json('html'));
     }
 
+    public function test_gallery_updates_widget_can_filter_by_recent_days(): void
+    {
+        $user = User::factory()->create();
+
+        $recentGallery = Gallery::create([
+            'title' => 'Fresh Archive',
+            'slug' => 'fresh-archive',
+            'description' => 'Fresh archive',
+            'visibility' => 'restricted',
+            'owner_user_id' => $user->id,
+        ]);
+        $recentGallery->forceFill([
+            'created_at' => now()->subHours(8),
+            'updated_at' => now()->subHours(8),
+        ])->save();
+
+        $oldGallery = Gallery::create([
+            'title' => 'Old Archive',
+            'slug' => 'old-archive',
+            'description' => 'Old archive',
+            'visibility' => 'restricted',
+            'owner_user_id' => $user->id,
+        ]);
+        $oldGallery->forceFill([
+            'created_at' => now()->subDays(10),
+            'updated_at' => now()->subDays(10),
+        ])->save();
+
+        $user->homepage_widget_layout = [
+            ['id' => 'gallery_updates-1', 'type' => 'gallery_updates', 'x' => 0, 'y' => 0, 'w' => 12, 'h' => 8],
+            ['id' => 'quick_upload-1', 'type' => 'quick_upload', 'x' => 12, 'y' => 0, 'w' => 6, 'h' => 4],
+        ];
+        $user->save();
+
+        $response = $this->actingAs($user)->putJson(route('home.widget.settings', ['widgetId' => 'gallery_updates-1']), [
+            'style_slug' => 'archive-preview',
+            'settings' => [
+                'recent_days' => 1,
+            ],
+        ]);
+
+        $response->assertOk();
+        $response->assertJsonPath('preference.settings.recent_days', 1);
+        $this->assertStringContainsString('Fresh Archive', (string) $response->json('html'));
+        $this->assertStringNotContainsString('Old Archive', (string) $response->json('html'));
+        $this->assertStringContainsString('Archive:', (string) $response->json('html'));
+    }
+
     public function test_image_of_day_widget_can_use_shared_image_source_scope(): void
     {
         $viewer = User::factory()->create();
@@ -615,6 +683,39 @@ class ExampleTest extends TestCase
         $response->assertJsonPath('preference.settings.image_scope', 'shared');
         $this->assertStringContainsString('shared-image.jpg', (string) $response->json('html'));
         $this->assertStringNotContainsString('owned-image.jpg', (string) $response->json('html'));
+    }
+
+    public function test_random_image_widget_can_save_image_only_card_style(): void
+    {
+        $user = User::factory()->create();
+
+        $user->homepage_widget_layout = [
+            ['id' => 'image_of_day-1', 'type' => 'image_of_day', 'x' => 0, 'y' => 0, 'w' => 12, 'h' => 8],
+            ['id' => 'quick_upload-1', 'type' => 'quick_upload', 'x' => 12, 'y' => 0, 'w' => 6, 'h' => 4],
+        ];
+        $user->save();
+
+        $style = WidgetCardStyle::where('widget_type', 'image_of_day')
+            ->where('slug', 'image-only')
+            ->firstOrFail();
+
+        $response = $this->actingAs($user)->putJson(route('home.widget.settings', ['widgetId' => 'image_of_day-1']), [
+            'style_slug' => 'image-only',
+            'settings' => [
+                'image_scope' => 'owned',
+            ],
+        ]);
+
+        $response->assertOk();
+        $response->assertJsonPath('preference.style_slug', 'image-only');
+        $response->assertJsonPath('preference.settings.image_scope', 'owned');
+
+        $this->assertDatabaseHas('home_widget_preferences', [
+            'user_id' => $user->id,
+            'widget_id' => 'image_of_day-1',
+            'widget_type' => 'image_of_day',
+            'widget_card_style_id' => $style->id,
+        ]);
     }
 
     public function test_random_imagery_widget_can_use_owned_image_source_scope(): void

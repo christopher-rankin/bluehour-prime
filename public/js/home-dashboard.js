@@ -2630,7 +2630,7 @@
         recentDaysField.hidden = true;
 
         const recentDaysLegend = document.createElement('legend');
-        recentDaysLegend.textContent = 'Days of Recent Images';
+        recentDaysLegend.textContent = recentDaysLegendLabel('recent_uploads');
         recentDaysField.appendChild(recentDaysLegend);
 
         const recentDaysChoices = document.createElement('div');
