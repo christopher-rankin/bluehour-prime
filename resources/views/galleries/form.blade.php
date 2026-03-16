@@ -109,7 +109,7 @@
                                         $thumbVariant = $previewImage->variant('thumb');
                                         $thumbUrl = $thumbVariant
                                             ? route('images.variant', [$gallery, $previewImage, 'thumb'])
-                                            : asset('images/bluehour_atlas_icon/bluehour_atlas_icon_transparent_128.png');
+                                            : asset('images/bluehour_atlas_icon/bluehour_atlas_128.png');
                                     @endphp
                                     <label class="preview-image-card">
                                         <input

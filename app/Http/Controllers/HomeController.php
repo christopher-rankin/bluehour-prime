@@ -415,7 +415,7 @@ class HomeController extends Controller
             return route('galleries.preview', $gallery);
         }
 
-        return asset('images/bluehour_atlas_icon/bluehour_atlas_icon_transparent_128.png');
+        return asset('images/bluehour_atlas_icon/bluehour_atlas_128.png');
     }
 
     private function quickUploadDrafts(?User $user): Collection
