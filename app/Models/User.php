@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasUuidV7Text;
+use App\Models\Concerns\HasBinaryUuidV7PrimaryKey;
 use App\Models\Concerns\ResolvesRouteBindingByUuidV7;
 use App\Models\Concerns\UsesUuidV7AsRouteKey;
 use App\Services\ThemeService;
@@ -14,6 +15,7 @@ use Illuminate\Support\Str;
 class User extends Authenticatable
 {
     use HasFactory;
+    use HasBinaryUuidV7PrimaryKey;
     use HasUuidV7Text;
     use Notifiable;
     use ResolvesRouteBindingByUuidV7;
@@ -36,6 +38,7 @@ class User extends Authenticatable
         'theme_preference',
         'homepage_widget_layout',
         'background_image_id',
+        'background_image_uuid_v7',
         'background_image_path',
         'background_texture_slug',
     ];
@@ -43,6 +46,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'uuid_v7',
     ];
 
     protected function casts(): array

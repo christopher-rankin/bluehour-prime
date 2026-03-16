@@ -59,7 +59,7 @@ class UploadController extends Controller
         DB::transaction(function () use ($request, $files, $selectedGalleryIds, &$createdCount, &$skipped): void {
             $maxOrder = [];
             foreach ($selectedGalleryIds as $galleryId) {
-                $galleryUuid = Gallery::query()->whereKey($galleryId)->value('uuid_v7');
+                $galleryUuid = Gallery::query()->where('id', $galleryId)->value('uuid_v7');
                 $maxOrder[$galleryId] = (int) GalleryImage::where('gallery_uuid_v7', $galleryUuid)->max('sort_order');
             }
 

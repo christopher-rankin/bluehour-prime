@@ -426,7 +426,7 @@ class AccountController extends Controller
             return [];
         }
 
-        $selectedGalleryUuid = Gallery::query()->whereKey($selectedGalleryId)->value('uuid_v7');
+        $selectedGalleryUuid = Gallery::query()->where('id', $selectedGalleryId)->value('uuid_v7');
         if (! $selectedGalleryUuid) {
             return [];
         }
@@ -451,7 +451,7 @@ class AccountController extends Controller
             ->unique('image_uuid_v7')
             ->values();
 
-        $selectedImageUuid = $selectedImageId ? Image::query()->whereKey($selectedImageId)->value('uuid_v7') : null;
+        $selectedImageUuid = $selectedImageId ? Image::query()->where('id', $selectedImageId)->value('uuid_v7') : null;
 
         if ($selectedImageUuid && ! $links->contains(fn (GalleryImage $galleryImage): bool => $galleryImage->image_uuid_v7 === $selectedImageUuid)) {
             $selectedLink = GalleryImage::query()
@@ -506,7 +506,7 @@ class AccountController extends Controller
 
         $galleryImage = GalleryImage::query()
             ->with('gallery:id,title,slug,visibility,owner_user_id,owner_user_uuid_v7,uuid_v7')
-            ->where('image_uuid_v7', Image::query()->whereKey($selectedImageId)->value('uuid_v7'))
+            ->where('image_uuid_v7', Image::query()->where('id', $selectedImageId)->value('uuid_v7'))
             ->latest('created_at')
             ->get()
             ->first(function (GalleryImage $link) use ($user): bool {
@@ -543,7 +543,7 @@ class AccountController extends Controller
 
         $galleryImage = GalleryImage::query()
             ->with('gallery:id,title,slug,visibility,owner_user_id,owner_user_uuid_v7,uuid_v7')
-            ->where('image_uuid_v7', Image::query()->whereKey($normalizedId)->value('uuid_v7'))
+            ->where('image_uuid_v7', Image::query()->where('id', $normalizedId)->value('uuid_v7'))
             ->latest('created_at')
             ->get()
             ->first(function (GalleryImage $link) use ($user): bool {
@@ -677,7 +677,7 @@ class AccountController extends Controller
 
         $selectedImageId = $this->normalizedAccessibleBackgroundImageId($user, $user->background_image_id);
         if ($selectedImageId) {
-            $selectedImageUuid = Image::query()->whereKey($selectedImageId)->value('uuid_v7');
+            $selectedImageUuid = Image::query()->where('id', $selectedImageId)->value('uuid_v7');
             $variant = ImageVariant::query()
                 ->where('image_uuid_v7', $selectedImageUuid)
                 ->where('variant_type', 'display')

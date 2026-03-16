@@ -3,12 +3,14 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasUuidV7Text;
+use App\Models\Concerns\HasBinaryUuidV7PrimaryKey;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class ThemeBackgroundAsset extends Model
 {
     use HasFactory;
+    use HasBinaryUuidV7PrimaryKey;
     use HasUuidV7Text;
 
     protected $table = 'theme_background_assets';
@@ -17,6 +19,7 @@ class ThemeBackgroundAsset extends Model
         'asset_key',
         'label',
         'image_id',
+        'image_uuid_v7',
         'fit',
         'scale_percent',
         'position_x_percent',

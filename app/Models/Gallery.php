@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasUuidV7Text;
+use App\Models\Concerns\HasBinaryUuidV7PrimaryKey;
 use App\Models\Concerns\ResolvesRouteBindingByUuidV7;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Gallery extends Model
 {
     use HasFactory;
+    use HasBinaryUuidV7PrimaryKey;
     use HasUuidV7Text;
     use ResolvesRouteBindingByUuidV7;
     use SoftDeletes;
@@ -21,7 +23,9 @@ class Gallery extends Model
         'description',
         'visibility',
         'owner_user_id',
+        'owner_user_uuid_v7',
         'preview_image_source_image_id',
+        'preview_image_source_image_uuid_v7',
         'preview_image_filename',
         'preview_image_mime_type',
         'preview_image_size_bytes',

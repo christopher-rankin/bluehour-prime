@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasUuidV7Text;
+use App\Models\Concerns\HasBinaryUuidV7PrimaryKey;
 use App\Models\Concerns\ResolvesRouteBindingByUuidV7;
 use App\Models\Concerns\UsesUuidV7AsRouteKey;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Image extends Model
 {
     use HasFactory;
+    use HasBinaryUuidV7PrimaryKey;
     use HasUuidV7Text;
     use ResolvesRouteBindingByUuidV7;
     use SoftDeletes;
@@ -19,6 +21,7 @@ class Image extends Model
 
     protected $fillable = [
         'owner_user_id',
+        'owner_user_uuid_v7',
         'original_filename',
         'stored_filename',
         'mime_type',

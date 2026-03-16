@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 
 abstract class Controller
 {
-    protected function resolveModelPrimaryKey(string $modelClass, mixed $id = null, mixed $uuid = null, ?callable $scope = null): ?int
+    protected function resolveModelLegacyId(string $modelClass, mixed $id = null, mixed $uuid = null, ?callable $scope = null): ?int
     {
         $query = $this->scopedModelQuery($modelClass, $scope);
         $normalizedUuid = $this->normalizeUuidV7($uuid);
@@ -25,12 +25,12 @@ abstract class Controller
             return null;
         }
 
-        $resolvedId = $query->whereKey($normalizedId)->value('id');
+        $resolvedId = $query->where('id', $normalizedId)->value('id');
 
         return $resolvedId ? (int) $resolvedId : null;
     }
 
-    protected function resolveModelPrimaryKeys(string $modelClass, iterable $ids = [], iterable $uuids = [], ?callable $scope = null): array
+    protected function resolveModelLegacyIds(string $modelClass, iterable $ids = [], iterable $uuids = [], ?callable $scope = null): array
     {
         $normalizedIds = collect($ids)
             ->map(fn ($id) => $this->normalizePositiveInteger($id))
@@ -66,6 +66,16 @@ abstract class Controller
             ->all();
     }
 
+    protected function resolveModelPrimaryKey(string $modelClass, mixed $id = null, mixed $uuid = null, ?callable $scope = null): ?int
+    {
+        return $this->resolveModelLegacyId($modelClass, $id, $uuid, $scope);
+    }
+
+    protected function resolveModelPrimaryKeys(string $modelClass, iterable $ids = [], iterable $uuids = [], ?callable $scope = null): array
+    {
+        return $this->resolveModelLegacyIds($modelClass, $ids, $uuids, $scope);
+    }
+
     protected function normalizeUuidV7(mixed $uuid): ?string
     {
         $normalized = Str::lower(trim((string) $uuid));
@@ -91,7 +101,7 @@ abstract class Controller
     protected function modelIdentifierPair(Model $model): array
     {
         return [
-            'id' => (int) $model->getKey(),
+            'id' => (int) ($model->getAttribute('id') ?? 0),
             'uuid_v7' => UuidV7::binaryToString($model->getAttribute('uuid_v7')) ?? '',
         ];
     }

@@ -3,19 +3,23 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasUuidV7Text;
+use App\Models\Concerns\HasBinaryUuidV7PrimaryKey;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class HomeWidgetPreference extends Model
 {
     use HasFactory;
+    use HasBinaryUuidV7PrimaryKey;
     use HasUuidV7Text;
 
     protected $fillable = [
         'user_id',
+        'user_uuid_v7',
         'widget_id',
         'widget_type',
         'widget_card_style_id',
+        'widget_card_style_uuid_v7',
         'settings_json',
     ];
 

@@ -396,7 +396,7 @@ class GalleryController extends Controller
                 ]);
             }
 
-            $image = Image::with('variants')->find($selectedImageId);
+            $image = Image::with('variants')->where('id', $selectedImageId)->first();
             if (! $image) {
                 throw ValidationException::withMessages([
                     'preview_image_id' => 'That image is not available for use as a gallery preview.',

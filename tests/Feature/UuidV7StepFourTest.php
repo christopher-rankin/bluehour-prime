@@ -235,6 +235,37 @@ class UuidV7StepFourTest extends TestCase
         $this->assertSame($themeAsset->id, $theme->theme_background_asset_id);
     }
 
+    public function test_uuid_foreign_keys_can_be_mass_assigned_without_legacy_bigint_ids(): void
+    {
+        $user = User::factory()->create();
+
+        $gallery = Gallery::create([
+            'title' => 'Mass Assigned UUID Archive',
+            'slug' => 'mass-assigned-uuid-archive',
+            'description' => 'Created with UUID-only ownership',
+            'visibility' => 'restricted',
+            'owner_user_uuid_v7' => $user->uuid_v7,
+        ]);
+
+        $image = Image::create([
+            'owner_user_uuid_v7' => $user->uuid_v7,
+            'original_filename' => 'mass-assigned.jpg',
+            'stored_filename' => 'mass-assigned.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 800,
+            'height' => 600,
+            'filesize_bytes' => 12345,
+            'checksum' => str_repeat('5', 64),
+            'original_blob' => 'mass-assigned-binary',
+            'metadata_json' => [],
+        ]);
+
+        $this->assertSame($user->id, $gallery->owner_user_id);
+        $this->assertSame($user->uuid_v7, $gallery->owner_user_uuid_v7);
+        $this->assertSame($user->id, $image->owner_user_id);
+        $this->assertSame($user->uuid_v7, $image->owner_user_uuid_v7);
+    }
+
     public function test_archive_stats_service_uses_uuid_backed_visibility_logic(): void
     {
         $owner = User::factory()->create();

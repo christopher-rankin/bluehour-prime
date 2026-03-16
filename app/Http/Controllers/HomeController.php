@@ -894,7 +894,7 @@ class HomeController extends Controller
             ->whereHas('image');
 
         if ($excludeImageId) {
-            $excludeImageUuid = Image::query()->whereKey($excludeImageId)->value('uuid_v7');
+            $excludeImageUuid = Image::query()->where('id', $excludeImageId)->value('uuid_v7');
             if ($excludeImageUuid) {
                 $query->where('image_uuid_v7', '!=', $excludeImageUuid);
             }

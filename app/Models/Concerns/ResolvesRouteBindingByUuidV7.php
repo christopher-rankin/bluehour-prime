@@ -20,7 +20,7 @@ trait ResolvesRouteBindingByUuidV7
         }
 
         if ($normalizedValue !== '' && ctype_digit($normalizedValue)) {
-            return $query->where($this->qualifyColumn($this->getKeyName()), (int) $normalizedValue);
+            return $query->where($this->qualifyColumn('id'), (int) $normalizedValue);
         }
 
         return parent::resolveRouteBindingQuery($query, $value, $field);

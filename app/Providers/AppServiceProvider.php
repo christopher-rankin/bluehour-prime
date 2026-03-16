@@ -196,6 +196,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->registerUuidV7Generation();
+        $this->registerLegacyIdHydration();
         $this->registerUuidV7ForeignKeySync();
     }
 
@@ -222,6 +223,26 @@ class AppServiceProvider extends ServiceProvider
             $modelClass::saving(function (Model $model) use ($mappings): void {
                 foreach ($mappings as $mapping) {
                     $this->syncUuidV7ForeignKey($model, $mapping);
+                }
+            });
+        }
+    }
+
+    private function registerLegacyIdHydration(): void
+    {
+        foreach (self::UUID_V7_MODELS as $modelClass) {
+            $modelClass::created(function (Model $model) use ($modelClass): void {
+                if (filled($model->getAttribute('id')) || ! filled($model->getAttribute('uuid_v7'))) {
+                    return;
+                }
+
+                $legacyId = $modelClass::query()
+                    ->where('uuid_v7', $model->getAttribute('uuid_v7'))
+                    ->value('id');
+
+                if (filled($legacyId)) {
+                    $model->setAttribute('id', (int) $legacyId);
+                    $model->syncOriginalAttribute('id');
                 }
             });
         }
@@ -261,7 +282,7 @@ class AppServiceProvider extends ServiceProvider
         }
 
         $resolvedUuid = $mapping['related_model']::query()
-            ->whereKey($relatedId)
+            ->where('id', $relatedId)
             ->value('uuid_v7');
 
         $model->setAttribute($mapping['uuid_column'], $resolvedUuid);

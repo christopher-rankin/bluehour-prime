@@ -117,7 +117,7 @@ class LibraryController extends Controller
                 continue;
             }
 
-            $gallery = Gallery::query()->select(['id', 'uuid_v7'])->findOrFail($galleryId);
+            $gallery = Gallery::query()->select(['id', 'uuid_v7'])->where('id', $galleryId)->firstOrFail();
             $maxOrder = (int) GalleryImage::where('gallery_uuid_v7', $gallery->uuid_v7)->max('sort_order');
             GalleryImage::create([
                 'gallery_id' => $galleryId,
