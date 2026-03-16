@@ -60,6 +60,18 @@ class User extends Authenticatable
         ];
     }
 
+    public function getAuthIdentifierName(): string
+    {
+        // Keep session auth keyed by the legacy bigint identifier. Raw binary UUIDs
+        // are fine for database relations, but they are a poor fit for session payloads.
+        return 'id';
+    }
+
+    public function getAuthIdentifier(): mixed
+    {
+        return $this->getAttribute($this->getAuthIdentifierName());
+    }
+
     public function galleries()
     {
         return $this->hasMany(Gallery::class, 'owner_user_uuid_v7', 'uuid_v7');
