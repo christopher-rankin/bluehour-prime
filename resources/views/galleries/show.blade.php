@@ -6,7 +6,14 @@
 <section>
     <div class="section-head">
         <div>
-            <h1>{{ $gallery->title }}</h1>
+            <h1 class="archive-detail-title">
+                @if ($gallery->hasPreviewImage())
+                    <img class="archive-detail-title-thumb" src="{{ route('galleries.preview', $gallery) }}" alt="{{ $gallery->title }} preview image">
+                @else
+                    <span class="archive-detail-title-thumb archive-detail-title-thumb--ghost" aria-hidden="true"></span>
+                @endif
+                <span>{{ $gallery->title }}</span>
+            </h1>
             <p>{{ $gallery->description }}</p>
         </div>
         <div class="card-actions">

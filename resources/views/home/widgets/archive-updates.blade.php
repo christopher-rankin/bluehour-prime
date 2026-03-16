@@ -7,7 +7,11 @@
                 $hasPreviewImage = $gallery->hasPreviewImage();
                 $ownerName = $gallery->owner?->display_name ?? 'Unknown owner';
                 $updatedText = 'Updated '.($gallery->updated_at?->diffForHumans() ?? 'recently');
-                $archiveTooltip = $gallery->title."\n".$ownerName."\n".$updatedText;
+                $archiveTooltip = implode("\n", [
+                    'Archive: '.$gallery->title,
+                    'Owner: '.$ownerName,
+                    $updatedText,
+                ]);
             @endphp
             <article class="gallery-update-card">
                 <a class="gallery-update-thumb-link" href="{{ route('galleries.show', $gallery) }}" title="{{ $archiveTooltip }}">

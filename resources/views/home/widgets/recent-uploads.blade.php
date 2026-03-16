@@ -6,6 +6,7 @@
             @php
                 $gallery = $link['gallery'];
                 $image = $link['image'];
+                $tooltip = $link['tooltip'] ?? $image->original_filename;
             @endphp
             <article class="recent-upload-card">
                 <div class="recent-upload-thumb-shell">
@@ -22,11 +23,12 @@
                             &times;
                         </button>
                     @endif
-                    <a class="recent-upload-thumb-link" href="{{ route('images.show', [$gallery, $image]) }}">
+                    <a class="recent-upload-thumb-link" href="{{ route('images.show', [$gallery, $image]) }}" title="{{ $tooltip }}">
                     <img
                         class="recent-upload-thumb"
                         src="{{ $link['thumb_url'] }}"
                         alt="{{ $image->original_filename }}"
+                        title="{{ $tooltip }}"
                         loading="lazy"
                         decoding="async"
                         fetchpriority="low"
@@ -35,6 +37,7 @@
                         <img
                             src="{{ route('images.variant', [$gallery, $image, 'display']) }}"
                             alt="{{ $image->original_filename }} preview"
+                            title="{{ $tooltip }}"
                             loading="lazy"
                             decoding="async"
                             fetchpriority="low"
@@ -44,7 +47,7 @@
                 </div>
                 <div class="recent-upload-body">
                     <h3 class="recent-upload-title">
-                        <a href="{{ route('images.show', [$gallery, $image]) }}" title="{{ $image->original_filename }}">
+                        <a href="{{ route('images.show', [$gallery, $image]) }}" title="{{ $tooltip }}">
                         {{ $image->original_filename }}
                         </a>
                     </h3>

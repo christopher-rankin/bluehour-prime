@@ -52,7 +52,7 @@ class ImageEngagementTest extends TestCase
         $this->assertStringContainsString('Image: '.$image->original_filename, $html);
         $this->assertStringContainsString('Owner: '.$user->display_name, $html);
         $this->assertStringContainsString('Archive: '.$gallery->title, $html);
-        $this->assertStringContainsString('Rating: ★★★★☆', html_entity_decode($html, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        $this->assertStringContainsString('Average rating: ★★★★☆', html_entity_decode($html, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
 
         $image->refresh();
         $this->assertSame(1, data_get($image->metadata_json, '_bluehour.view_count'));
@@ -105,6 +105,27 @@ class ImageEngagementTest extends TestCase
             'user_uuid_v7' => $user->uuid_v7,
             'gallery_uuid_v7' => $gallery->uuid_v7,
         ]);
+    }
+
+    public function test_recent_uploads_widget_markup_includes_detailed_tooltip(): void
+    {
+        [$user, $gallery, $image] = $this->seedViewableImage();
+
+        StarRating::create([
+            'image_id' => $image->id,
+            'image_uuid_v7' => $image->uuid_v7,
+            'user_id' => $user->id,
+            'user_uuid_v7' => $user->uuid_v7,
+            'rating' => 5,
+        ]);
+
+        $response = $this->actingAs($user)->get('/');
+
+        $response->assertOk();
+        $response->assertSee('Image: '.$image->original_filename, false);
+        $response->assertSee('Average rating: ★★★★★', false);
+        $response->assertSee('Archive: '.$gallery->title, false);
+        $response->assertSee('Owner: '.$user->display_name, false);
     }
 
     /**

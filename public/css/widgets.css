@@ -524,6 +524,42 @@
     padding: 0 0.12rem 0.08rem;
 }
 
+.dash-widget[data-widget-type="recent_uploads"][data-card-style="image-only"] .recent-upload-grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 0.55rem;
+}
+
+.dash-widget[data-widget-type="recent_uploads"][data-card-style="image-only"] .recent-upload-card {
+    display: block;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    overflow: visible;
+}
+
+.dash-widget[data-widget-type="recent_uploads"][data-card-style="image-only"] .recent-upload-thumb-link {
+    display: block;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--card) 90%, black 10%);
+    box-shadow: 0 10px 24px rgb(var(--shadow-rgb, 5 4 16) / 0.14);
+}
+
+.dash-widget[data-widget-type="recent_uploads"][data-card-style="image-only"] .recent-upload-thumb {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 0;
+}
+
+.dash-widget[data-widget-type="recent_uploads"][data-card-style="image-only"] .recent-upload-body,
+.dash-widget[data-widget-type="recent_uploads"][data-card-style="image-only"] .recent-upload-hover-preview {
+    display: none;
+}
+
 .dash-widget[data-widget-type="quick_upload"][data-card-style="thumb-frame"] .quick-upload-thumb-link {
     border-width: 2px;
     border-radius: 12px;

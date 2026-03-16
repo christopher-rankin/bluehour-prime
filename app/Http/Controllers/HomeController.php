@@ -7,14 +7,15 @@ use App\Models\GalleryImage;
 use App\Models\HomeWidgetPreference;
 use App\Models\Image;
 use App\Models\QuickUploadDraft;
+use App\Models\StarRating;
 use App\Models\User;
 use App\Models\WidgetCardStyle;
+use App\Services\ImageEngagementService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use App\Services\ImageEngagementService;
 
 class HomeController extends Controller
 {
@@ -365,7 +366,9 @@ class HomeController extends Controller
         $query = GalleryImage::query()
             ->with([
                 'gallery:id,title,slug,visibility,owner_user_id,owner_user_uuid_v7,preview_image_mime_type,preview_image_size_bytes,uuid_v7',
+                'gallery.owner:id,uuid_v7,display_name',
                 'image:id,owner_user_id,owner_user_uuid_v7,original_filename,created_at,uuid_v7',
+                'image.owner:id,uuid_v7,display_name',
                 'image.variants:id,image_uuid_v7,variant_type,stored_filename',
             ])
             ->whereHas('image', function (Builder $imageQuery) use ($threshold): void {
@@ -384,7 +387,7 @@ class HomeController extends Controller
             });
         }
 
-        return $query->get()
+        $galleryImages = $query->get()
             ->filter(function (GalleryImage $galleryImage) use ($user): bool {
                 $gallery = $galleryImage->gallery;
                 if (! $gallery || ! $galleryImage->image) {
@@ -394,15 +397,21 @@ class HomeController extends Controller
                 return $gallery->isViewableBy($user);
             })
             ->unique('image_uuid_v7')
-            ->take(12)
-            ->map(function (GalleryImage $galleryImage) use ($user): array {
+            ->take(12);
+
+        $ratingMap = $this->imageRatingSummaryMap($galleryImages->pluck('image')->filter());
+
+        return $galleryImages
+            ->map(function (GalleryImage $galleryImage) use ($user, $ratingMap): array {
                 $gallery = $galleryImage->gallery;
                 $image = $galleryImage->image;
+                $ratingSummary = $this->ratingSummaryForImage($image, $ratingMap);
 
                 return [
                     'gallery' => $gallery,
                     'image' => $image,
                     'thumb_url' => $this->resolveRecentUploadThumbUrl($gallery, $image),
+                    'tooltip' => $this->imageTooltip($image, $gallery, $ratingSummary),
                     'delete_url' => $image->isManageableBy($user)
                         ? route('library.images.destroy', $image)
                         : null,
@@ -809,20 +818,27 @@ class HomeController extends Controller
             $images = GalleryImage::query()
                 ->with([
                     'image:id,owner_user_id,owner_user_uuid_v7,original_filename,created_at,uuid_v7',
+                    'image.owner:id,uuid_v7,display_name',
                     'image.variants:id,image_uuid_v7,variant_type,stored_filename',
                 ])
                 ->where('gallery_uuid_v7', $gallery->uuid_v7)
                 ->orderByDesc('created_at')
                 ->limit(12)
                 ->get()
-                ->filter(fn (GalleryImage $galleryImage): bool => (bool) $galleryImage->image)
-                ->map(function (GalleryImage $galleryImage) use ($gallery, $user): array {
+                ->filter(fn (GalleryImage $galleryImage): bool => (bool) $galleryImage->image);
+
+            $ratingMap = $this->imageRatingSummaryMap($images->pluck('image')->filter());
+
+            $images = $images
+                ->map(function (GalleryImage $galleryImage) use ($gallery, $user, $ratingMap): array {
                     $image = $galleryImage->image;
+                    $ratingSummary = $this->ratingSummaryForImage($image, $ratingMap);
 
                     return [
                         'gallery' => $gallery,
                         'image' => $image,
                         'thumb_url' => $this->resolveRecentUploadThumbUrl($gallery, $image),
+                        'tooltip' => $this->imageTooltip($image, $gallery, $ratingSummary),
                         'delete_url' => $image->isManageableBy($user)
                             ? route('library.images.destroy', $image)
                             : null,
@@ -858,18 +874,6 @@ class HomeController extends Controller
 
         $this->imageEngagementService->incrementViewCount($galleryImage->image);
         $ratingSummary = $this->imageEngagementService->ratingSummary($galleryImage->image);
-        $ownerName = $galleryImage->image->owner?->display_name
-            ?? $galleryImage->gallery->owner?->display_name
-            ?? 'Unknown owner';
-        $tooltip = implode("\n", [
-            'Image: '.$galleryImage->image->original_filename,
-            'Owner: '.$ownerName,
-            'Archive: '.$galleryImage->gallery->title,
-            'Uploaded: '.($galleryImage->image->created_at?->diffForHumans() ?? 'recently'),
-            $ratingSummary['average'] !== null
-                ? 'Rating: '.$ratingSummary['stars'].' ('.number_format((float) $ratingSummary['average'], 2).', '.$ratingSummary['count'].' vote'.($ratingSummary['count'] === 1 ? '' : 's').')'
-                : 'Rating: '.$ratingSummary['stars'],
-        ]);
 
         return [
             'gallery' => $galleryImage->gallery,
@@ -880,7 +884,7 @@ class HomeController extends Controller
                 : $this->resolveRecentUploadThumbUrl($galleryImage->gallery, $galleryImage->image),
             'show_url' => route('images.show', [$galleryImage->gallery, $galleryImage->image]),
             'image_scope' => $imageScope,
-            'tooltip' => $tooltip,
+            'tooltip' => $this->imageTooltip($galleryImage->image, $galleryImage->gallery, $ratingSummary),
         ];
     }
 
@@ -995,5 +999,76 @@ class HomeController extends Controller
         }
 
         return $user->last_login_at->diffForHumans();
+    }
+
+    /**
+     * @param  Collection<int, Image>  $images
+     * @return array<string, array{average:?float,count:int,stars:string}>
+     */
+    private function imageRatingSummaryMap(Collection $images): array
+    {
+        $uuids = $images
+            ->pluck('uuid_v7')
+            ->filter(fn ($uuid): bool => is_string($uuid) && strlen($uuid) === 16)
+            ->values();
+
+        if ($uuids->isEmpty()) {
+            return [];
+        }
+
+        return StarRating::query()
+            ->whereIn('image_uuid_v7', $uuids->all())
+            ->selectRaw('image_uuid_v7, AVG(rating) as avg_rating, COUNT(*) as count_rating')
+            ->groupBy('image_uuid_v7')
+            ->get()
+            ->mapWithKeys(function ($row): array {
+                $average = (int) ($row->count_rating ?? 0) > 0 ? round((float) $row->avg_rating, 2) : null;
+
+                return [
+                    base64_encode((string) $row->image_uuid_v7) => [
+                        'average' => $average,
+                        'count' => (int) ($row->count_rating ?? 0),
+                        'stars' => $this->imageEngagementService->starGlyphs($average),
+                    ],
+                ];
+            })
+            ->all();
+    }
+
+    /**
+     * @param  array<string, array{average:?float,count:int,stars:string}>  $ratingMap
+     * @return array{average:?float,count:int,stars:string}
+     */
+    private function ratingSummaryForImage(Image $image, array $ratingMap): array
+    {
+        $key = base64_encode((string) $image->uuid_v7);
+
+        return $ratingMap[$key] ?? [
+            'average' => null,
+            'count' => 0,
+            'stars' => 'No public rating yet',
+        ];
+    }
+
+    /**
+     * @param  array{average:?float,count:int,stars:string}  $ratingSummary
+     */
+    private function imageTooltip(Image $image, Gallery $gallery, array $ratingSummary): string
+    {
+        $ownerName = $image->owner?->display_name
+            ?? $gallery->owner?->display_name
+            ?? 'Unknown owner';
+
+        $ratingLine = $ratingSummary['average'] !== null
+            ? 'Average rating: '.$ratingSummary['stars'].' ('.number_format((float) $ratingSummary['average'], 2).', '.$ratingSummary['count'].' vote'.($ratingSummary['count'] === 1 ? '' : 's').')'
+            : 'Average rating: '.$ratingSummary['stars'];
+
+        return implode("\n", [
+            'Image: '.$image->original_filename,
+            $ratingLine,
+            'Archive: '.$gallery->title,
+            'Owner: '.$ownerName,
+            'Uploaded: '.($image->created_at?->diffForHumans() ?? 'recently'),
+        ]);
     }
 }

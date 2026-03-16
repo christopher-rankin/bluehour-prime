@@ -426,6 +426,26 @@ button[hidden] {
     gap: 1rem;
 }
 
+.archive-detail-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.archive-detail-title-thumb {
+    flex: 0 0 auto;
+    height: 1.2em;
+    width: auto;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    display: block;
+    background: color-mix(in srgb, var(--card) 90%, black 10%);
+}
+
+.archive-detail-title-thumb--ghost {
+    width: 1.6em;
+}
+
 .meta {
     color: var(--muted);
     font-size: 0.9rem;

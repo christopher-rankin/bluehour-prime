@@ -277,6 +277,11 @@ class ExampleTest extends TestCase
             'label' => 'Image Poster',
         ]);
         $this->assertDatabaseHas('widget_card_styles', [
+            'widget_type' => 'recent_uploads',
+            'slug' => 'image-only',
+            'label' => 'Image only',
+        ]);
+        $this->assertDatabaseHas('widget_card_styles', [
             'widget_type' => 'quick_upload',
             'slug' => 'thumb-tray',
             'label' => 'Thumb Tray',

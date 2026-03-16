@@ -21,6 +21,7 @@
                 @foreach ($images as $link)
                     @php
                         $image = $link['image'];
+                        $tooltip = $link['tooltip'] ?? $image->original_filename;
                     @endphp
                     <article class="archive-viewer-card">
                         <div class="archive-viewer-thumb-shell">
@@ -37,11 +38,12 @@
                                     &times;
                                 </button>
                             @endif
-                            <a class="archive-viewer-thumb-link" href="{{ route('images.show', [$gallery, $image]) }}">
+                            <a class="archive-viewer-thumb-link" href="{{ route('images.show', [$gallery, $image]) }}" title="{{ $tooltip }}">
                                 <img
                                     class="archive-viewer-thumb"
                                     src="{{ $link['thumb_url'] }}"
                                     alt="{{ $image->original_filename }}"
+                                    title="{{ $tooltip }}"
                                     loading="lazy"
                                     decoding="async"
                                     fetchpriority="low"
@@ -50,7 +52,7 @@
                         </div>
                         <div class="archive-viewer-body">
                             <h5 class="archive-viewer-image-title">
-                                <a href="{{ route('images.show', [$gallery, $image]) }}" title="{{ $image->original_filename }}">
+                                <a href="{{ route('images.show', [$gallery, $image]) }}" title="{{ $tooltip }}">
                                     {{ $image->original_filename }}
                                 </a>
                             </h5>
