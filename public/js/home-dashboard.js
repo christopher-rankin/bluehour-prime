@@ -140,6 +140,10 @@
     let isRenderRecovery = false;
     let editStartLayout = cloneLayout(layout);
     let activeWidgetSettingsRequest = null;
+    let quickUploadProgressState = {
+        active: false,
+        percent: 0,
+    };
 
     applyEditMode();
     render();
@@ -294,9 +298,27 @@
                     header.title = 'Drag to move widget';
                 }
 
+                const headerMain = document.createElement('div');
+                headerMain.className = 'dash-widget-header-main';
+
                 const title = document.createElement('h3');
                 title.className = 'dash-widget-title';
                 title.textContent = widgetTitleForModel(widget);
+                headerMain.appendChild(title);
+
+                if (widget.type === 'quick_upload') {
+                    const progress = document.createElement('div');
+                    progress.className = 'dash-widget-header-progress';
+                    progress.dataset.quickUploadProgress = '';
+                    progress.hidden = true;
+                    progress.setAttribute('aria-hidden', 'true');
+
+                    const progressBar = document.createElement('span');
+                    progressBar.className = 'dash-widget-header-progress-bar';
+                    progressBar.dataset.quickUploadProgressBar = '';
+                    progress.appendChild(progressBar);
+                    headerMain.appendChild(progress);
+                }
 
                 const headerAside = document.createElement('div');
                 headerAside.className = 'dash-widget-header-aside';
@@ -363,7 +385,11 @@
 
                 controls.append(removeButton);
                 headerAside.appendChild(controls);
-                header.append(title, headerAside);
+                if (headerAside.childElementCount > 0) {
+                    header.append(headerMain, headerAside);
+                } else {
+                    header.append(headerMain);
+                }
 
                 const body = document.createElement('div');
                 body.className = 'dash-widget-body';
@@ -419,6 +445,7 @@
         bindQuickUploadWidgets();
         bindManagedImageDeleteWidgets();
         bindWidgetSettingsButtons();
+        syncQuickUploadHeaderProgress();
         syncInteractionOverlay();
         if (!isEditMode) {
             refreshDynamicWidgetInstances();
@@ -1456,43 +1483,42 @@
                 }
 
                 if (countQuickUploadItems() >= maxQuickUploadItems) {
-                    form.reset();
+                    if (input) {
+                        input.value = '';
+                    }
                     syncQuickUploadControlsState();
                     updateQuickUploadStatus(describeQuickUploadQueue(countQuickUploadItems(), true), { reveal: true });
                     return;
                 }
 
                 setQuickUploadBusy(true);
+                setQuickUploadHeaderProgress(true, 0);
                 updateQuickUploadStatus('Uploading image...', { reveal: true });
 
-                fetch(form.action, {
-                    method: 'POST',
-                    headers: {
-                        Accept: 'application/json',
-                    },
-                    body: new FormData(form),
+                const preservedTarget = targetSelect?.value || '';
+
+                uploadQuickUploadFile(form, function (percent) {
+                    setQuickUploadHeaderProgress(true, percent);
                 })
-                    .then(function (response) {
-                        return response.json().then(function (payload) {
-                            if (!response.ok) {
-                                const message = payload && payload.message ? payload.message : 'Quick upload failed.';
-                                throw new Error(message);
-                            }
-                            return payload;
-                        });
-                    })
                     .then(function (payload) {
                         if (payload && payload.item) {
                             prependQuickUploadItem(payload.item);
                         }
 
-                        form.reset();
+                        if (input) {
+                            input.value = '';
+                        }
+                        if (targetSelect) {
+                            targetSelect.value = preservedTarget;
+                            syncQuickUploadTargetSelections(preservedTarget, targetSelect);
+                        }
                         updateQuickUploadStatus(describeQuickUploadQueue(payload && payload.draft_count ? payload.draft_count : 1), { reveal: true });
                     })
                     .catch(function (error) {
                         updateQuickUploadStatus(error.message || 'Quick upload failed.', { reveal: true });
                     })
                     .finally(function () {
+                        setQuickUploadHeaderProgress(false, 0);
                         setQuickUploadBusy(false);
                     });
             });
@@ -1701,6 +1727,7 @@
 
     function updateQuickUploadDestinationName(selectedValue) {
         const currentValue = selectedValue || loadQuickUploadTarget();
+        const hasItems = countQuickUploadItems() > 0;
 
         document.querySelectorAll('.quick-upload-widget').forEach(function (widget) {
             const targetSelect = widget.querySelector('[data-quick-upload-gallery]');
@@ -1714,6 +1741,8 @@
             });
             const destinationName = matchedOption?.textContent?.trim() || 'Quick Upload archive';
             nameField.textContent = '[' + destinationName + ']';
+            nameField.hidden = !hasItems;
+            nameField.style.display = hasItems ? '' : 'none';
         });
     }
 
@@ -1814,6 +1843,81 @@
     function countQuickUploadItems() {
         const firstList = document.querySelector('[data-quick-upload-list]');
         return firstList ? firstList.querySelectorAll('[data-quick-upload-item]').length : 0;
+    }
+
+    function setQuickUploadHeaderProgress(active, percent) {
+        quickUploadProgressState.active = active === true;
+        quickUploadProgressState.percent = clamp(
+            typeof percent === 'number' && Number.isFinite(percent) ? percent : 0,
+            0,
+            100
+        );
+        syncQuickUploadHeaderProgress();
+    }
+
+    function syncQuickUploadHeaderProgress() {
+        document.querySelectorAll('[data-quick-upload-progress]').forEach(function (track) {
+            const bar = track.querySelector('[data-quick-upload-progress-bar]');
+            const isActive = quickUploadProgressState.active;
+            track.hidden = !isActive;
+            track.setAttribute('aria-hidden', isActive ? 'false' : 'true');
+            track.style.display = isActive ? '' : 'none';
+            if (bar) {
+                bar.style.width = String(quickUploadProgressState.percent) + '%';
+            }
+        });
+    }
+
+    function uploadQuickUploadFile(form, onProgress) {
+        return new Promise(function (resolve, reject) {
+            const request = new XMLHttpRequest();
+            request.open('POST', form.action);
+            request.responseType = 'json';
+            request.setRequestHeader('Accept', 'application/json');
+
+            request.upload.addEventListener('progress', function (event) {
+                if (!event.lengthComputable) {
+                    return;
+                }
+
+                const percent = event.total > 0 ? (event.loaded / event.total) * 100 : 0;
+                if (typeof onProgress === 'function') {
+                    onProgress(percent);
+                }
+            });
+
+            request.addEventListener('load', function () {
+                const payload = request.response && typeof request.response === 'object'
+                    ? request.response
+                    : parseQuickUploadResponse(request.responseText);
+
+                if (request.status < 200 || request.status >= 300) {
+                    const message = payload && payload.message ? payload.message : 'Quick upload failed.';
+                    reject(new Error(message));
+                    return;
+                }
+
+                resolve(payload || {});
+            });
+
+            request.addEventListener('error', function () {
+                reject(new Error('Quick upload failed.'));
+            });
+
+            request.send(new FormData(form));
+        });
+    }
+
+    function parseQuickUploadResponse(responseText) {
+        if (!responseText || typeof responseText !== 'string') {
+            return null;
+        }
+
+        try {
+            return JSON.parse(responseText);
+        } catch (_error) {
+            return null;
+        }
     }
 
     function buildQuickUploadThumb(item) {
@@ -2002,6 +2106,7 @@
         });
 
         updateQuickUploadCapacity(count);
+        updateQuickUploadDestinationName();
     }
 
     function describeQuickUploadQueue(count, forceLimitMessage) {
