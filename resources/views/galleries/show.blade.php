@@ -9,8 +9,17 @@
             <h1>{{ $gallery->title }}</h1>
             <p>{{ $gallery->description }}</p>
         </div>
-        @if ($canManage)
-            <div class="card-actions">
+        <div class="card-actions">
+            @auth
+                <form method="post" action="{{ $isFavorited ? route('galleries.unfavorite', $gallery) : route('galleries.favorite', $gallery) }}" class="inline-form">
+                    @csrf
+                    @if ($isFavorited)
+                        @method('DELETE')
+                    @endif
+                    <button type="submit">{{ $isFavorited ? 'Unfavorite Archive' : 'Favorite Archive' }}</button>
+                </form>
+            @endauth
+            @if ($canManage)
                 <a class="btn-link" href="{{ route('galleries.edit', $gallery) }}">Edit Archive Entry</a>
                 @if (auth()->id() === (int) $gallery->owner_user_id)
                     <form method="post" action="{{ route('galleries.destroy', $gallery) }}" class="inline-form" onsubmit="return confirm('Move this archive to the Recycle Bin? Images that only live in this archive will move there too.');">
@@ -19,8 +28,8 @@
                         <button type="submit">Move Archive to Recycle Bin</button>
                     </form>
                 @endif
-            </div>
-        @endif
+            @endif
+        </div>
     </div>
 
     @if ($galleryImages->isEmpty())

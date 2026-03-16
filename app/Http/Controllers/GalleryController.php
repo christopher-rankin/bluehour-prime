@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Gallery;
+use App\Models\GalleryFavorite;
 use App\Models\GalleryImage;
 use App\Models\GalleryPermission;
 use App\Models\Image;
@@ -202,7 +203,38 @@ class GalleryController extends Controller
             'galleryImages' => $galleryImages,
             'metadataMap' => $metadataMap,
             'canManage' => $gallery->isManageableBy($user),
+            'isFavorited' => $gallery->isFavoritedBy($user),
         ]);
+    }
+
+    public function favorite(Request $request, Gallery $gallery)
+    {
+        $user = $request->user();
+        if (! $user || ! $gallery->isViewableBy($user)) {
+            abort(403);
+        }
+
+        GalleryFavorite::firstOrCreate([
+            'user_uuid_v7' => $user->uuid_v7,
+            'gallery_uuid_v7' => $gallery->uuid_v7,
+        ]);
+
+        return redirect()->route('galleries.show', $gallery)->with('status', 'Archive marked as a favorite.');
+    }
+
+    public function unfavorite(Request $request, Gallery $gallery)
+    {
+        $user = $request->user();
+        if (! $user || ! $gallery->isViewableBy($user)) {
+            abort(403);
+        }
+
+        GalleryFavorite::query()
+            ->where('user_uuid_v7', $user->uuid_v7)
+            ->where('gallery_uuid_v7', $gallery->uuid_v7)
+            ->delete();
+
+        return redirect()->route('galleries.show', $gallery)->with('status', 'Archive removed from favorites.');
     }
 
     public function destroy(Request $request, Gallery $gallery)

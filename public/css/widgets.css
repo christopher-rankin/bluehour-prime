@@ -299,6 +299,10 @@
     display: none;
 }
 
+.dash-widget[data-widget-type="gallery_updates"][data-widget-narrow="true"] .gallery-update-grid {
+    grid-template-columns: minmax(0, 1fr);
+}
+
 .gallery-update-title {
     font-size: 0.96rem;
     line-height: 1.35;

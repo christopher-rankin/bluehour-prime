@@ -7,12 +7,20 @@ use App\Models\Comment;
 use App\Models\Gallery;
 use App\Models\GalleryImage;
 use App\Models\Image;
+use App\Models\ImageFavorite;
 use App\Models\StarRating;
+use App\Services\ImageEngagementService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 class ImageController extends Controller
 {
+    public function __construct(
+        private readonly ImageEngagementService $imageEngagementService,
+    )
+    {
+    }
+
     public function variant(Request $request, Gallery $gallery, Image $image, string $variant)
     {
         $this->guardGalleryAccess($request, $gallery);
@@ -61,6 +69,7 @@ class ImageController extends Controller
     {
         $this->guardGalleryAccess($request, $gallery);
         $this->ensureImageInGallery($gallery, $image);
+        $this->imageEngagementService->incrementViewCount($image);
 
         $comments = Comment::with('user')
             ->where('image_uuid_v7', $image->uuid_v7)
@@ -92,7 +101,44 @@ class ImageController extends Controller
             'downCount' => $downCount,
             'userRating' => $userRating,
             'metadataItems' => $this->metadataItemsForGallery($image, $gallery),
+            'isFavorited' => $image->isFavoritedBy($request->user()),
         ]);
+    }
+
+    public function favorite(Request $request, Gallery $gallery, Image $image)
+    {
+        $this->guardGalleryAccess($request, $gallery);
+        $this->ensureImageInGallery($gallery, $image);
+
+        $user = $request->user();
+        if (! $user) {
+            abort(403);
+        }
+
+        ImageFavorite::firstOrCreate([
+            'user_uuid_v7' => $user->uuid_v7,
+            'image_uuid_v7' => $image->uuid_v7,
+        ]);
+
+        return redirect()->route('images.show', [$gallery, $image])->with('status', 'Image marked as a favorite.');
+    }
+
+    public function unfavorite(Request $request, Gallery $gallery, Image $image)
+    {
+        $this->guardGalleryAccess($request, $gallery);
+        $this->ensureImageInGallery($gallery, $image);
+
+        $user = $request->user();
+        if (! $user) {
+            abort(403);
+        }
+
+        ImageFavorite::query()
+            ->where('user_uuid_v7', $user->uuid_v7)
+            ->where('image_uuid_v7', $image->uuid_v7)
+            ->delete();
+
+        return redirect()->route('images.show', [$gallery, $image])->with('status', 'Image removed from favorites.');
     }
 
     public function comment(Request $request, Gallery $gallery, Image $image)

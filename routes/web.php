@@ -60,6 +60,8 @@ Route::middleware('auth')->group(function (): void {
     Route::put('/archives/{gallery}', [GalleryController::class, 'update'])->name('galleries.update');
     Route::delete('/galleries/{gallery}', [GalleryController::class, 'destroy']);
     Route::delete('/archives/{gallery}', [GalleryController::class, 'destroy'])->name('galleries.destroy');
+    Route::post('/archives/{gallery}/favorite', [GalleryController::class, 'favorite'])->name('galleries.favorite');
+    Route::delete('/archives/{gallery}/favorite', [GalleryController::class, 'unfavorite'])->name('galleries.unfavorite');
 
     Route::get('/upload', [UploadController::class, 'create'])->name('upload.create');
     Route::post('/upload', [UploadController::class, 'store'])->name('upload.store');
@@ -77,6 +79,8 @@ Route::middleware('auth')->group(function (): void {
 
     Route::post('/g/{gallery:slug}/image/{image}/comments', [ImageController::class, 'comment'])->name('images.comment');
     Route::post('/g/{gallery:slug}/image/{image}/star', [ImageController::class, 'star'])->name('images.star');
+    Route::post('/g/{gallery:slug}/image/{image}/favorite', [ImageController::class, 'favorite'])->name('images.favorite');
+    Route::delete('/g/{gallery:slug}/image/{image}/favorite', [ImageController::class, 'unfavorite'])->name('images.unfavorite');
 });
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(function (): void {

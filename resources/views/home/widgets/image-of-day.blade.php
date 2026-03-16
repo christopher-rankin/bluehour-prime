@@ -4,6 +4,7 @@
     $thumbUrl = $imageOfDay['thumb_url'] ?? null;
     $displayUrl = $imageOfDay['display_url'] ?? null;
     $showUrl = $imageOfDay['show_url'] ?? null;
+    $tooltip = $imageOfDay['tooltip'] ?? null;
 @endphp
 
 <div
@@ -16,11 +17,12 @@
     @if (! $gallery || ! $image || ! $showUrl)
         <p class="image-of-day-empty">No accessible images are available for this source yet.</p>
     @else
-        <a class="image-of-day-hero" href="{{ $showUrl }}">
+        <a class="image-of-day-hero" href="{{ $showUrl }}" title="{{ $tooltip }}">
             <img
                 class="image-of-day-image"
                 src="{{ $displayUrl ?: $thumbUrl }}"
                 alt="{{ $image->original_filename }}"
+                title="{{ $tooltip }}"
                 decoding="async"
                 fetchpriority="low"
             >

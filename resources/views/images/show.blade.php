@@ -10,6 +10,15 @@
     <img class="detail-image" src="{{ route('images.variant', [$gallery, $image, 'display']) }}" alt="{{ $image->original_filename }}">
     <div class="card-actions">
         <a class="btn-link" href="{{ route('images.download', [$gallery, $image]) }}">Download Full Resolution</a>
+        @auth
+            <form method="post" action="{{ $isFavorited ? route('images.unfavorite', [$gallery, $image]) : route('images.favorite', [$gallery, $image]) }}" class="inline-form">
+                @csrf
+                @if ($isFavorited)
+                    @method('DELETE')
+                @endif
+                <button type="submit">{{ $isFavorited ? 'Unfavorite Image' : 'Favorite Image' }}</button>
+            </form>
+        @endauth
         @if (auth()->id() === (int) $image->owner_user_id)
             <form method="post" action="{{ route('library.images.destroy', $image) }}" class="inline-form" onsubmit="return confirm('Move this image to the Recycle Bin?');">
                 @csrf

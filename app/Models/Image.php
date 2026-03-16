@@ -43,6 +43,18 @@ class Image extends Model
         return $this->belongsTo(User::class, 'owner_user_uuid_v7', 'uuid_v7');
     }
 
+    public function favoritedByUsers()
+    {
+        return $this->belongsToMany(
+            User::class,
+            'image_favorites',
+            'image_uuid_v7',
+            'user_uuid_v7',
+            'uuid_v7',
+            'uuid_v7'
+        )->withTimestamps();
+    }
+
     public function variants()
     {
         return $this->hasMany(ImageVariant::class, 'image_uuid_v7', 'uuid_v7');
@@ -85,5 +97,16 @@ class Image extends Model
         }
 
         return $this->owner_user_uuid_v7 === $user->uuid_v7;
+    }
+
+    public function isFavoritedBy(?User $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        return $this->favoritedByUsers()
+            ->where('user_uuid_v7', $user->uuid_v7)
+            ->exists();
     }
 }

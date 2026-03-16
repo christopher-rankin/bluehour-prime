@@ -61,8 +61,8 @@
             title: 'Archive Updates',
             defaultW: 24,
             defaultH: 16,
-            minW: 16,
-            minH: 12,
+            minW: 7,
+            minH: 7,
         },
         quick_upload: {
             title: 'Quick Upload',
@@ -2169,6 +2169,10 @@
         }
 
         if (widget.type === 'archive_viewer') {
+            return width <= 8;
+        }
+
+        if (widget.type === 'gallery_updates') {
             return width <= 8;
         }
 

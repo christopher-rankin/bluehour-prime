@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use App\Services\ImageEngagementService;
 
 class HomeController extends Controller
 {
@@ -44,6 +45,12 @@ class HomeController extends Controller
         'recent_uploads' => 'Only one Recent Image Uploads widget can be added to the home page.',
         'image_of_day' => 'Only one Random Image widget can be added to the home page.',
     ];
+
+    public function __construct(
+        private readonly ImageEngagementService $imageEngagementService,
+    )
+    {
+    }
 
     public function index(Request $request)
     {
@@ -849,6 +856,21 @@ class HomeController extends Controller
             ];
         }
 
+        $this->imageEngagementService->incrementViewCount($galleryImage->image);
+        $ratingSummary = $this->imageEngagementService->ratingSummary($galleryImage->image);
+        $ownerName = $galleryImage->image->owner?->display_name
+            ?? $galleryImage->gallery->owner?->display_name
+            ?? 'Unknown owner';
+        $tooltip = implode("\n", [
+            'Image: '.$galleryImage->image->original_filename,
+            'Owner: '.$ownerName,
+            'Archive: '.$galleryImage->gallery->title,
+            'Uploaded: '.($galleryImage->image->created_at?->diffForHumans() ?? 'recently'),
+            $ratingSummary['average'] !== null
+                ? 'Rating: '.$ratingSummary['stars'].' ('.number_format((float) $ratingSummary['average'], 2).', '.$ratingSummary['count'].' vote'.($ratingSummary['count'] === 1 ? '' : 's').')'
+                : 'Rating: '.$ratingSummary['stars'],
+        ]);
+
         return [
             'gallery' => $galleryImage->gallery,
             'image' => $galleryImage->image,
@@ -858,6 +880,7 @@ class HomeController extends Controller
                 : $this->resolveRecentUploadThumbUrl($galleryImage->gallery, $galleryImage->image),
             'show_url' => route('images.show', [$galleryImage->gallery, $galleryImage->image]),
             'image_scope' => $imageScope,
+            'tooltip' => $tooltip,
         ];
     }
 
@@ -866,7 +889,9 @@ class HomeController extends Controller
         $query = GalleryImage::query()
             ->with([
                 'gallery:id,title,slug,visibility,owner_user_id,owner_user_uuid_v7,preview_image_mime_type,preview_image_size_bytes,uuid_v7',
+                'gallery.owner:id,uuid_v7,display_name',
                 'image:id,owner_user_id,owner_user_uuid_v7,original_filename,created_at,uuid_v7',
+                'image.owner:id,uuid_v7,display_name',
                 'image.variants:id,image_uuid_v7,variant_type,stored_filename',
             ])
             ->where(function (Builder $scopeQuery) use ($user, $imageScope): void {

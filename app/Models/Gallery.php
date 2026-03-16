@@ -48,6 +48,18 @@ class Gallery extends Model
         return $this->belongsTo(User::class, 'owner_user_uuid_v7', 'uuid_v7');
     }
 
+    public function favoritedByUsers()
+    {
+        return $this->belongsToMany(
+            User::class,
+            'gallery_favorites',
+            'gallery_uuid_v7',
+            'user_uuid_v7',
+            'uuid_v7',
+            'uuid_v7'
+        )->withTimestamps();
+    }
+
     public function permissions()
     {
         return $this->hasMany(GalleryPermission::class, 'gallery_uuid_v7', 'uuid_v7');
@@ -110,5 +122,16 @@ class Gallery extends Model
     public function visibilityLabel(): string
     {
         return $this->visibility === 'restricted' ? 'Private' : 'Public';
+    }
+
+    public function isFavoritedBy(?User $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        return $this->favoritedByUsers()
+            ->where('user_uuid_v7', $user->uuid_v7)
+            ->exists();
     }
 }

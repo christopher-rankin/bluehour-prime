@@ -77,9 +77,33 @@ class User extends Authenticatable
         return $this->hasMany(Gallery::class, 'owner_user_uuid_v7', 'uuid_v7');
     }
 
+    public function favoriteGalleries()
+    {
+        return $this->belongsToMany(
+            Gallery::class,
+            'gallery_favorites',
+            'user_uuid_v7',
+            'gallery_uuid_v7',
+            'uuid_v7',
+            'uuid_v7'
+        )->withTimestamps();
+    }
+
     public function uploadedImages()
     {
         return $this->hasMany(Image::class, 'owner_user_uuid_v7', 'uuid_v7');
+    }
+
+    public function favoriteImages()
+    {
+        return $this->belongsToMany(
+            Image::class,
+            'image_favorites',
+            'user_uuid_v7',
+            'image_uuid_v7',
+            'uuid_v7',
+            'uuid_v7'
+        )->withTimestamps();
     }
 
     public function comments()
