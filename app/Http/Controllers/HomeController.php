@@ -810,6 +810,7 @@ class HomeController extends Controller
         $galleryId = isset($settings['gallery_id']) ? (int) $settings['gallery_id'] : null;
         $gallery = null;
         $images = collect();
+        $photoCount = 0;
 
         if ($galleryId) {
             $gallery = $this->viewableGalleriesQuery($user)
@@ -830,6 +831,11 @@ class HomeController extends Controller
         }
 
         if ($gallery) {
+            $photoCount = GalleryImage::query()
+                ->where('gallery_uuid_v7', $gallery->uuid_v7)
+                ->whereHas('image')
+                ->count();
+
             $images = GalleryImage::query()
                 ->with([
                     'image:id,owner_user_id,owner_user_uuid_v7,original_filename,created_at,uuid_v7',
@@ -862,9 +868,14 @@ class HomeController extends Controller
                 ->values();
         }
 
+        $titleMode = $this->normalizedArchiveViewerTitleMode($settings['title_mode'] ?? null);
+
         return [
             'gallery' => $gallery,
             'images' => $images,
+            'hide_gallery_context' => in_array($titleMode, ['gallery', 'archive_gallery', 'combined'], true),
+            'photo_count' => $photoCount,
+            'photo_count_label' => $photoCount.' '.Str::plural('photo', $photoCount),
         ];
     }
 

@@ -126,6 +126,14 @@
         padding-left: 0;
     }
 
+    .action-nav-row {
+        margin-left: 0;
+        margin-right: 0;
+        justify-content: flex-start;
+        padding-top: 0.35rem;
+        top: 0;
+    }
+
     .breadcrumbs {
         margin-left: 0;
     }

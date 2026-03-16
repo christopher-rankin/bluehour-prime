@@ -426,6 +426,23 @@ class ExampleTest extends TestCase
             'visibility' => 'restricted',
             'owner_user_id' => $user->id,
         ]);
+        $image = Image::create([
+            'owner_user_id' => $user->id,
+            'original_filename' => 'delta-image.jpg',
+            'stored_filename' => 'delta-image.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 1200,
+            'height' => 900,
+            'filesize_bytes' => 2048,
+            'checksum' => str_repeat('c', 64),
+            'original_blob' => 'delta-image-binary',
+            'metadata_json' => [],
+        ]);
+        GalleryImage::create([
+            'gallery_id' => $gallery->id,
+            'image_id' => $image->id,
+            'sort_order' => 1,
+        ]);
 
         $user->homepage_widget_layout = [
             ['id' => 'archive_viewer-1', 'type' => 'archive_viewer', 'x' => 0, 'y' => 0, 'w' => 6, 'h' => 5],
@@ -445,6 +462,8 @@ class ExampleTest extends TestCase
         $response->assertJsonPath('preference.settings.gallery_id', $gallery->id);
         $response->assertJsonPath('preference.settings.title_mode', 'archive_gallery');
         $response->assertJsonPath('title', 'Archive [Delta Collection]');
+        $this->assertStringNotContainsString('Showing images from', (string) $response->json('html'));
+        $this->assertStringContainsString('data-widget-header-meta-text="1 photo"', (string) $response->json('html'));
     }
 
     public function test_archive_viewer_widget_defaults_to_no_archive_when_saved_archive_is_deleted(): void

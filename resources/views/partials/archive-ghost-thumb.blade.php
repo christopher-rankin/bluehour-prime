@@ -9,5 +9,4 @@
         src="{{ asset('images/bluehour_atlas_icon/bluehour_atlas_256.png') }}"
         alt=""
     >
-    <span class="archive-ghost-thumb-tint"></span>
 </span>

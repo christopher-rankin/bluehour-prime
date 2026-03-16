@@ -223,6 +223,15 @@
             {!! $headerStatsContent !!}
         </div>
     @endif
+
+    @auth
+        <div class="container action-nav-row">
+            <form method="post" action="{{ route('logout') }}" class="inline-form nav-logout">
+                @csrf
+                <button type="submit">Logout</button>
+            </form>
+        </div>
+    @endauth
 </header>
 
 <main class="container content-shell">
@@ -252,10 +261,6 @@
                     <button type="button" id="dashboard-edit-toggle" data-label-view="Edit Page" data-label-edit="Apply">Edit Page</button>
                     <button type="button" id="dashboard-cancel-toggle" hidden>Cancel</button>
                 @endif
-                <form method="post" action="{{ route('logout') }}" class="inline-form nav-logout">
-                    @csrf
-                    <button type="submit">Logout</button>
-                </form>
             @endauth
         </div>
     </div>

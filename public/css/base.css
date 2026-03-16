@@ -545,7 +545,17 @@ a:hover {
     align-items: center;
     justify-content: flex-end;
     gap: 0.6rem;
-    width: 100%;
+    width: auto;
+    max-width: min(
+        calc(var(--content-width) + var(--content-right-bleed) + (var(--content-rail-bleed) * 2)),
+        calc(100vw - (var(--content-rail-edge) * 2))
+    );
+    margin-left: var(--content-rail-edge);
+    margin-right: var(--content-rail-edge);
+    padding: 0.15rem 0 0.2rem;
+    position: relative;
+    top: calc(var(--header-stack-shift) + 8px);
+    z-index: 4;
 }
 
 .nav-logout button {
@@ -971,28 +981,27 @@ section {
     transition: opacity 220ms ease;
     z-index: 4;
     background-image:
-        radial-gradient(circle at 18% 20%, rgb(255 255 255 / 0.025), transparent 26%),
-        radial-gradient(circle at 78% 24%, rgb(255 255 255 / 0.018), transparent 30%),
-        radial-gradient(circle at 46% 74%, rgb(255 255 255 / 0.02), transparent 28%),
+        radial-gradient(circle at 18% 20%, rgb(255 255 255 / 0.018), transparent 20%),
+        radial-gradient(circle at 78% 24%, rgb(255 255 255 / 0.014), transparent 22%),
+        radial-gradient(circle at 46% 74%, rgb(255 255 255 / 0.016), transparent 20%),
         radial-gradient(
             circle at 50% 50%,
-            rgb(255 255 255 / 0.72) 0 0.7px,
-            rgb(255 255 255 / 0.32) 1.5px,
-            rgb(255 255 255 / 0.12) 3px,
-            rgb(255 255 255 / 0.04) 4.6px,
-            transparent 6.2px
+            rgb(255 255 255 / 0.34) 0 0.35px,
+            rgb(255 255 255 / 0.2) 0.95px,
+            rgb(255 255 255 / 0.08) 1.55px,
+            transparent 2px
         );
     background-size:
         100% 100%,
         100% 100%,
         100% 100%,
-        var(--dashboard-grid-step-x, 18px) var(--dashboard-grid-step-y, 13px),
+        calc(var(--dashboard-grid-step-x, 18px) * 2) calc(var(--dashboard-grid-step-y, 13px) * 2),
         0 0;
     background-position: 0 0, 0 0, 0 0, 0 0;
 }
 
 .dashboard-grid-overlay.is-visible {
-    opacity: 0.82;
+    opacity: 0.72;
 }
 
 .dash-widget {
@@ -1070,6 +1079,13 @@ section {
     align-items: center;
     gap: 0.35rem;
     margin-left: auto;
+}
+
+.dash-widget-header-meta {
+    color: color-mix(in srgb, var(--ink) 74%, var(--muted) 26%);
+    font-size: 0.78rem;
+    line-height: 1;
+    white-space: nowrap;
 }
 
 .dash-widget-tools {

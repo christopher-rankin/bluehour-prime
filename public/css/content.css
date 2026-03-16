@@ -131,26 +131,14 @@ p {
     width: min(46%, 118px);
     height: auto;
     object-fit: contain;
-    opacity: 0.4;
+    opacity: 0.46;
     filter:
-        grayscale(1)
-        saturate(0.02)
-        brightness(0.72)
-        contrast(0.9)
-        drop-shadow(0 1px 0 rgb(255 255 255 / 0.11))
-        drop-shadow(0 -1px 0 rgb(0 0 0 / 0.16));
-}
-
-.archive-ghost-thumb-tint {
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    background:
-        linear-gradient(180deg, rgb(var(--logo-tint-rgb, 19 13 48) / 0.44), rgb(var(--logo-tint-rgb, 19 13 48) / 0.56)),
-        radial-gradient(circle at 50% 36%, rgb(255 255 255 / 0.05), transparent 58%);
-    mix-blend-mode: multiply;
-    opacity: 1;
-    pointer-events: none;
+        grayscale(0.9)
+        saturate(0.1)
+        brightness(0.82)
+        contrast(0.92)
+        drop-shadow(0 1px 0 rgb(255 255 255 / 0.08))
+        drop-shadow(0 -1px 0 rgb(0 0 0 / 0.1));
 }
 
 .archive-ghost-thumb::after {

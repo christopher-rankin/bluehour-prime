@@ -324,6 +324,12 @@
                 const headerAside = document.createElement('div');
                 headerAside.className = 'dash-widget-header-aside';
 
+                const headerMeta = document.createElement('span');
+                headerMeta.className = 'dash-widget-header-meta';
+                headerMeta.dataset.widgetHeaderMeta = '';
+                headerMeta.hidden = true;
+                headerAside.appendChild(headerMeta);
+
                 if (widgetHasSettingsButton(widget.type)) {
                     const tools = document.createElement('div');
                     tools.className = 'dash-widget-tools';
@@ -429,6 +435,7 @@
 
                 widgetElement.append(header, body, leftResizeHandle, rightResizeHandle);
                 grid.appendChild(widgetElement);
+                syncWidgetHeaderMetaFromBody(widgetElement);
             });
         } catch (_error) {
             restoreFallbackMarkup();
@@ -2074,6 +2081,7 @@
                                 settingsButton.setAttribute('aria-label', 'Open ' + resolvedTitle + ' widget settings');
                             });
                         }
+                        syncWidgetHeaderMetaFromBody(widgetElement);
                     }
                     bindQuickUploadWidgets();
                     bindManagedImageDeleteWidgets();
@@ -2093,6 +2101,31 @@
             url.searchParams.set(entry[0], String(entry[1]));
         });
         return url.toString();
+    }
+
+    function syncWidgetHeaderMetaFromBody(widgetElement) {
+        if (!(widgetElement instanceof HTMLElement)) {
+            return;
+        }
+
+        const headerMeta = widgetElement.querySelector('[data-widget-header-meta]');
+        if (!(headerMeta instanceof HTMLElement)) {
+            return;
+        }
+
+        const metaSource = widgetElement.querySelector('[data-widget-header-meta-text]');
+        const value = ((metaSource instanceof HTMLElement ? metaSource.dataset.widgetHeaderMetaText : '') || '').trim();
+
+        if (value === '') {
+            headerMeta.textContent = '';
+            headerMeta.hidden = true;
+            headerMeta.removeAttribute('title');
+            return;
+        }
+
+        headerMeta.textContent = value;
+        headerMeta.title = value;
+        headerMeta.hidden = false;
     }
 
     function syncQuickUploadControlsState() {
@@ -3113,6 +3146,7 @@
                                 settingsButton.setAttribute('aria-label', 'Open ' + resolvedTitle + ' widget settings');
                             });
                         }
+                        syncWidgetHeaderMetaFromBody(widgetElement);
                     });
                     bindQuickUploadWidgets();
                     bindManagedImageDeleteWidgets();

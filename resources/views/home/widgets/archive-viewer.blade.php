@@ -1,18 +1,27 @@
 @php
     $gallery = $archiveViewer['gallery'] ?? null;
     $images = $archiveViewer['images'] ?? collect();
+    $hideGalleryContext = (bool) ($archiveViewer['hide_gallery_context'] ?? false);
+    $photoCountLabel = trim((string) ($archiveViewer['photo_count_label'] ?? ''));
 @endphp
 
-<div class="archive-viewer-widget">
+<div
+    class="archive-viewer-widget"
+    @if ($photoCountLabel !== '')
+        data-widget-header-meta-text="{{ $photoCountLabel }}"
+    @endif
+>
     @if (! $gallery)
         <p class="archive-viewer-empty">Select an archive in widget settings to display images here.</p>
     @else
-        <div class="archive-viewer-header">
-            <p class="archive-viewer-kicker meta">Showing images from</p>
-            <h4 class="archive-viewer-title">
-                <a href="{{ route('galleries.show', $gallery) }}">{{ $gallery->title }}</a>
-            </h4>
-        </div>
+        @unless ($hideGalleryContext)
+            <div class="archive-viewer-header">
+                <p class="archive-viewer-kicker meta">Showing images from</p>
+                <h4 class="archive-viewer-title">
+                    <a href="{{ route('galleries.show', $gallery) }}">{{ $gallery->title }}</a>
+                </h4>
+            </div>
+        @endunless
 
         @if ($images->isEmpty())
             <p class="archive-viewer-empty">This archive does not have any images to show yet.</p>
