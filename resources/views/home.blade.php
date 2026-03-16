@@ -27,9 +27,9 @@
         <div class="dashboard-toolbar" id="dashboard-toolbar">
             <label for="dashboard-widget-type" class="meta">Add Widget</label>
             <select id="dashboard-widget-type">
-                <option value="gallery_updates">Archive Updates</option>
+                <option value="gallery_updates">My Recent Archive Updates</option>
                 <option value="quick_upload">Quick Upload</option>
-                <option value="recent_uploads">Recent Image Uploads</option>
+                <option value="recent_uploads">My Recent Image Uploads</option>
                 <option value="archive_viewer">Archive Viewer</option>
                 <option value="image_of_day">Random Image</option>
             </select>
@@ -58,15 +58,15 @@
         >
             <article class="dash-widget" data-widget-type="gallery_updates" style="grid-column: 1 / span 24; grid-row: 1 / span 16;">
                 <header class="dash-widget-header">
-                    <h3 class="dash-widget-title">Archive Updates</h3>
+                    <h3 class="dash-widget-title">My Recent Archive Updates</h3>
                     <div class="dash-widget-header-aside">
                         <div class="dash-widget-tools">
                             <button
                                 type="button"
                                 class="dash-widget-gear"
                                 data-widget-settings-button
-                                data-widget-settings-title="Archive Updates"
-                                aria-label="Open Archive Updates widget settings"
+                                data-widget-settings-title="My Recent Archive Updates"
+                                aria-label="Open My Recent Archive Updates widget settings"
                                 aria-haspopup="dialog"
                                 aria-expanded="false"
                             >&#9881;</button>
@@ -89,15 +89,15 @@
 
             <article class="dash-widget" data-widget-type="recent_uploads" style="grid-column: 1 / span 48; grid-row: 17 / span 28;">
                 <header class="dash-widget-header">
-                    <h3 class="dash-widget-title">Recent Image Uploads</h3>
+                    <h3 class="dash-widget-title">My Recent Image Uploads</h3>
                     <div class="dash-widget-header-aside">
                         <div class="dash-widget-tools">
                             <button
                                 type="button"
                                 class="dash-widget-gear"
                                 data-widget-settings-button
-                                data-widget-settings-title="Recent Image Uploads"
-                                aria-label="Open Recent Image Uploads widget settings"
+                                data-widget-settings-title="My Recent Image Uploads"
+                                aria-label="Open My Recent Image Uploads widget settings"
                                 aria-haspopup="dialog"
                                 aria-expanded="false"
                             >&#9881;</button>

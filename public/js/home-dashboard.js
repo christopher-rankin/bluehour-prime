@@ -51,14 +51,14 @@
     const maxQuickUploadItems = 10;
     const quickUploadTargetStorageKey = (grid.dataset.storageKey || 'bluehour-atlas-dashboard') + '-quick-upload-target';
     const singleInstanceWidgetMessages = {
-        gallery_updates: 'Only one Archive Updates widget can be added to the home page.',
-        recent_uploads: 'Only one Recent Image Uploads widget can be added to the home page.',
+        gallery_updates: 'Only one My Recent Archive Updates widget can be added to the home page.',
+        recent_uploads: 'Only one My Recent Image Uploads widget can be added to the home page.',
         image_of_day: 'Only one Random Image widget can be added to the home page.',
     };
 
     const widgetMeta = {
         gallery_updates: {
-            title: 'Archive Updates',
+            title: 'My Recent Archive Updates',
             defaultW: 24,
             defaultH: 16,
             minW: 7,
@@ -72,7 +72,7 @@
             minH: 10,
         },
         recent_uploads: {
-            title: 'Recent Image Uploads',
+            title: 'My Recent Image Uploads',
             defaultW: 48,
             defaultH: 28,
             minW: 12,
@@ -114,7 +114,7 @@
         let settings = preference.settings || {};
         if (widgetType === 'archive_viewer') {
             settings = normalizedArchiveViewerSettings(settings);
-        } else if (widgetType === 'recent_uploads') {
+        } else if (widgetType === 'recent_uploads' || widgetType === 'gallery_updates') {
             settings = normalizedRecentUploadsSettings(settings);
         } else if (widgetType === 'image_of_day') {
             settings = normalizedImageOfDaySettings(settings);
@@ -960,7 +960,8 @@
     function widgetSupportsImmediateStyleApply(widgetType) {
         return widgetType === 'archive_viewer'
             || widgetType === 'gallery_updates'
-            || widgetType === 'recent_uploads';
+            || widgetType === 'recent_uploads'
+            || widgetType === 'image_of_day';
     }
 
     function widgetSupportsImmediateTitleModeApply(widgetType) {
@@ -972,7 +973,7 @@
     }
 
     function widgetSupportsImmediateRecentDaysApply(widgetType) {
-        return widgetType === 'recent_uploads';
+        return widgetType === 'recent_uploads' || widgetType === 'gallery_updates';
     }
 
     function widgetSupportsImmediateImageScopeApply(widgetType) {
@@ -1001,7 +1002,7 @@
                     gallery: false,
                     titleMode: false,
                     customTitle: false,
-                    recentDays: false,
+                    recentDays: true,
                     imageScope: false,
                 },
                 hasDeferredApply: false,
@@ -1025,7 +1026,7 @@
         if (widgetType === 'image_of_day') {
             return {
                 fields: {
-                    style: false,
+                    style: true,
                     gallery: false,
                     titleMode: false,
                     customTitle: false,
@@ -1074,6 +1075,14 @@
         return {
             recent_days: [1, 3, 7, 14].includes(recentDays) ? recentDays : 7,
         };
+    }
+
+    function recentDaysLegendLabel(widgetType) {
+        if (widgetType === 'gallery_updates') {
+            return 'Days of Recent Archive Updates';
+        }
+
+        return 'Days of Recent Images';
     }
 
     function normalizedImageOfDaySettings(settings) {
@@ -2037,7 +2046,7 @@
                     if (payload.preference && payload.preference.widget_id) {
                         if (payload.preference.widget_type === 'archive_viewer') {
                             payload.preference.settings = normalizedArchiveViewerSettings(payload.preference.settings || {});
-                        } else if (payload.preference.widget_type === 'recent_uploads') {
+                        } else if (payload.preference.widget_type === 'recent_uploads' || payload.preference.widget_type === 'gallery_updates') {
                             payload.preference.settings = normalizedRecentUploadsSettings(payload.preference.settings || {});
                         } else if (payload.preference.widget_type === 'image_of_day') {
                             payload.preference.settings = normalizedImageOfDaySettings(payload.preference.settings || {});
@@ -2378,7 +2387,7 @@
             settings: widgetType === 'archive_viewer'
                 ? normalizedArchiveViewerSettings({})
                 : (
-                    widgetType === 'recent_uploads'
+                    widgetType === 'recent_uploads' || widgetType === 'gallery_updates'
                         ? normalizedRecentUploadsSettings({})
                         : (
                             widgetType === 'image_of_day'
@@ -2394,7 +2403,7 @@
             settings: widgetType === 'archive_viewer'
                 ? normalizedArchiveViewerSettings(storedPreference.settings || {})
                 : (
-                    widgetType === 'recent_uploads'
+                    widgetType === 'recent_uploads' || widgetType === 'gallery_updates'
                         ? normalizedRecentUploadsSettings(storedPreference.settings || {})
                         : (
                             widgetType === 'image_of_day'
@@ -2423,6 +2432,7 @@
         const customTitleField = popover.querySelector('[data-widget-settings-custom-title-field]');
         const customTitleInput = popover.querySelector('[data-widget-settings-custom-title]');
         const recentDaysField = popover.querySelector('[data-widget-settings-recent-days-field]');
+        const recentDaysLegend = recentDaysField?.querySelector('legend');
         const recentDaysInputs = popover.querySelectorAll('[data-widget-settings-recent-days]');
         const imageScopeField = popover.querySelector('[data-widget-settings-image-scope-field]');
         const imageScopeSelect = popover.querySelector('[data-widget-settings-image-scope]');
@@ -2432,7 +2442,7 @@
         const archiveViewerSettings = widgetType === 'archive_viewer'
             ? normalizedArchiveViewerSettings(preference.settings || {})
             : normalizedArchiveViewerSettings({});
-        const recentUploadsSettings = widgetType === 'recent_uploads'
+        const recentUploadsSettings = widgetType === 'recent_uploads' || widgetType === 'gallery_updates'
             ? normalizedRecentUploadsSettings(preference.settings || {})
             : normalizedRecentUploadsSettings({});
         const imageOfDaySettings = widgetType === 'image_of_day'
@@ -2497,6 +2507,9 @@
         if (recentDaysField) {
             recentDaysField.hidden = !config.fields.recentDays;
             recentDaysField.style.display = config.fields.recentDays ? '' : 'none';
+        }
+        if (recentDaysLegend) {
+            recentDaysLegend.textContent = recentDaysLegendLabel(widgetType);
         }
         recentDaysInputs.forEach(function (input) {
             input.checked = Number.parseInt(input.value, 10) === recentUploadsSettings.recent_days;
@@ -2834,7 +2847,7 @@
             draft.settings.gallery_uuid_v7 = archiveSelect?.selectedOptions?.[0]?.dataset.galleryUuidV7 || '';
             draft.settings.title_mode = normalizedArchiveViewerTitleMode(titleModeSelect?.value);
             draft.settings.custom_title = (customTitleInput?.value || '').trim().replace(/\s+/g, ' ').slice(0, 120);
-        } else if (widgetType === 'recent_uploads') {
+        } else if (widgetType === 'recent_uploads' || widgetType === 'gallery_updates') {
             draft.settings.recent_days = normalizedRecentUploadsSettings({
                 recent_days: recentDaysInput?.value,
             }).recent_days;
@@ -2879,7 +2892,7 @@
             payload.settings.gallery_uuid_v7 = currentDraft.settings?.gallery_uuid_v7 || '';
             payload.settings.title_mode = currentDraft.settings?.title_mode || 'default';
             payload.settings.custom_title = savedDraft.settings?.custom_title || '';
-        } else if (widgetType === 'recent_uploads') {
+        } else if (widgetType === 'recent_uploads' || widgetType === 'gallery_updates') {
             payload.settings.recent_days = currentDraft.settings?.recent_days || 7;
         } else if (widgetType === 'image_of_day') {
             payload.settings.image_scope = currentDraft.settings?.image_scope || 'owned';
@@ -3008,7 +3021,7 @@
                 requestPayload.settings.title_mode = normalizedArchiveViewerTitleMode(titleModeSelect?.value);
                 requestPayload.settings.custom_title = (customTitleInput?.value || '').trim().replace(/\s+/g, ' ').slice(0, 120);
             }
-            if (widgetType === 'recent_uploads' && recentDaysField && recentDaysField.hidden === false) {
+            if ((widgetType === 'recent_uploads' || widgetType === 'gallery_updates') && recentDaysField && recentDaysField.hidden === false) {
                 requestPayload.settings.recent_days = normalizedRecentUploadsSettings({
                     recent_days: recentDaysInput?.value,
                 }).recent_days;
@@ -3070,7 +3083,7 @@
                 if (payload && payload.preference && payload.preference.widget_id) {
                     if (payload.preference.widget_type === 'archive_viewer') {
                         payload.preference.settings = normalizedArchiveViewerSettings(payload.preference.settings || {});
-                    } else if (payload.preference.widget_type === 'recent_uploads') {
+                    } else if (payload.preference.widget_type === 'recent_uploads' || payload.preference.widget_type === 'gallery_updates') {
                         payload.preference.settings = normalizedRecentUploadsSettings(payload.preference.settings || {});
                     } else if (payload.preference.widget_type === 'image_of_day') {
                         payload.preference.settings = normalizedImageOfDaySettings(payload.preference.settings || {});
@@ -3109,7 +3122,7 @@
                     settings: payload?.preference?.widget_type === 'archive_viewer'
                         ? normalizedArchiveViewerSettings(payload.preference.settings || {})
                         : (
-                            payload?.preference?.widget_type === 'recent_uploads'
+                            payload?.preference?.widget_type === 'recent_uploads' || payload?.preference?.widget_type === 'gallery_updates'
                                 ? normalizedRecentUploadsSettings(payload.preference.settings || {})
                                 : (
                                     payload?.preference?.widget_type === 'image_of_day'

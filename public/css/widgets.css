@@ -775,6 +775,41 @@
     padding: 0.35rem 0.42rem 0.42rem;
 }
 
+.dash-widget[data-widget-type="archive_viewer"][data-card-style="image-only"] .archive-viewer-grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 0.55rem;
+}
+
+.dash-widget[data-widget-type="archive_viewer"][data-card-style="image-only"] .archive-viewer-card {
+    display: block;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    overflow: visible;
+}
+
+.dash-widget[data-widget-type="archive_viewer"][data-card-style="image-only"] .archive-viewer-thumb-link {
+    display: block;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--card) 90%, black 10%);
+    box-shadow: 0 10px 24px rgb(var(--shadow-rgb, 5 4 16) / 0.14);
+}
+
+.dash-widget[data-widget-type="archive_viewer"][data-card-style="image-only"] .archive-viewer-thumb {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 0;
+}
+
+.dash-widget[data-widget-type="archive_viewer"][data-card-style="image-only"] .archive-viewer-body {
+    display: none;
+}
+
 .image-of-day-widget {
     display: grid;
     gap: 0.7rem;
@@ -820,4 +855,32 @@
 
 .image-of-day-title a:hover {
     text-decoration: underline;
+}
+
+.dash-widget[data-widget-type="image_of_day"][data-card-style="image-frame"] .image-of-day-widget {
+    gap: 0.45rem;
+    padding: 0.35rem;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--card) 92%, white 8%);
+}
+
+.dash-widget[data-widget-type="image_of_day"][data-card-style="image-frame"] .image-of-day-hero {
+    border-radius: 10px;
+}
+
+.dash-widget[data-widget-type="image_of_day"][data-card-style="image-frame"] .image-of-day-body {
+    padding: 0 0.12rem 0.08rem;
+}
+
+.dash-widget[data-widget-type="image_of_day"][data-card-style="image-only"] .image-of-day-widget {
+    gap: 0;
+}
+
+.dash-widget[data-widget-type="image_of_day"][data-card-style="image-only"] .image-of-day-hero {
+    border-radius: 12px;
+    box-shadow: 0 10px 24px rgb(var(--shadow-rgb, 5 4 16) / 0.14);
+}
+
+.dash-widget[data-widget-type="image_of_day"][data-card-style="image-only"] .image-of-day-body {
+    display: none;
 }

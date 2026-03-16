@@ -42,8 +42,8 @@ class HomeController extends Controller
     ];
 
     private const SINGLE_INSTANCE_WIDGET_TYPES = [
-        'gallery_updates' => 'Only one Archive Updates widget can be added to the home page.',
-        'recent_uploads' => 'Only one Recent Image Uploads widget can be added to the home page.',
+        'gallery_updates' => 'Only one My Recent Archive Updates widget can be added to the home page.',
+        'recent_uploads' => 'Only one My Recent Image Uploads widget can be added to the home page.',
         'image_of_day' => 'Only one Random Image widget can be added to the home page.',
     ];
 
@@ -56,32 +56,14 @@ class HomeController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-
-        $galleryUpdates = $this->viewableGalleriesQuery($user)
-            ->select([
-                'id',
-                'uuid_v7',
-                'title',
-                'slug',
-                'visibility',
-                'owner_user_id',
-                'owner_user_uuid_v7',
-                'preview_image_mime_type',
-                'preview_image_size_bytes',
-                'updated_at',
-            ])
-            ->with(['owner:id,uuid_v7,display_name'])
-            ->orderByDesc('updated_at')
-            ->limit(12)
-            ->get();
-
-        $recentUploads = $this->recentUploadLinks($user, []);
+        $widgetCardStyles = $this->widgetCardStyles();
+        $widgetPreferences = $this->widgetPreferences($user, $widgetCardStyles);
+        $galleryUpdates = $this->galleryUpdatesPayload($user, $this->singleInstanceWidgetSettings($widgetPreferences, 'gallery_updates'));
+        $recentUploads = $this->recentUploadLinks($user, $this->singleInstanceWidgetSettings($widgetPreferences, 'recent_uploads'));
         $quickUploadDrafts = $this->quickUploadDrafts($user);
         $galleryCount = $this->accessibleGalleryCount($user);
         $imageCount = $this->accessibleImageCount($user);
         $lastLoginText = $this->lastLoginText($user);
-        $widgetCardStyles = $this->widgetCardStyles();
-        $widgetPreferences = $this->widgetPreferences($user, $widgetCardStyles);
         $viewableGalleries = $this->viewableGalleryOptions($user);
         $manageableGalleries = $this->manageableGalleryOptions($user);
 
@@ -161,35 +143,23 @@ class HomeController extends Controller
         }
 
         if ($type === 'gallery_updates') {
+            $preference = $this->singleInstanceWidgetPreferenceByType($user, 'gallery_updates');
+
             return response()->json([
                 'type' => $type,
                 'html' => view('home.widgets.archive-updates', [
-                    'galleryUpdates' => $this->viewableGalleriesQuery($user)
-                        ->select([
-                            'id',
-                            'uuid_v7',
-                            'title',
-                            'slug',
-                            'visibility',
-                            'owner_user_id',
-                            'owner_user_uuid_v7',
-                            'preview_image_mime_type',
-                            'preview_image_size_bytes',
-                            'updated_at',
-                        ])
-                        ->with(['owner:id,uuid_v7,display_name'])
-                        ->orderByDesc('updated_at')
-                        ->limit(12)
-                        ->get(),
+                    'galleryUpdates' => $this->galleryUpdatesPayload($user, (array) ($preference['settings'] ?? [])),
                 ])->render(),
             ]);
         }
 
         if ($type === 'recent_uploads') {
+            $preference = $this->singleInstanceWidgetPreferenceByType($user, 'recent_uploads');
+
             return response()->json([
                 'type' => $type,
                 'html' => view('home.widgets.recent-uploads', [
-                    'recentUploads' => $this->recentUploadLinks($user, []),
+                    'recentUploads' => $this->recentUploadLinks($user, (array) ($preference['settings'] ?? [])),
                     'isPersonalUploads' => true,
                 ])->render(),
             ]);
@@ -613,6 +583,12 @@ class HomeController extends Controller
             ];
         }
 
+        if ($widgetType === 'gallery_updates') {
+            return [
+                'recent_days' => $this->normalizedRecentUploadDays($settings['recent_days'] ?? null),
+            ];
+        }
+
         if ($widgetType === 'image_of_day') {
             return [
                 'image_scope' => $this->normalizedImageOfDayScope($settings['image_scope'] ?? null),
@@ -722,6 +698,36 @@ class HomeController extends Controller
             : ['id' => null, 'uuid_v7' => null];
     }
 
+    private function singleInstanceWidgetSettings(array $widgetPreferences, string $widgetType): array
+    {
+        foreach ($widgetPreferences as $preference) {
+            if (($preference['widget_type'] ?? null) === $widgetType) {
+                return (array) ($preference['settings'] ?? []);
+            }
+        }
+
+        return [];
+    }
+
+    private function singleInstanceWidgetPreferenceByType(User $user, string $widgetType): array
+    {
+        $widgetCardStyles = $this->widgetCardStyles();
+        $preferences = $this->widgetPreferences($user, $widgetCardStyles);
+
+        foreach ($preferences as $preference) {
+            if (($preference['widget_type'] ?? null) === $widgetType) {
+                return $preference;
+            }
+        }
+
+        return [
+            'widget_id' => $widgetType.'-1',
+            'widget_type' => $widgetType,
+            'style_slug' => $this->defaultWidgetCardStyleSlug($widgetType, $widgetCardStyles),
+            'settings' => $this->normalizedWidgetSettings($user, $widgetType, []),
+        ];
+    }
+
     private function renderWidgetBody(User $user, string $widgetType, array $preference): string
     {
         if ($widgetType === 'archive_viewer') {
@@ -732,23 +738,7 @@ class HomeController extends Controller
 
         if ($widgetType === 'gallery_updates') {
             return view('home.widgets.archive-updates', [
-                'galleryUpdates' => $this->viewableGalleriesQuery($user)
-                    ->select([
-                        'id',
-                        'uuid_v7',
-                        'title',
-                        'slug',
-                        'visibility',
-                        'owner_user_id',
-                        'owner_user_uuid_v7',
-                        'preview_image_mime_type',
-                        'preview_image_size_bytes',
-                        'updated_at',
-                    ])
-                    ->with(['owner:id,uuid_v7,display_name'])
-                    ->orderByDesc('updated_at')
-                    ->limit(12)
-                    ->get(),
+                'galleryUpdates' => $this->galleryUpdatesPayload($user, (array) ($preference['settings'] ?? [])),
             ])->render();
         }
 
@@ -768,6 +758,31 @@ class HomeController extends Controller
         }
 
         return '';
+    }
+
+    private function galleryUpdatesPayload(?User $user, array $settings = []): Collection
+    {
+        $recentDays = $this->normalizedRecentUploadDays($settings['recent_days'] ?? null);
+        $threshold = now()->subDays($recentDays);
+
+        return $this->viewableGalleriesQuery($user)
+            ->select([
+                'id',
+                'uuid_v7',
+                'title',
+                'slug',
+                'visibility',
+                'owner_user_id',
+                'owner_user_uuid_v7',
+                'preview_image_mime_type',
+                'preview_image_size_bytes',
+                'updated_at',
+            ])
+            ->with(['owner:id,uuid_v7,display_name'])
+            ->where('updated_at', '>=', $threshold)
+            ->orderByDesc('updated_at')
+            ->limit(12)
+            ->get();
     }
 
     private function widgetTitle(User $user, string $widgetType, array $preference): string
@@ -935,9 +950,9 @@ class HomeController extends Controller
     private function defaultWidgetTitle(string $widgetType): string
     {
         return match ($widgetType) {
-            'gallery_updates' => 'Archive Updates',
+            'gallery_updates' => 'My Recent Archive Updates',
             'quick_upload' => 'Quick Upload',
-            'recent_uploads' => 'Recent Image Uploads',
+            'recent_uploads' => 'My Recent Image Uploads',
             'archive_viewer' => 'Archive Viewer',
             'image_of_day' => 'Random Image',
             default => 'Widget',
