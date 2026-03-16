@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Models\Concerns\HasUuidV7Text;
 use App\Models\Concerns\HasBinaryUuidV7PrimaryKey;
+use App\Models\Concerns\ResolvesRouteBindingByUuidV7;
+use App\Models\Concerns\UsesUuidV7AsRouteKey;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -12,6 +14,8 @@ class ThemeDefinition extends Model
     use HasFactory;
     use HasBinaryUuidV7PrimaryKey;
     use HasUuidV7Text;
+    use ResolvesRouteBindingByUuidV7;
+    use UsesUuidV7AsRouteKey;
 
     protected $table = 'theme_definitions';
 

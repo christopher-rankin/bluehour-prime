@@ -5,8 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\Gallery;
 use App\Models\GalleryMetadataConfig;
 use App\Models\Image;
+use App\Models\ThemeBackgroundAsset;
+use App\Models\ThemeDefinition;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -127,6 +130,75 @@ class AdminController extends Controller
         ]);
     }
 
+    public function themes()
+    {
+        return view('admin.themes.index', [
+            'themes' => ThemeDefinition::query()
+                ->with('backgroundAsset.image')
+                ->orderBy('sort_order')
+                ->orderBy('label')
+                ->get(),
+        ]);
+    }
+
+    public function editTheme(ThemeDefinition $theme)
+    {
+        return view('admin.themes.form', [
+            'theme' => $theme->load('backgroundAsset.image'),
+            'tokenKeys' => $this->themeTokenKeys($theme),
+            'backgroundTextures' => $this->backgroundTextureOptions(),
+            'backgroundAssets' => ThemeBackgroundAsset::query()
+                ->with('image')
+                ->orderBy('label')
+                ->get(),
+        ]);
+    }
+
+    public function updateTheme(Request $request, ThemeDefinition $theme)
+    {
+        $textureKeys = array_keys($this->backgroundTextureOptions());
+
+        $data = $request->validate([
+            'label' => ['required', 'string', 'max:255'],
+            'sort_order' => ['required', 'integer', 'min:0', 'max:9999'],
+            'background_texture' => ['nullable', Rule::in($textureKeys)],
+            'theme_background_asset_uuid_v7' => ['nullable', 'uuid'],
+            'is_active' => ['nullable', 'boolean'],
+            'tokens' => ['required', 'array', 'min:1'],
+            'tokens.*' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $asset = null;
+        $assetUuid = (string) ($data['theme_background_asset_uuid_v7'] ?? '');
+        if ($assetUuid !== '') {
+            $asset = ThemeBackgroundAsset::query()
+                ->get()
+                ->first(fn (ThemeBackgroundAsset $candidate): bool => $candidate->uuid_v7_text === strtolower($assetUuid));
+        }
+
+        $tokens = [];
+        foreach ($this->themeTokenKeys($theme) as $tokenKey) {
+            $value = trim((string) (($data['tokens'][$tokenKey] ?? '') ?: ''));
+            if ($value !== '') {
+                $tokens[$tokenKey] = $value;
+            }
+        }
+
+        $theme->update([
+            'label' => $data['label'],
+            'sort_order' => (int) $data['sort_order'],
+            'background_texture' => ($data['background_texture'] ?? '') !== '' ? $data['background_texture'] : null,
+            'theme_background_asset_id' => $asset?->id,
+            'theme_background_asset_uuid_v7' => $asset?->uuid_v7,
+            'is_active' => (bool) ($data['is_active'] ?? false),
+            'tokens' => $tokens,
+        ]);
+
+        return redirect()
+            ->route('admin.themes.edit', $theme->fresh())
+            ->with('status', 'Theme updated.');
+    }
+
     public function editGalleryMetadata(Gallery $gallery)
     {
         $existing = $gallery->metadataConfigs()->get()->keyBy('field_key');
@@ -208,5 +280,18 @@ class AdminController extends Controller
         ksort($labels);
 
         return $labels;
+    }
+
+    private function backgroundTextureOptions(): array
+    {
+        return config('backgrounds.textures', []);
+    }
+
+    private function themeTokenKeys(ThemeDefinition $theme): array
+    {
+        $tokens = is_array($theme->tokens) ? array_keys($theme->tokens) : [];
+        sort($tokens);
+
+        return $tokens;
     }
 }

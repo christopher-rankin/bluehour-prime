@@ -220,12 +220,24 @@
 
     @if ($headerStatsContent !== '')
         <div class="container header-stats-row">
-            {!! $headerStatsContent !!}
+            <div class="header-stats-row-main">
+                {!! $headerStatsContent !!}
+            </div>
+            @auth
+                <div class="action-nav-row header-stats-actions">
+                    @if (request()->routeIs('home'))
+                        <button type="button" id="dashboard-edit-toggle" data-label-view="Edit Layout" data-label-edit="Apply">Edit Layout</button>
+                        <button type="button" id="dashboard-cancel-toggle" hidden>Cancel</button>
+                    @endif
+                    <form method="post" action="{{ route('logout') }}" class="inline-form nav-logout">
+                        @csrf
+                        <button type="submit">Logout</button>
+                    </form>
+                </div>
+            @endauth
         </div>
-    @endif
-
-    @auth
-        <div class="container action-nav-row">
+    @elseif(auth()->check())
+        <div class="container action-nav-row action-nav-row-standalone">
             @if (request()->routeIs('home'))
                 <button type="button" id="dashboard-edit-toggle" data-label-view="Edit Layout" data-label-edit="Apply">Edit Layout</button>
                 <button type="button" id="dashboard-cancel-toggle" hidden>Cancel</button>
@@ -235,7 +247,7 @@
                 <button type="submit">Logout</button>
             </form>
         </div>
-    @endauth
+    @endif
 </header>
 
 <main class="container content-shell">

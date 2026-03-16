@@ -96,4 +96,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/galleries', [AdminController::class, 'galleries'])->name('galleries');
     Route::get('/galleries/{gallery}/metadata', [AdminController::class, 'editGalleryMetadata'])->name('galleries.metadata.edit');
     Route::post('/galleries/{gallery}/metadata', [AdminController::class, 'updateGalleryMetadata'])->name('galleries.metadata.update');
+    Route::get('/themes', [AdminController::class, 'themes'])->name('themes');
+    Route::get('/themes/{theme}/edit', [AdminController::class, 'editTheme'])->name('themes.edit');
+    Route::put('/themes/{theme}', [AdminController::class, 'updateTheme'])->name('themes.update');
 });

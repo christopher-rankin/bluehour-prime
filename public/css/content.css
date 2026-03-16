@@ -68,6 +68,102 @@ p {
     grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
 }
 
+.theme-editor-card-preview {
+    margin: -0.85rem -0.85rem 0.85rem;
+    height: 110px;
+    border-bottom: 1px solid var(--border);
+    background:
+        linear-gradient(180deg, var(--theme-preview-header-bg) 0 42%, var(--theme-preview-page-bg) 42% 100%);
+    position: relative;
+    overflow: hidden;
+}
+
+.theme-editor-card-preview::before {
+    content: "";
+    position: absolute;
+    left: 10%;
+    right: 10%;
+    top: 1rem;
+    height: 28px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--theme-preview-header-bg) 72%, white 28%);
+    border: 1px solid rgb(255 255 255 / 0.12);
+}
+
+.theme-editor-preview {
+    margin-bottom: 1rem;
+    min-height: 180px;
+    background:
+        linear-gradient(180deg, var(--theme-preview-header-bg) 0 38%, var(--theme-preview-page-bg) 38% 100%);
+    position: relative;
+    overflow: hidden;
+}
+
+.theme-editor-preview-header {
+    position: absolute;
+    left: 8%;
+    right: 8%;
+    top: 1rem;
+    height: 34px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--theme-preview-header-bg) 72%, white 28%);
+    border: 1px solid rgb(255 255 255 / 0.12);
+}
+
+.theme-editor-preview-card {
+    position: absolute;
+    left: 8%;
+    right: 8%;
+    bottom: 1rem;
+    border: 1px solid var(--theme-preview-border);
+    border-radius: 12px;
+    background: var(--theme-preview-card);
+    color: var(--theme-preview-ink);
+    padding: 0.85rem 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+}
+
+.theme-editor-preview-title {
+    font-weight: 700;
+}
+
+.theme-editor-preview-link {
+    color: var(--theme-preview-link);
+}
+
+.theme-editor-grid {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+
+.theme-editor-checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.theme-token-fieldset {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.85rem;
+}
+
+.theme-token-grid {
+    display: grid;
+    gap: 0.85rem 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.theme-token-grid label span {
+    display: block;
+    margin-bottom: 0.3rem;
+    font-size: 0.92rem;
+}
+
 .archive-section + .archive-section {
     margin-top: 2.1rem;
 }
@@ -133,8 +229,8 @@ p {
     object-fit: contain;
     opacity: 0.46;
     filter:
-        grayscale(0.8)
-        saturate(0.2)
+        grayscale(0.7)
+        saturate(0.3)
         brightness(0.82)
         contrast(0.92)
         drop-shadow(0 1px 0 rgb(255 255 255 / 0.08))

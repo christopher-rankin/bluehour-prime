@@ -545,13 +545,11 @@ a:hover {
     align-items: center;
     justify-content: flex-end;
     gap: 0.6rem;
-    width: 100%;
+    width: auto;
     max-width: none;
     margin-left: auto;
-    margin-right: auto;
     padding: 0;
     position: relative;
-    top: calc(var(--header-stack-shift) - 22px);
     z-index: 4;
 }
 
@@ -757,12 +755,30 @@ section {
 
 .header-stats-row {
     position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
     z-index: 2;
     padding-left: calc(var(--header-logo-left) + var(--header-logo-size) - 40px);
     margin-top: calc(16px + var(--header-stack-shift));
     margin-bottom: -2px;
     padding-top: 0.38rem;
     padding-bottom: 0.38rem;
+}
+
+.header-stats-row-main {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.header-stats-actions {
+    flex: 0 0 auto;
+    align-self: center;
+}
+
+.action-nav-row-standalone {
+    top: calc(var(--header-stack-shift) - 22px);
 }
 
 .header-stats-row::before {
@@ -964,7 +980,21 @@ section {
             180deg,
             color-mix(in srgb, var(--page-bg) 84%, white 16%) 0%,
             color-mix(in srgb, var(--page-bg) 90%, black 10%) 100%
+        ),
+        linear-gradient(
+            var(--layout-editor-grid-line, rgb(255 255 255 / 0.05)) 1px,
+            transparent 1px
+        ),
+        linear-gradient(
+            90deg,
+            var(--layout-editor-grid-line, rgb(255 255 255 / 0.05)) 1px,
+            transparent 1px
         );
+    background-size:
+        100% 100%,
+        var(--dashboard-grid-step-x, 18px) calc(var(--dashboard-grid-step-y, 13px) * 2),
+        var(--dashboard-grid-step-x, 18px) calc(var(--dashboard-grid-step-y, 13px) * 2);
+    background-position: 0 0, 0 0, 0 0;
     border-radius: 12px;
     box-shadow:
         inset 0 0 0 1px color-mix(in srgb, var(--border) 58%, transparent),

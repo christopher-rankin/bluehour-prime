@@ -22,7 +22,7 @@ try {
     await page.getByLabel('Password').fill(password);
     await page.getByRole('button', { name: 'Sign In' }).click();
     await page.waitForURL(/\/$/, { waitUntil: 'networkidle' });
-    await page.getByRole('button', { name: 'Edit Page' }).click();
+    await page.getByRole('button', { name: 'Edit Layout' }).click();
     await page.waitForTimeout(800);
 
     const overlayInfo = await page.evaluate(() => {

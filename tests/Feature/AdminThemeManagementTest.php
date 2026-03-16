@@ -1,0 +1,75 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\ThemeBackgroundAsset;
+use App\Models\ThemeDefinition;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class AdminThemeManagementTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_admin_can_view_theme_editor_pages(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $theme = ThemeDefinition::query()->firstOrFail();
+
+        $this->actingAs($admin)
+            ->get(route('admin.themes'))
+            ->assertOk()
+            ->assertSee('Theme Editor')
+            ->assertSee($theme->label);
+
+        $this->actingAs($admin)
+            ->get(route('admin.themes.edit', $theme))
+            ->assertOk()
+            ->assertSee('Edit Theme')
+            ->assertSee($theme->label);
+    }
+
+    public function test_admin_can_update_theme_definition(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $theme = ThemeDefinition::query()->firstOrFail();
+        $asset = ThemeBackgroundAsset::create([
+            'asset_key' => 'test-theme-asset',
+            'label' => 'Test Theme Asset',
+            'fit' => 'cover',
+            'position_x_percent' => 50,
+            'position_y_percent' => 50,
+            'opacity' => 0.6,
+            'blend_mode' => 'normal',
+            'repeat_mode' => 'no-repeat',
+            'header_enabled' => true,
+            'content_enabled' => true,
+            'is_active' => true,
+        ]);
+
+        $response = $this->actingAs($admin)->put(route('admin.themes.update', $theme), [
+            'label' => 'Edited Theme',
+            'sort_order' => 123,
+            'background_texture' => 'ion-mesh',
+            'theme_background_asset_uuid_v7' => $asset->uuid_v7_text,
+            'is_active' => '1',
+            'tokens' => array_merge($theme->tokens ?? [], [
+                'page-bg' => '#112233',
+                'header-bg' => '#223344',
+            ]),
+        ]);
+
+        $response->assertRedirect(route('admin.themes.edit', $theme));
+
+        $theme->refresh();
+
+        $this->assertSame('Edited Theme', $theme->label);
+        $this->assertSame(123, $theme->sort_order);
+        $this->assertSame('ion-mesh', $theme->background_texture);
+        $this->assertTrue($theme->is_active);
+        $this->assertSame('#112233', $theme->tokens['page-bg'] ?? null);
+        $this->assertSame('#223344', $theme->tokens['header-bg'] ?? null);
+        $this->assertSame($asset->uuid_v7_text, $theme->backgroundAsset?->uuid_v7_text);
+    }
+}

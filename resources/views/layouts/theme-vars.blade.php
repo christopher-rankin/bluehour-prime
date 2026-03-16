@@ -28,6 +28,45 @@
     $logoTintOpacity = static function (string $themeName, string $defaultThemeName): string {
         return $themeName === $defaultThemeName ? '0' : '0.12';
     };
+    $layoutEditorGridLine = static function (?string $color): string {
+        if (! is_string($color) || trim($color) === '') {
+            return 'rgb(255 255 255 / 0.05)';
+        }
+
+        $normalized = trim($color);
+        $rgb = null;
+
+        if (preg_match('/^#([0-9a-f]{6})$/i', $normalized, $matches)) {
+            $hex = $matches[1];
+            $rgb = [
+                hexdec(substr($hex, 0, 2)),
+                hexdec(substr($hex, 2, 2)),
+                hexdec(substr($hex, 4, 2)),
+            ];
+        } elseif (preg_match('/^rgb\(\s*([0-9]{1,3})\s*[,\s]\s*([0-9]{1,3})\s*[,\s]\s*([0-9]{1,3})\s*\)$/i', $normalized, $matches)) {
+            $rgb = [(int) $matches[1], (int) $matches[2], (int) $matches[3]];
+        }
+
+        if (! $rgb) {
+            return 'rgb(255 255 255 / 0.05)';
+        }
+
+        [$r, $g, $b] = $rgb;
+        $luminance = ((0.2126 * $r) + (0.7152 * $g) + (0.0722 * $b)) / 255;
+        $delta = 12;
+
+        if ($luminance < 0.5) {
+            $r = max(0, $r - $delta);
+            $g = max(0, $g - $delta);
+            $b = max(0, $b - $delta);
+            return "rgb({$r} {$g} {$b} / 0.38)";
+        }
+
+        $r = min(255, $r + $delta);
+        $g = min(255, $g + $delta);
+        $b = min(255, $b + $delta);
+        return "rgb({$r} {$g} {$b} / 0.44)";
+    };
 @endphp
 :root,
 [data-theme='{{ $defaultTheme }}'] {
@@ -36,6 +75,7 @@
 @endforeach
     --logo-tint-rgb: {{ $logoTintRgb($defaultTokens['page-bg'] ?? $defaultTokens['header-bg'] ?? null) }};
     --logo-tint-opacity: {{ $logoTintOpacity($defaultTheme, $defaultTheme) }};
+    --layout-editor-grid-line: {{ $layoutEditorGridLine($defaultTokens['page-bg'] ?? null) }};
 }
 
 @foreach ($themePresets as $themeName => $theme)
@@ -48,6 +88,7 @@
     @endforeach
     --logo-tint-rgb: {{ $logoTintRgb(($theme['tokens']['page-bg'] ?? $theme['tokens']['header-bg'] ?? null)) }};
     --logo-tint-opacity: {{ $logoTintOpacity($themeName, $defaultTheme) }};
+    --layout-editor-grid-line: {{ $layoutEditorGridLine(($theme['tokens']['page-bg'] ?? null)) }};
 }
 
 @endforeach
