@@ -146,6 +146,11 @@ p {
     gap: 0.5rem;
 }
 
+.theme-editor-checkbox-inline {
+    align-self: end;
+    min-height: 44px;
+}
+
 .theme-token-fieldset {
     border: 1px solid var(--border);
     border-radius: 10px;
@@ -227,13 +232,13 @@ p {
     width: min(46%, 118px);
     height: auto;
     object-fit: contain;
-    opacity: 0.46;
+    opacity: var(--archive-ghost-logo-opacity, 0.46);
     filter:
-        grayscale(0.7)
-        saturate(0.3)
-        brightness(0.82)
-        contrast(0.92)
-        drop-shadow(0 1px 0 rgb(255 255 255 / 0.08))
+        grayscale(0.6)
+        saturate(0.4)
+        brightness(var(--archive-ghost-logo-brightness, 0.94))
+        contrast(0.94)
+        drop-shadow(0 1px 0 rgb(255 255 255 / 0.09))
         drop-shadow(0 -1px 0 rgb(0 0 0 / 0.1));
 }
 

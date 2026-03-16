@@ -72,6 +72,19 @@ class AccountSettingsTest extends TestCase
         $response->assertDontSee('Save Settings');
     }
 
+    public function test_account_settings_page_shows_archive_stats_bar(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->get(route('account.edit'));
+
+        $response->assertOk();
+        $response->assertSee('Last Login');
+        $response->assertSee('Archives');
+        $response->assertSee('Images');
+        $response->assertSee('Logout');
+    }
+
     public function test_account_settings_page_lists_database_backed_themes_including_qonos(): void
     {
         $user = User::factory()->create([

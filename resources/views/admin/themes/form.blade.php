@@ -59,6 +59,33 @@
             </label>
         </div>
 
+        <fieldset class="theme-token-fieldset">
+            <legend>Upload Background Asset</legend>
+            <div class="theme-editor-grid">
+                <label>Asset Label
+                    <input type="text" name="asset_label" form="theme-background-upload-form" value="{{ old('asset_label') }}" placeholder="Qo'noS skyline">
+                </label>
+
+                <label>Asset Key
+                    <input type="text" name="asset_key" form="theme-background-upload-form" value="{{ old('asset_key') }}" placeholder="Optional stable key">
+                </label>
+            </div>
+
+            <div class="theme-editor-grid">
+                <label>Background Image
+                    <input type="file" name="background_upload" form="theme-background-upload-form" accept="image/*" required>
+                </label>
+
+                <label class="theme-editor-checkbox theme-editor-checkbox-inline">
+                    <input type="hidden" name="assign_uploaded_asset" form="theme-background-upload-form" value="0">
+                    <input type="checkbox" name="assign_uploaded_asset" form="theme-background-upload-form" value="1" checked>
+                    Assign uploaded asset to this theme
+                </label>
+            </div>
+
+            <button type="submit" form="theme-background-upload-form">Upload Background Image</button>
+        </fieldset>
+
         <label class="theme-editor-checkbox">
             <input type="hidden" name="is_active" value="0">
             <input type="checkbox" name="is_active" value="1" @checked(old('is_active', $theme->is_active))>
@@ -78,6 +105,16 @@
         </fieldset>
 
         <button type="submit">Save Theme</button>
+    </form>
+
+    <form
+        id="theme-background-upload-form"
+        method="post"
+        action="{{ route('admin.themes.background-assets.store', $theme) }}"
+        enctype="multipart/form-data"
+        style="display: none;"
+    >
+        @csrf
     </form>
 </section>
 @endsection

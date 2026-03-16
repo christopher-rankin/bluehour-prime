@@ -1,6 +1,7 @@
 <!doctype html>
 @php
     $themeService = app(\App\Services\ThemeService::class);
+    $archiveStatsService = app(\App\Services\ArchiveStatsService::class);
     $defaultTheme = $themeService->defaultThemeKey();
     $activeTheme = auth()->check() ? auth()->user()->preferredTheme() : $defaultTheme;
     $currentUser = auth()->user();
@@ -54,6 +55,12 @@
             $activeBackgroundSource = 'texture';
         } elseif ($themeBackgroundTexture) {
             $activeBackgroundTexture = $themeBackgroundTexture;
+        }
+
+        if ($headerStatsContent === '' && ! $isGuestHome) {
+            $headerStatsContent = trim(view('partials.archive-stats-inline', [
+                'archiveStats' => $archiveStatsService->forUser($currentUser),
+            ])->render());
         }
     }
 

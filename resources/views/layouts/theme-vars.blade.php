@@ -67,6 +67,82 @@
         $b = min(255, $b + $delta);
         return "rgb({$r} {$g} {$b} / 0.44)";
     };
+    $archiveGhostLogoBrightness = static function (?string $color): string {
+        if (! is_string($color) || trim($color) === '') {
+            return '0.94';
+        }
+
+        $normalized = trim($color);
+        $rgb = null;
+
+        if (preg_match('/^#([0-9a-f]{6})$/i', $normalized, $matches)) {
+            $hex = $matches[1];
+            $rgb = [
+                hexdec(substr($hex, 0, 2)),
+                hexdec(substr($hex, 2, 2)),
+                hexdec(substr($hex, 4, 2)),
+            ];
+        } elseif (preg_match('/^rgb\(\s*([0-9]{1,3})\s*[,\s]\s*([0-9]{1,3})\s*[,\s]\s*([0-9]{1,3})\s*\)$/i', $normalized, $matches)) {
+            $rgb = [(int) $matches[1], (int) $matches[2], (int) $matches[3]];
+        }
+
+        if (! $rgb) {
+            return '0.94';
+        }
+
+        [$r, $g, $b] = $rgb;
+        $luminance = ((0.2126 * $r) + (0.7152 * $g) + (0.0722 * $b)) / 255;
+
+        if ($luminance < 0.24) {
+            return '1.14';
+        }
+
+        if ($luminance < 0.42) {
+            return '1.08';
+        }
+
+        if ($luminance < 0.62) {
+            return '0.99';
+        }
+
+        return '0.93';
+    };
+    $archiveGhostLogoOpacity = static function (?string $color): string {
+        if (! is_string($color) || trim($color) === '') {
+            return '0.46';
+        }
+
+        $normalized = trim($color);
+        $rgb = null;
+
+        if (preg_match('/^#([0-9a-f]{6})$/i', $normalized, $matches)) {
+            $hex = $matches[1];
+            $rgb = [
+                hexdec(substr($hex, 0, 2)),
+                hexdec(substr($hex, 2, 2)),
+                hexdec(substr($hex, 4, 2)),
+            ];
+        } elseif (preg_match('/^rgb\(\s*([0-9]{1,3})\s*[,\s]\s*([0-9]{1,3})\s*[,\s]\s*([0-9]{1,3})\s*\)$/i', $normalized, $matches)) {
+            $rgb = [(int) $matches[1], (int) $matches[2], (int) $matches[3]];
+        }
+
+        if (! $rgb) {
+            return '0.46';
+        }
+
+        [$r, $g, $b] = $rgb;
+        $luminance = ((0.2126 * $r) + (0.7152 * $g) + (0.0722 * $b)) / 255;
+
+        if ($luminance < 0.24) {
+            return '0.54';
+        }
+
+        if ($luminance < 0.42) {
+            return '0.5';
+        }
+
+        return '0.46';
+    };
 @endphp
 :root,
 [data-theme='{{ $defaultTheme }}'] {
@@ -76,6 +152,8 @@
     --logo-tint-rgb: {{ $logoTintRgb($defaultTokens['page-bg'] ?? $defaultTokens['header-bg'] ?? null) }};
     --logo-tint-opacity: {{ $logoTintOpacity($defaultTheme, $defaultTheme) }};
     --layout-editor-grid-line: {{ $layoutEditorGridLine($defaultTokens['page-bg'] ?? null) }};
+    --archive-ghost-logo-brightness: {{ $archiveGhostLogoBrightness($defaultTokens['page-bg'] ?? null) }};
+    --archive-ghost-logo-opacity: {{ $archiveGhostLogoOpacity($defaultTokens['page-bg'] ?? null) }};
 }
 
 @foreach ($themePresets as $themeName => $theme)
@@ -89,6 +167,8 @@
     --logo-tint-rgb: {{ $logoTintRgb(($theme['tokens']['page-bg'] ?? $theme['tokens']['header-bg'] ?? null)) }};
     --logo-tint-opacity: {{ $logoTintOpacity($themeName, $defaultTheme) }};
     --layout-editor-grid-line: {{ $layoutEditorGridLine(($theme['tokens']['page-bg'] ?? null)) }};
+    --archive-ghost-logo-brightness: {{ $archiveGhostLogoBrightness(($theme['tokens']['page-bg'] ?? null)) }};
+    --archive-ghost-logo-opacity: {{ $archiveGhostLogoOpacity(($theme['tokens']['page-bg'] ?? null)) }};
 }
 
 @endforeach

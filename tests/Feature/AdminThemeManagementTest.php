@@ -6,6 +6,7 @@ use App\Models\ThemeBackgroundAsset;
 use App\Models\ThemeDefinition;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 class AdminThemeManagementTest extends TestCase
@@ -70,6 +71,30 @@ class AdminThemeManagementTest extends TestCase
         $this->assertTrue($theme->is_active);
         $this->assertSame('#112233', $theme->tokens['page-bg'] ?? null);
         $this->assertSame('#223344', $theme->tokens['header-bg'] ?? null);
+        $this->assertSame($asset->uuid_v7_text, $theme->backgroundAsset?->uuid_v7_text);
+    }
+
+    public function test_admin_can_upload_theme_background_asset_and_assign_it(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $theme = ThemeDefinition::query()->firstOrFail();
+
+        $response = $this->actingAs($admin)->post(route('admin.themes.background-assets.store', $theme), [
+            'asset_label' => 'New Theme Background',
+            'asset_key' => 'new-theme-background',
+            'assign_uploaded_asset' => '1',
+            'background_upload' => UploadedFile::fake()->image('background.png', 1600, 900),
+        ]);
+
+        $response->assertRedirect(route('admin.themes.edit', $theme));
+
+        $theme->refresh();
+        $asset = ThemeBackgroundAsset::query()->where('asset_key', 'new-theme-background')->first();
+
+        $this->assertNotNull($asset);
+        $this->assertSame('New Theme Background', $asset->label);
+        $this->assertNotNull($asset->image_uuid_v7);
+        $this->assertNotNull($asset->image);
         $this->assertSame($asset->uuid_v7_text, $theme->backgroundAsset?->uuid_v7_text);
     }
 }

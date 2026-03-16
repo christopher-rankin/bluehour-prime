@@ -5,10 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\Gallery;
 use App\Models\GalleryMetadataConfig;
 use App\Models\Image;
+use App\Models\ImageVariant;
 use App\Models\ThemeBackgroundAsset;
 use App\Models\ThemeDefinition;
 use App\Models\User;
+use App\Services\ImageService;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -27,6 +31,12 @@ class AdminController extends Controller
         'ImageWidth' => 'Width',
         'ImageHeight' => 'Height',
     ];
+
+    public function __construct(
+        private readonly ImageService $imageService,
+    )
+    {
+    }
 
     public function dashboard()
     {
@@ -199,6 +209,54 @@ class AdminController extends Controller
             ->with('status', 'Theme updated.');
     }
 
+    public function uploadThemeBackgroundAsset(Request $request, ThemeDefinition $theme)
+    {
+        $data = $request->validate([
+            'asset_label' => ['required', 'string', 'max:255'],
+            'asset_key' => ['nullable', 'string', 'max:255'],
+            'background_upload' => ['required', 'file', 'image', 'max:8192'],
+            'assign_uploaded_asset' => ['nullable', 'boolean'],
+        ]);
+
+        $file = $request->file('background_upload');
+        if (! $file instanceof UploadedFile) {
+            return redirect()
+                ->route('admin.themes.edit', $theme)
+                ->withErrors(['background_upload' => 'Please choose an image to upload.']);
+        }
+
+        $image = $this->storeThemeBackgroundImage($file, (int) $request->user()->id);
+        $assetKey = $this->uniqueThemeBackgroundAssetKey(
+            (string) ($data['asset_key'] ?: $data['asset_label'] ?: pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME))
+        );
+
+        $asset = ThemeBackgroundAsset::create([
+            'asset_key' => $assetKey,
+            'label' => $data['asset_label'],
+            'image_id' => $image->id,
+            'fit' => 'cover',
+            'position_x_percent' => 50,
+            'position_y_percent' => 50,
+            'opacity' => 1,
+            'blend_mode' => 'normal',
+            'repeat_mode' => 'no-repeat',
+            'header_enabled' => true,
+            'content_enabled' => true,
+            'is_active' => true,
+        ]);
+
+        if ((bool) ($data['assign_uploaded_asset'] ?? false)) {
+            $theme->update([
+                'theme_background_asset_id' => $asset->id,
+                'theme_background_asset_uuid_v7' => $asset->uuid_v7,
+            ]);
+        }
+
+        return redirect()
+            ->route('admin.themes.edit', $theme->fresh())
+            ->with('status', 'Background asset uploaded.');
+    }
+
     public function editGalleryMetadata(Gallery $gallery)
     {
         $existing = $gallery->metadataConfigs()->get()->keyBy('field_key');
@@ -293,5 +351,61 @@ class AdminController extends Controller
         sort($tokens);
 
         return $tokens;
+    }
+
+    private function storeThemeBackgroundImage(UploadedFile $file, int $ownerUserId): Image
+    {
+        $payload = $this->imageService->processUpload($file);
+
+        return $this->storeImageFromPayload($payload, $ownerUserId, $file->getClientOriginalName());
+    }
+
+    private function storeImageFromPayload(array $payload, int $ownerUserId, string $originalFilename): Image
+    {
+        $image = Image::create([
+            'owner_user_id' => $ownerUserId,
+            'original_filename' => $originalFilename,
+            'stored_filename' => $payload['stored_filename'],
+            'mime_type' => $payload['mime_type'],
+            'width' => $payload['width'],
+            'height' => $payload['height'],
+            'filesize_bytes' => $payload['filesize_bytes'],
+            'checksum' => $payload['checksum'],
+            'original_blob' => $payload['original_blob'],
+            'metadata_json' => $payload['metadata_json'],
+        ]);
+
+        foreach ($payload['variants'] as $variantType => $variant) {
+            ImageVariant::create([
+                'image_id' => $image->id,
+                'variant_type' => $variantType,
+                'mime_type' => $variant['mime_type'],
+                'stored_filename' => $variant['stored_filename'],
+                'width' => $variant['width'],
+                'height' => $variant['height'],
+                'filesize_bytes' => $variant['filesize_bytes'],
+                'binary_blob' => $variant['binary_blob'],
+            ]);
+        }
+
+        return $image;
+    }
+
+    private function uniqueThemeBackgroundAssetKey(string $seed): string
+    {
+        $base = Str::slug($seed);
+        if ($base === '') {
+            $base = 'theme-background';
+        }
+
+        $candidate = $base;
+        $suffix = 2;
+
+        while (ThemeBackgroundAsset::query()->where('asset_key', $candidate)->exists()) {
+            $candidate = $base.'-'.$suffix;
+            $suffix++;
+        }
+
+        return $candidate;
     }
 }

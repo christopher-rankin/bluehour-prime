@@ -1006,7 +1006,7 @@ section {
     pointer-events: none;
     opacity: 0;
     transition: opacity 220ms ease;
-    z-index: 4;
+    z-index: 1;
     background-image:
         radial-gradient(circle at 18% 20%, rgb(255 255 255 / 0.018), transparent 20%),
         radial-gradient(circle at 78% 24%, rgb(255 255 255 / 0.014), transparent 22%),
@@ -1036,6 +1036,7 @@ section {
     display: flex;
     flex-direction: column;
     min-height: 0;
+    z-index: 2;
     border: 1px solid var(--border);
     border-radius: 10px;
     background: var(--card);
