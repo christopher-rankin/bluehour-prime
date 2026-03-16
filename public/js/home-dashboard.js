@@ -53,7 +53,7 @@
     const singleInstanceWidgetMessages = {
         gallery_updates: 'Only one Archive Updates widget can be added to the home page.',
         recent_uploads: 'Only one Recent Image Uploads widget can be added to the home page.',
-        image_of_day: 'Only one Rotating Imagery widget can be added to the home page.',
+        image_of_day: 'Only one Random Image widget can be added to the home page.',
     };
 
     const widgetMeta = {
@@ -68,7 +68,7 @@
             title: 'Quick Upload',
             defaultW: 24,
             defaultH: 16,
-            minW: 16,
+            minW: 7,
             minH: 10,
         },
         recent_uploads: {
@@ -82,11 +82,11 @@
             title: 'Archive Viewer',
             defaultW: 24,
             defaultH: 28,
-            minW: 12,
+            minW: 7,
             minH: 16,
         },
         image_of_day: {
-            title: 'Rotating Imagery',
+            title: 'Random Image',
             defaultW: 24,
             defaultH: 24,
             minW: 6,
@@ -287,6 +287,7 @@
                 widgetElement.dataset.widgetType = widget.type;
                 widgetElement.dataset.widgetHeight = String(widget.h);
                 widgetElement.dataset.widgetCompact = isQuickUploadCompact(widget) ? 'true' : 'false';
+                widgetElement.dataset.widgetNarrow = isWidgetNarrow(widget) ? 'true' : 'false';
                 widgetElement.style.gridColumn = String(widget.x + 1) + ' / span ' + String(widget.w);
                 widgetElement.style.gridRow = String(widget.y + 1) + ' / span ' + String(widget.h);
                 widgetElement.dataset.widgetId = widget.id;
@@ -2152,7 +2153,26 @@
     }
 
     function isQuickUploadCompact(widget) {
-        return widget?.type === 'quick_upload' && Number.parseInt(widget.h, 10) <= 10;
+        return widget?.type === 'quick_upload'
+            && (Number.parseInt(widget.h, 10) <= 10 || Number.parseInt(widget.w, 10) <= 10);
+    }
+
+    function isWidgetNarrow(widget) {
+        if (!widget) {
+            return false;
+        }
+
+        const width = Number.parseInt(widget.w, 10);
+
+        if (widget.type === 'quick_upload') {
+            return width <= 8;
+        }
+
+        if (widget.type === 'archive_viewer') {
+            return width <= 8;
+        }
+
+        return false;
     }
 
     function getInteractionOverlay() {

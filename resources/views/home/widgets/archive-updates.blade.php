@@ -6,14 +6,17 @@
             @php
                 $hasPreviewImage = $gallery->hasPreviewImage();
                 $ownerName = $gallery->owner?->display_name ?? 'Unknown owner';
+                $updatedText = 'Updated '.($gallery->updated_at?->diffForHumans() ?? 'recently');
+                $archiveTooltip = $gallery->title."\n".$ownerName."\n".$updatedText;
             @endphp
             <article class="gallery-update-card">
-                <a class="gallery-update-thumb-link" href="{{ route('galleries.show', $gallery) }}">
+                <a class="gallery-update-thumb-link" href="{{ route('galleries.show', $gallery) }}" title="{{ $archiveTooltip }}">
                     @if ($hasPreviewImage)
                         <img
                             class="gallery-update-thumb"
                             src="{{ route('galleries.preview', $gallery) }}"
                             alt="{{ $gallery->title }} preview image"
+                            title="{{ $archiveTooltip }}"
                         >
                     @else
                         @include('partials.archive-ghost-thumb', ['class' => 'gallery-update-thumb archive-ghost-thumb--widget'])
@@ -25,7 +28,7 @@
                         <span>/</span>
                         <em title="{{ $ownerName }}">{{ $ownerName }}</em>
                     </p>
-                    <p class="meta">Updated {{ $gallery->updated_at?->diffForHumans() ?? 'recently' }}</p>
+                    <p class="meta">{{ $updatedText }}</p>
                 </div>
             </article>
         @endforeach

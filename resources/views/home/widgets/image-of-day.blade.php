@@ -26,7 +26,7 @@
             >
         </a>
         <div class="image-of-day-body">
-            <p class="image-of-day-kicker meta">Rotating Imagery</p>
+            <p class="image-of-day-kicker meta">Random Image</p>
             <h4 class="image-of-day-title">
                 <a href="{{ $showUrl }}" title="{{ $image->original_filename }}">{{ $image->original_filename }}</a>
             </h4>

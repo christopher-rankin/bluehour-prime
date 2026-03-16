@@ -18,7 +18,7 @@
     >
         @csrf
         <div class="quick-upload-form-row">
-            <button type="button" data-quick-upload-browse @disabled($quickUploadIsFull)>Browse</button>
+            <button type="button" data-quick-upload-browse @disabled($quickUploadIsFull)>Add</button>
             <div class="quick-upload-feedback" data-quick-upload-feedback>
                 <span class="meta quick-upload-status" data-quick-upload-status hidden>{{ $quickUploadStatus }}</span>
                 <select data-quick-upload-gallery aria-label="Quick upload destination archive">

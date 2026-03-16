@@ -267,6 +267,11 @@ class ExampleTest extends TestCase
             'label' => 'Archive Strip',
         ]);
         $this->assertDatabaseHas('widget_card_styles', [
+            'widget_type' => 'gallery_updates',
+            'slug' => 'archive-preview',
+            'label' => 'Archive Preview',
+        ]);
+        $this->assertDatabaseHas('widget_card_styles', [
             'widget_type' => 'recent_uploads',
             'slug' => 'image-poster',
             'label' => 'Image Poster',
