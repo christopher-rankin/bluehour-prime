@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\HasUuidV7Text;
 use App\Models\Concerns\ResolvesRouteBindingByUuidV7;
+use App\Models\Concerns\UsesUuidV7AsRouteKey;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -12,6 +13,7 @@ class QuickUploadDraft extends Model
     use HasFactory;
     use HasUuidV7Text;
     use ResolvesRouteBindingByUuidV7;
+    use UsesUuidV7AsRouteKey;
 
     protected $fillable = [
         'owner_user_id',
@@ -32,11 +34,11 @@ class QuickUploadDraft extends Model
 
     public function owner()
     {
-        return $this->belongsTo(User::class, 'owner_user_id');
+        return $this->belongsTo(User::class, 'owner_user_uuid_v7', 'uuid_v7');
     }
 
     public function variants()
     {
-        return $this->hasMany(QuickUploadDraftVariant::class);
+        return $this->hasMany(QuickUploadDraftVariant::class, 'quick_upload_draft_uuid_v7', 'uuid_v7');
     }
 }

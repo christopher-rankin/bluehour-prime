@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\HasUuidV7Text;
 use App\Models\Concerns\ResolvesRouteBindingByUuidV7;
+use App\Models\Concerns\UsesUuidV7AsRouteKey;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -14,6 +15,7 @@ class Image extends Model
     use HasUuidV7Text;
     use ResolvesRouteBindingByUuidV7;
     use SoftDeletes;
+    use UsesUuidV7AsRouteKey;
 
     protected $fillable = [
         'owner_user_id',
@@ -35,32 +37,32 @@ class Image extends Model
 
     public function owner()
     {
-        return $this->belongsTo(User::class, 'owner_user_id');
+        return $this->belongsTo(User::class, 'owner_user_uuid_v7', 'uuid_v7');
     }
 
     public function variants()
     {
-        return $this->hasMany(ImageVariant::class);
+        return $this->hasMany(ImageVariant::class, 'image_uuid_v7', 'uuid_v7');
     }
 
     public function galleryImages()
     {
-        return $this->hasMany(GalleryImage::class);
+        return $this->hasMany(GalleryImage::class, 'image_uuid_v7', 'uuid_v7');
     }
 
     public function comments()
     {
-        return $this->hasMany(Comment::class);
+        return $this->hasMany(Comment::class, 'image_uuid_v7', 'uuid_v7');
     }
 
     public function starRatings()
     {
-        return $this->hasMany(StarRating::class);
+        return $this->hasMany(StarRating::class, 'image_uuid_v7', 'uuid_v7');
     }
 
     public function anonVotes()
     {
-        return $this->hasMany(AnonVote::class);
+        return $this->hasMany(AnonVote::class, 'image_uuid_v7', 'uuid_v7');
     }
 
     public function variant(string $type): ?ImageVariant
@@ -79,6 +81,6 @@ class Image extends Model
             return true;
         }
 
-        return (int) $this->owner_user_id === (int) $user->id;
+        return $this->owner_user_uuid_v7 === $user->uuid_v7;
     }
 }

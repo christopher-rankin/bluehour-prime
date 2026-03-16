@@ -41,27 +41,27 @@ class Gallery extends Model
 
     public function owner()
     {
-        return $this->belongsTo(User::class, 'owner_user_id');
+        return $this->belongsTo(User::class, 'owner_user_uuid_v7', 'uuid_v7');
     }
 
     public function permissions()
     {
-        return $this->hasMany(GalleryPermission::class);
+        return $this->hasMany(GalleryPermission::class, 'gallery_uuid_v7', 'uuid_v7');
     }
 
     public function galleryImages()
     {
-        return $this->hasMany(GalleryImage::class);
+        return $this->hasMany(GalleryImage::class, 'gallery_uuid_v7', 'uuid_v7');
     }
 
     public function metadataConfigs()
     {
-        return $this->hasMany(GalleryMetadataConfig::class)->orderBy('sort_order');
+        return $this->hasMany(GalleryMetadataConfig::class, 'gallery_uuid_v7', 'uuid_v7')->orderBy('sort_order');
     }
 
     public function previewSourceImage()
     {
-        return $this->belongsTo(Image::class, 'preview_image_source_image_id');
+        return $this->belongsTo(Image::class, 'preview_image_source_image_uuid_v7', 'uuid_v7');
     }
 
     public function isViewableBy(?User $user): bool
@@ -78,11 +78,11 @@ class Gallery extends Model
             return true;
         }
 
-        if ((int) $this->owner_user_id === (int) $user->id) {
+        if ($this->owner_user_uuid_v7 === $user->uuid_v7) {
             return true;
         }
 
-        return $this->permissions()->where('user_id', $user->id)->exists();
+        return $this->permissions()->where('user_uuid_v7', $user->uuid_v7)->exists();
     }
 
     public function isManageableBy(?User $user): bool
@@ -95,7 +95,7 @@ class Gallery extends Model
             return true;
         }
 
-        return (int) $this->owner_user_id === (int) $user->id;
+        return $this->owner_user_uuid_v7 === $user->uuid_v7;
     }
 
     public function hasPreviewImage(): bool

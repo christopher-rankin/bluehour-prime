@@ -24,7 +24,7 @@ class LibraryController extends Controller
 
         $query = Image::with(['variants', 'galleryImages.gallery'])->latest();
         if (! $user->isAdmin()) {
-            $query->where('owner_user_id', $user->id);
+            $query->where('owner_user_uuid_v7', $user->uuid_v7);
         }
 
         $images = $query->limit(500)->get();
@@ -64,7 +64,7 @@ class LibraryController extends Controller
         }
 
         $galleries = $this->manageableGalleries($request);
-        $selectedGalleryIds = GalleryImage::where('image_id', $image->id)->pluck('gallery_id')->all();
+        $selectedGalleryIds = GalleryImage::where('image_uuid_v7', $image->uuid_v7)->pluck('gallery_id')->all();
 
         return view('library.image-galleries', [
             'image' => $image,
@@ -94,8 +94,12 @@ class LibraryController extends Controller
             fn ($query) => $query->whereIn('id', $manageableIds)
         ));
 
-        $existingLinks = GalleryImage::where('image_id', $image->id)
-            ->whereIn('gallery_id', $manageableIds)
+        $manageableGalleryUuids = Gallery::query()
+            ->whereIn('id', $manageableIds)
+            ->pluck('uuid_v7');
+
+        $existingLinks = GalleryImage::where('image_uuid_v7', $image->uuid_v7)
+            ->whereIn('gallery_uuid_v7', $manageableGalleryUuids)
             ->get();
 
         $existingByGallery = $existingLinks->keyBy('gallery_id');
@@ -113,7 +117,8 @@ class LibraryController extends Controller
                 continue;
             }
 
-            $maxOrder = (int) GalleryImage::where('gallery_id', $galleryId)->max('sort_order');
+            $gallery = Gallery::query()->select(['id', 'uuid_v7'])->findOrFail($galleryId);
+            $maxOrder = (int) GalleryImage::where('gallery_uuid_v7', $gallery->uuid_v7)->max('sort_order');
             GalleryImage::create([
                 'gallery_id' => $galleryId,
                 'image_id' => $image->id,
@@ -133,7 +138,7 @@ class LibraryController extends Controller
     public function destroy(Request $request, Image $image)
     {
         $user = $request->user();
-        if (! $user || (int) $image->owner_user_id !== (int) $user->id) {
+        if (! $user || $image->owner_user_uuid_v7 !== $user->uuid_v7) {
             abort(403);
         }
 
@@ -161,20 +166,21 @@ class LibraryController extends Controller
             'slug',
             'visibility',
             'owner_user_id',
+            'owner_user_uuid_v7',
             'preview_image_mime_type',
             'preview_image_size_bytes',
         ];
 
         if ($user->isAdmin()) {
             return Gallery::select($columns)
-                ->with('owner:id,display_name')
+                ->with('owner:id,uuid_v7,display_name')
                 ->orderBy('title')
                 ->get();
         }
 
         return Gallery::select($columns)
-            ->with('owner:id,display_name')
-            ->where('owner_user_id', $user->id)
+            ->with('owner:id,uuid_v7,display_name')
+            ->where('owner_user_uuid_v7', $user->uuid_v7)
             ->orderBy('title')
             ->get();
     }

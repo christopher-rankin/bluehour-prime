@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasUuidV7Text;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class WidgetCardStyle extends Model
 {
     use HasFactory;
+    use HasUuidV7Text;
 
     protected $fillable = [
         'widget_type',

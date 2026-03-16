@@ -57,11 +57,12 @@ class HomeController extends Controller
                 'slug',
                 'visibility',
                 'owner_user_id',
+                'owner_user_uuid_v7',
                 'preview_image_mime_type',
                 'preview_image_size_bytes',
                 'updated_at',
             ])
-            ->with(['owner:id,display_name'])
+            ->with(['owner:id,uuid_v7,display_name'])
             ->orderByDesc('updated_at')
             ->limit(12)
             ->get();
@@ -163,11 +164,12 @@ class HomeController extends Controller
                             'slug',
                             'visibility',
                             'owner_user_id',
+                            'owner_user_uuid_v7',
                             'preview_image_mime_type',
                             'preview_image_size_bytes',
                             'updated_at',
                         ])
-                        ->with(['owner:id,display_name'])
+                        ->with(['owner:id,uuid_v7,display_name'])
                         ->orderByDesc('updated_at')
                         ->limit(12)
                         ->get(),
@@ -339,12 +341,12 @@ class HomeController extends Controller
 
         return $query->where(function (Builder $scope) use ($user): void {
             $scope->where('visibility', 'public')
-                ->orWhere('owner_user_id', $user->id)
+                ->orWhere('owner_user_uuid_v7', $user->uuid_v7)
                 ->orWhereExists(function ($permissionQuery) use ($user): void {
                     $permissionQuery->selectRaw('1')
                         ->from('gallery_permissions')
-                        ->whereColumn('gallery_permissions.gallery_id', 'galleries.id')
-                        ->where('gallery_permissions.user_id', $user->id);
+                        ->whereColumn('gallery_permissions.gallery_uuid_v7', 'galleries.uuid_v7')
+                        ->where('gallery_permissions.user_uuid_v7', $user->uuid_v7);
                 });
         });
     }
@@ -355,9 +357,9 @@ class HomeController extends Controller
         $threshold = now()->subDays($recentDays);
         $query = GalleryImage::query()
             ->with([
-                'gallery:id,title,slug,visibility,owner_user_id,preview_image_mime_type,preview_image_size_bytes,uuid_v7',
-                'image:id,owner_user_id,original_filename,created_at,uuid_v7',
-                'image.variants:id,image_id,variant_type,stored_filename',
+                'gallery:id,title,slug,visibility,owner_user_id,owner_user_uuid_v7,preview_image_mime_type,preview_image_size_bytes,uuid_v7',
+                'image:id,owner_user_id,owner_user_uuid_v7,original_filename,created_at,uuid_v7',
+                'image.variants:id,image_uuid_v7,variant_type,stored_filename',
             ])
             ->whereHas('image', function (Builder $imageQuery) use ($threshold): void {
                 $imageQuery->where('created_at', '>=', $threshold);
@@ -367,7 +369,7 @@ class HomeController extends Controller
 
         if ($user) {
             $query->whereHas('image', function (Builder $imageQuery) use ($user): void {
-                $imageQuery->where('owner_user_id', $user->id);
+                $imageQuery->where('owner_user_uuid_v7', $user->uuid_v7);
             });
         } else {
             $query->whereHas('gallery', function (Builder $galleryQuery): void {
@@ -384,7 +386,7 @@ class HomeController extends Controller
 
                 return $gallery->isViewableBy($user);
             })
-            ->unique('image_id')
+            ->unique('image_uuid_v7')
             ->take(12)
             ->map(function (GalleryImage $galleryImage) use ($user): array {
                 $gallery = $galleryImage->gallery;
@@ -424,9 +426,9 @@ class HomeController extends Controller
 
         return QuickUploadDraft::query()
             ->with([
-                'variants:id,quick_upload_draft_id,variant_type',
+                'variants:id,quick_upload_draft_uuid_v7,variant_type',
             ])
-            ->where('owner_user_id', $user->id)
+            ->where('owner_user_uuid_v7', $user->uuid_v7)
             ->latest('created_at')
             ->limit(12)
             ->get()
@@ -520,14 +522,15 @@ class HomeController extends Controller
             $defaultStyle = $stylesByType->get($widgetType, collect())->firstWhere('is_default', true);
 
             HomeWidgetPreference::updateOrCreate(
-                [
-                    'user_id' => $user->id,
-                    'widget_id' => $widgetId,
-                ],
+            [
+                'user_id' => $user->id,
+                'widget_id' => $widgetId,
+            ],
                 [
                     'widget_type' => $widgetType,
                     'widget_card_style_id' => HomeWidgetPreference::query()
                         ->where('user_id', $user->id)
+                        ->where('user_uuid_v7', $user->uuid_v7)
                         ->where('widget_id', $widgetId)
                         ->value('widget_card_style_id') ?: $defaultStyle?->id,
                 ]
@@ -536,6 +539,7 @@ class HomeController extends Controller
 
         HomeWidgetPreference::query()
             ->where('user_id', $user->id)
+            ->where('user_uuid_v7', $user->uuid_v7)
             ->whereNotIn('widget_id', $widgetIds)
             ->delete();
     }
@@ -655,17 +659,17 @@ class HomeController extends Controller
         }
 
         $query = Gallery::query()
-            ->select(['id', 'title', 'owner_user_id', 'uuid_v7']);
+            ->select(['id', 'title', 'owner_user_id', 'owner_user_uuid_v7', 'uuid_v7']);
 
         if (! $user->isAdmin()) {
-            $query->where('owner_user_id', $user->id);
+            $query->where('owner_user_uuid_v7', $user->uuid_v7);
         }
 
         return $query
             ->orderBy('title')
             ->get()
             ->reject(function (Gallery $gallery) use ($user): bool {
-                return (int) $gallery->owner_user_id === (int) $user->id
+                return $gallery->owner_user_uuid_v7 === $user->uuid_v7
                     && $gallery->title === 'Quick Upload';
             })
             ->map(fn (Gallery $gallery): array => [
@@ -720,11 +724,12 @@ class HomeController extends Controller
                         'slug',
                         'visibility',
                         'owner_user_id',
+                        'owner_user_uuid_v7',
                         'preview_image_mime_type',
                         'preview_image_size_bytes',
                         'updated_at',
                     ])
-                    ->with(['owner:id,display_name'])
+                    ->with(['owner:id,uuid_v7,display_name'])
                     ->orderByDesc('updated_at')
                     ->limit(12)
                     ->get(),
@@ -784,6 +789,7 @@ class HomeController extends Controller
                     'slug',
                     'visibility',
                     'owner_user_id',
+                    'owner_user_uuid_v7',
                     'preview_image_mime_type',
                     'preview_image_size_bytes',
                     'updated_at',
@@ -795,10 +801,10 @@ class HomeController extends Controller
         if ($gallery) {
             $images = GalleryImage::query()
                 ->with([
-                    'image:id,owner_user_id,original_filename,created_at,uuid_v7',
-                    'image.variants:id,image_id,variant_type,stored_filename',
+                    'image:id,owner_user_id,owner_user_uuid_v7,original_filename,created_at,uuid_v7',
+                    'image.variants:id,image_uuid_v7,variant_type,stored_filename',
                 ])
-                ->where('gallery_id', $gallery->id)
+                ->where('gallery_uuid_v7', $gallery->uuid_v7)
                 ->orderByDesc('created_at')
                 ->limit(12)
                 ->get()
@@ -859,36 +865,39 @@ class HomeController extends Controller
     {
         $query = GalleryImage::query()
             ->with([
-                'gallery:id,title,slug,visibility,owner_user_id,preview_image_mime_type,preview_image_size_bytes,uuid_v7',
-                'image:id,owner_user_id,original_filename,created_at,uuid_v7',
-                'image.variants:id,image_id,variant_type,stored_filename',
+                'gallery:id,title,slug,visibility,owner_user_id,owner_user_uuid_v7,preview_image_mime_type,preview_image_size_bytes,uuid_v7',
+                'image:id,owner_user_id,owner_user_uuid_v7,original_filename,created_at,uuid_v7',
+                'image.variants:id,image_uuid_v7,variant_type,stored_filename',
             ])
             ->where(function (Builder $scopeQuery) use ($user, $imageScope): void {
                 $scopeQuery->whereHas('gallery', function (Builder $galleryQuery) use ($user, $imageScope): void {
                     if ($imageScope === 'owned') {
-                        $galleryQuery->where('owner_user_id', $user->id);
+                        $galleryQuery->where('owner_user_uuid_v7', $user->uuid_v7);
                         return;
                     }
 
                     if ($imageScope === 'shared') {
-                        $galleryQuery->where('owner_user_id', '!=', $user->id)
-                            ->whereIn('id', $this->viewableGalleriesQuery($user)->select('galleries.id'));
+                        $galleryQuery->where('owner_user_uuid_v7', '!=', $user->uuid_v7)
+                            ->whereIn('uuid_v7', $this->viewableGalleriesQuery($user)->select('galleries.uuid_v7'));
                         return;
                     }
 
-                    $galleryQuery->whereIn('id', $this->viewableGalleriesQuery($user)->select('galleries.id'));
+                    $galleryQuery->whereIn('uuid_v7', $this->viewableGalleriesQuery($user)->select('galleries.uuid_v7'));
                 });
 
                 if ($imageScope === 'owned') {
                     $scopeQuery->orWhereHas('image', function (Builder $imageQuery) use ($user): void {
-                        $imageQuery->where('owner_user_id', $user->id);
+                        $imageQuery->where('owner_user_uuid_v7', $user->uuid_v7);
                     });
                 }
             })
             ->whereHas('image');
 
         if ($excludeImageId) {
-            $query->where('image_id', '!=', $excludeImageId);
+            $excludeImageUuid = Image::query()->whereKey($excludeImageId)->value('uuid_v7');
+            if ($excludeImageUuid) {
+                $query->where('image_uuid_v7', '!=', $excludeImageUuid);
+            }
         }
 
         return $query->inRandomOrder();
@@ -941,13 +950,13 @@ class HomeController extends Controller
 
     private function accessibleImageCount(?User $user): int
     {
-        $accessibleGalleryIds = $this->viewableGalleriesQuery($user)->select('galleries.id');
+        $accessibleGalleryUuids = $this->viewableGalleriesQuery($user)->select('galleries.uuid_v7');
 
         return (int) GalleryImage::query()
-            ->whereIn('gallery_id', $accessibleGalleryIds)
+            ->whereIn('gallery_uuid_v7', $accessibleGalleryUuids)
             ->whereHas('image')
-            ->distinct('image_id')
-            ->count('image_id');
+            ->distinct('image_uuid_v7')
+            ->count('image_uuid_v7');
     }
 
     private function lastLoginText(?User $user): string

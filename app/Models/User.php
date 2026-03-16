@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\HasUuidV7Text;
 use App\Models\Concerns\ResolvesRouteBindingByUuidV7;
+use App\Models\Concerns\UsesUuidV7AsRouteKey;
 use App\Services\ThemeService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -16,6 +17,7 @@ class User extends Authenticatable
     use HasUuidV7Text;
     use Notifiable;
     use ResolvesRouteBindingByUuidV7;
+    use UsesUuidV7AsRouteKey;
 
     protected $fillable = [
         'display_name',
@@ -56,27 +58,27 @@ class User extends Authenticatable
 
     public function galleries()
     {
-        return $this->hasMany(Gallery::class, 'owner_user_id');
+        return $this->hasMany(Gallery::class, 'owner_user_uuid_v7', 'uuid_v7');
     }
 
     public function uploadedImages()
     {
-        return $this->hasMany(Image::class, 'owner_user_id');
+        return $this->hasMany(Image::class, 'owner_user_uuid_v7', 'uuid_v7');
     }
 
     public function comments()
     {
-        return $this->hasMany(Comment::class);
+        return $this->hasMany(Comment::class, 'user_uuid_v7', 'uuid_v7');
     }
 
     public function starRatings()
     {
-        return $this->hasMany(StarRating::class);
+        return $this->hasMany(StarRating::class, 'user_uuid_v7', 'uuid_v7');
     }
 
     public function homeWidgetPreferences()
     {
-        return $this->hasMany(HomeWidgetPreference::class);
+        return $this->hasMany(HomeWidgetPreference::class, 'user_uuid_v7', 'uuid_v7');
     }
 
     public function isAdmin(): bool
@@ -107,7 +109,7 @@ class User extends Authenticatable
 
     public function backgroundImage()
     {
-        return $this->belongsTo(Image::class, 'background_image_id');
+        return $this->belongsTo(Image::class, 'background_image_uuid_v7', 'uuid_v7');
     }
 
     public function hasSelectedBackgroundImage(): bool

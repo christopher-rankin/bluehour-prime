@@ -32,12 +32,12 @@ class ArchiveStatsService
 
         return $query->where(function (Builder $scope) use ($user): void {
             $scope->where('visibility', 'public')
-                ->orWhere('owner_user_id', $user->id)
+                ->orWhere('owner_user_uuid_v7', $user->uuid_v7)
                 ->orWhereExists(function ($permissionQuery) use ($user): void {
                     $permissionQuery->selectRaw('1')
                         ->from('gallery_permissions')
-                        ->whereColumn('gallery_permissions.gallery_id', 'galleries.id')
-                        ->where('gallery_permissions.user_id', $user->id);
+                        ->whereColumn('gallery_permissions.gallery_uuid_v7', 'galleries.uuid_v7')
+                        ->where('gallery_permissions.user_uuid_v7', $user->uuid_v7);
                 });
         });
     }
@@ -49,13 +49,13 @@ class ArchiveStatsService
 
     private function accessibleImageCount(?User $user): int
     {
-        $accessibleGalleryIds = $this->viewableGalleriesQuery($user)->select('galleries.id');
+        $accessibleGalleryUuids = $this->viewableGalleriesQuery($user)->select('galleries.uuid_v7');
 
         return (int) GalleryImage::query()
-            ->whereIn('gallery_id', $accessibleGalleryIds)
+            ->whereIn('gallery_uuid_v7', $accessibleGalleryUuids)
             ->whereHas('image')
-            ->distinct('image_id')
-            ->count('image_id');
+            ->distinct('image_uuid_v7')
+            ->count('image_uuid_v7');
     }
 
     private function lastLoginText(?User $user): string

@@ -38,11 +38,12 @@ class GalleryController extends Controller
                 'description',
                 'visibility',
                 'owner_user_id',
+                'owner_user_uuid_v7',
                 'updated_at',
                 'preview_image_mime_type',
                 'preview_image_size_bytes',
             ])
-            ->with('owner:id,display_name')
+            ->with('owner:id,uuid_v7,display_name')
             ->orderByDesc('updated_at')
             ->get()
             ->filter(fn (Gallery $gallery) => $gallery->isViewableBy($user))
@@ -183,7 +184,7 @@ class GalleryController extends Controller
         }
 
         $galleryImages = GalleryImage::with(['image.variants'])
-            ->where('gallery_id', $gallery->id)
+            ->where('gallery_uuid_v7', $gallery->uuid_v7)
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get();
@@ -207,7 +208,7 @@ class GalleryController extends Controller
     public function destroy(Request $request, Gallery $gallery)
     {
         $user = $request->user();
-        if (! $user || (int) $gallery->owner_user_id !== (int) $user->id) {
+        if (! $user || $gallery->owner_user_uuid_v7 !== $user->uuid_v7) {
             abort(403);
         }
 
@@ -239,14 +240,14 @@ class GalleryController extends Controller
                 'key' => 'mine',
                 'title' => 'My Archives',
                 'empty_message' => 'You do not own any archives yet.',
-                'galleries' => $all->where('owner_user_id', $user->id)->values(),
+                'galleries' => $all->filter(fn (Gallery $gallery) => $gallery->owner_user_uuid_v7 === $user->uuid_v7)->values(),
             ],
             [
                 'key' => 'shared',
                 'title' => 'Shared Archives',
                 'empty_message' => 'No private archives are currently shared with you.',
                 'galleries' => $all
-                    ->where('owner_user_id', '!=', $user->id)
+                    ->reject(fn (Gallery $gallery) => $gallery->owner_user_uuid_v7 === $user->uuid_v7)
                     ->where('visibility', 'restricted')
                     ->values(),
             ],
@@ -255,7 +256,7 @@ class GalleryController extends Controller
                 'title' => 'Public Archives',
                 'empty_message' => 'No public archives from other users are available right now.',
                 'galleries' => $all
-                    ->where('owner_user_id', '!=', $user->id)
+                    ->reject(fn (Gallery $gallery) => $gallery->owner_user_uuid_v7 === $user->uuid_v7)
                     ->where('visibility', 'public')
                     ->values(),
             ],
@@ -289,7 +290,7 @@ class GalleryController extends Controller
             ->unique()
             ->values();
 
-        GalleryPermission::where('gallery_id', $gallery->id)->delete();
+        GalleryPermission::where('gallery_uuid_v7', $gallery->uuid_v7)->delete();
 
         if ($gallery->visibility !== 'restricted') {
             return;
@@ -316,14 +317,14 @@ class GalleryController extends Controller
     private function previewImagesForUser(User $user)
     {
         $query = Image::query()
-            ->select(['id', 'owner_user_id', 'original_filename', 'mime_type', 'created_at', 'uuid_v7'])
-            ->with('owner:id,display_name')
+            ->select(['id', 'owner_user_id', 'owner_user_uuid_v7', 'original_filename', 'mime_type', 'created_at', 'uuid_v7'])
+            ->with('owner:id,uuid_v7,display_name')
             ->where('mime_type', 'like', 'image/%')
             ->orderByDesc('created_at')
             ->limit(250);
 
         if (! $user->isAdmin()) {
-            $query->where('owner_user_id', $user->id);
+            $query->where('owner_user_uuid_v7', $user->uuid_v7);
         }
 
         return $query->get();
@@ -333,8 +334,8 @@ class GalleryController extends Controller
     {
         return $gallery->galleryImages()
             ->with([
-                'image.owner:id,display_name',
-                'image.variants:id,image_id,variant_type',
+                'image.owner:id,uuid_v7,display_name',
+                'image.variants:id,image_uuid_v7,variant_type',
             ])
             ->orderBy('sort_order')
             ->orderBy('id')
@@ -404,8 +405,8 @@ class GalleryController extends Controller
 
             if ($allowKeep) {
                 $inGallery = GalleryImage::query()
-                    ->where('gallery_id', $gallery->id)
-                    ->where('image_id', $image->id)
+                    ->where('gallery_uuid_v7', $gallery->uuid_v7)
+                    ->where('image_uuid_v7', $image->uuid_v7)
                     ->exists();
                 if (! $inGallery) {
                     throw ValidationException::withMessages([
@@ -448,7 +449,7 @@ class GalleryController extends Controller
             return true;
         }
 
-        return (int) $image->owner_user_id === (int) $user->id;
+        return $image->owner_user_uuid_v7 === $user->uuid_v7;
     }
 
     private function writePreviewToGallery(

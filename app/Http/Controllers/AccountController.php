@@ -385,7 +385,7 @@ class AccountController extends Controller
     private function backgroundGalleryOptions(User $user, ?int $selectedGalleryId = null): array
     {
         $galleries = GalleryImage::query()
-            ->with('gallery:id,title,slug,visibility,owner_user_id,uuid_v7')
+            ->with('gallery:id,title,slug,visibility,owner_user_id,owner_user_uuid_v7,uuid_v7')
             ->orderByDesc('created_at')
             ->get()
             ->filter(function (GalleryImage $galleryImage) use ($user): bool {
@@ -400,7 +400,7 @@ class AccountController extends Controller
 
         if ($selectedGalleryId && ! $galleries->contains(fn (Gallery $gallery): bool => (int) $gallery->id === $selectedGalleryId)) {
             $selectedGallery = Gallery::query()
-                ->select(['id', 'title', 'slug', 'visibility', 'owner_user_id', 'uuid_v7'])
+                ->select(['id', 'title', 'slug', 'visibility', 'owner_user_id', 'owner_user_uuid_v7', 'uuid_v7'])
                 ->where('id', $selectedGalleryId)
                 ->whereHas('galleryImages')
                 ->first();
@@ -426,13 +426,18 @@ class AccountController extends Controller
             return [];
         }
 
+        $selectedGalleryUuid = Gallery::query()->whereKey($selectedGalleryId)->value('uuid_v7');
+        if (! $selectedGalleryUuid) {
+            return [];
+        }
+
         $links = GalleryImage::query()
             ->with([
-                'gallery:id,title,slug,visibility,owner_user_id,uuid_v7',
-                'image:id,owner_user_id,original_filename,created_at,uuid_v7',
-                'image.variants:id,image_id,variant_type,stored_filename',
+                'gallery:id,title,slug,visibility,owner_user_id,owner_user_uuid_v7,uuid_v7',
+                'image:id,owner_user_id,owner_user_uuid_v7,original_filename,created_at,uuid_v7',
+                'image.variants:id,image_uuid_v7,variant_type,stored_filename',
             ])
-            ->where('gallery_id', $selectedGalleryId)
+            ->where('gallery_uuid_v7', $selectedGalleryUuid)
             ->orderByDesc('created_at')
             ->limit(120)
             ->get()
@@ -443,17 +448,19 @@ class AccountController extends Controller
                     && (bool) $galleryImage->image
                     && $gallery->isViewableBy($user);
             })
-            ->unique('image_id')
+            ->unique('image_uuid_v7')
             ->values();
 
-        if ($selectedImageId && ! $links->contains(fn (GalleryImage $galleryImage): bool => (int) $galleryImage->image_id === $selectedImageId)) {
+        $selectedImageUuid = $selectedImageId ? Image::query()->whereKey($selectedImageId)->value('uuid_v7') : null;
+
+        if ($selectedImageUuid && ! $links->contains(fn (GalleryImage $galleryImage): bool => $galleryImage->image_uuid_v7 === $selectedImageUuid)) {
             $selectedLink = GalleryImage::query()
                 ->with([
-                    'gallery:id,title,slug,visibility,owner_user_id,uuid_v7',
-                    'image:id,owner_user_id,original_filename,created_at,uuid_v7',
-                    'image.variants:id,image_id,variant_type,stored_filename',
+                    'gallery:id,title,slug,visibility,owner_user_id,owner_user_uuid_v7,uuid_v7',
+                    'image:id,owner_user_id,owner_user_uuid_v7,original_filename,created_at,uuid_v7',
+                    'image.variants:id,image_uuid_v7,variant_type,stored_filename',
                 ])
-                ->where('image_id', $selectedImageId)
+                ->where('image_uuid_v7', $selectedImageUuid)
                 ->latest('created_at')
                 ->get()
                 ->first(function (GalleryImage $galleryImage) use ($user): bool {
@@ -498,8 +505,8 @@ class AccountController extends Controller
         }
 
         $galleryImage = GalleryImage::query()
-            ->with('gallery:id,title,slug,visibility,owner_user_id,uuid_v7')
-            ->where('image_id', $selectedImageId)
+            ->with('gallery:id,title,slug,visibility,owner_user_id,owner_user_uuid_v7,uuid_v7')
+            ->where('image_uuid_v7', Image::query()->whereKey($selectedImageId)->value('uuid_v7'))
             ->latest('created_at')
             ->get()
             ->first(function (GalleryImage $link) use ($user): bool {
@@ -517,7 +524,7 @@ class AccountController extends Controller
         }
 
         $gallery = Gallery::query()
-            ->select(['id', 'title', 'slug', 'visibility', 'owner_user_id', 'uuid_v7'])
+            ->select(['id', 'title', 'slug', 'visibility', 'owner_user_id', 'owner_user_uuid_v7', 'uuid_v7'])
             ->where('id', $resolvedGalleryId)
             ->whereHas('galleryImages')
             ->first();
@@ -535,8 +542,8 @@ class AccountController extends Controller
         }
 
         $galleryImage = GalleryImage::query()
-            ->with('gallery:id,title,slug,visibility,owner_user_id,uuid_v7')
-            ->where('image_id', $normalizedId)
+            ->with('gallery:id,title,slug,visibility,owner_user_id,owner_user_uuid_v7,uuid_v7')
+            ->where('image_uuid_v7', Image::query()->whereKey($normalizedId)->value('uuid_v7'))
             ->latest('created_at')
             ->get()
             ->first(function (GalleryImage $link) use ($user): bool {
@@ -670,12 +677,13 @@ class AccountController extends Controller
 
         $selectedImageId = $this->normalizedAccessibleBackgroundImageId($user, $user->background_image_id);
         if ($selectedImageId) {
+            $selectedImageUuid = Image::query()->whereKey($selectedImageId)->value('uuid_v7');
             $variant = ImageVariant::query()
-                ->where('image_id', $selectedImageId)
+                ->where('image_uuid_v7', $selectedImageUuid)
                 ->where('variant_type', 'display')
                 ->first()
                 ?: ImageVariant::query()
-                    ->where('image_id', $selectedImageId)
+                    ->where('image_uuid_v7', $selectedImageUuid)
                     ->where('variant_type', 'thumb')
                     ->first();
 

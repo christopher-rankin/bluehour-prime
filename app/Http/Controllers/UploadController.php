@@ -59,7 +59,8 @@ class UploadController extends Controller
         DB::transaction(function () use ($request, $files, $selectedGalleryIds, &$createdCount, &$skipped): void {
             $maxOrder = [];
             foreach ($selectedGalleryIds as $galleryId) {
-                $maxOrder[$galleryId] = (int) GalleryImage::where('gallery_id', $galleryId)->max('sort_order');
+                $galleryUuid = Gallery::query()->whereKey($galleryId)->value('uuid_v7');
+                $maxOrder[$galleryId] = (int) GalleryImage::where('gallery_uuid_v7', $galleryUuid)->max('sort_order');
             }
 
             foreach ($files as $file) {
@@ -124,7 +125,7 @@ class UploadController extends Controller
             ], 422);
         }
 
-        if (QuickUploadDraft::where('owner_user_id', $request->user()->id)->count() >= self::QUICK_UPLOAD_MAX_STAGED) {
+        if (QuickUploadDraft::where('owner_user_uuid_v7', $request->user()->uuid_v7)->count() >= self::QUICK_UPLOAD_MAX_STAGED) {
             return response()->json([
                 'message' => self::QUICK_UPLOAD_MAX_STAGED.' staged uploads ready to apply. Apply or Cancel before uploading more.',
             ], 422);
@@ -136,7 +137,7 @@ class UploadController extends Controller
 
                 return [
                     $draft->fresh(['variants']),
-                    QuickUploadDraft::where('owner_user_id', $request->user()->id)->count(),
+                    QuickUploadDraft::where('owner_user_uuid_v7', $request->user()->uuid_v7)->count(),
                 ];
             });
         } catch (\Throwable $e) {
@@ -166,7 +167,7 @@ class UploadController extends Controller
         ]);
         $drafts = QuickUploadDraft::query()
             ->with('variants')
-            ->where('owner_user_id', $user->id)
+            ->where('owner_user_uuid_v7', $user->uuid_v7)
             ->orderBy('id')
             ->get();
 
@@ -180,7 +181,7 @@ class UploadController extends Controller
             Gallery::class,
             $data['gallery_id'] ?? null,
             $data['gallery_uuid_v7'] ?? null,
-            fn ($query) => $query->where('owner_user_id', $user->id)
+            fn ($query) => $query->where('owner_user_uuid_v7', $user->uuid_v7)
         );
         $selectedGallery = null;
 
@@ -200,7 +201,7 @@ class UploadController extends Controller
                 [$gallery] = $this->ensureQuickUploadGallery($user);
             }
 
-            $nextSortOrder = (int) GalleryImage::where('gallery_id', $gallery->id)->max('sort_order');
+            $nextSortOrder = (int) GalleryImage::where('gallery_uuid_v7', $gallery->uuid_v7)->max('sort_order');
 
             foreach ($drafts as $draft) {
                 $image = $this->storeImageFromQuickUploadDraft($draft);
@@ -234,11 +235,11 @@ class UploadController extends Controller
     public function quickCancel(Request $request): JsonResponse
     {
         $deletedCount = QuickUploadDraft::query()
-            ->where('owner_user_id', $request->user()->id)
+            ->where('owner_user_uuid_v7', $request->user()->uuid_v7)
             ->count();
 
         QuickUploadDraft::query()
-            ->where('owner_user_id', $request->user()->id)
+            ->where('owner_user_uuid_v7', $request->user()->uuid_v7)
             ->delete();
 
         return response()->json([
@@ -249,7 +250,7 @@ class UploadController extends Controller
 
     public function quickDiscardDraft(Request $request, QuickUploadDraft $draft): JsonResponse
     {
-        if ((int) $draft->owner_user_id !== (int) $request->user()->id) {
+        if ($draft->owner_user_uuid_v7 !== $request->user()->uuid_v7) {
             abort(403);
         }
 
@@ -260,13 +261,13 @@ class UploadController extends Controller
             'discarded' => true,
             'draft_id' => $draftId,
             'draft_uuid_v7' => $draft->uuid_v7_text,
-            'draft_count' => QuickUploadDraft::where('owner_user_id', $request->user()->id)->count(),
+            'draft_count' => QuickUploadDraft::where('owner_user_uuid_v7', $request->user()->uuid_v7)->count(),
         ]);
     }
 
     public function quickDraftThumb(Request $request, QuickUploadDraft $draft)
     {
-        if ((int) $draft->owner_user_id !== (int) $request->user()->id) {
+        if ($draft->owner_user_uuid_v7 !== $request->user()->uuid_v7) {
             abort(403);
         }
 
@@ -293,10 +294,11 @@ class UploadController extends Controller
                 'slug',
                 'visibility',
                 'owner_user_id',
+                'owner_user_uuid_v7',
                 'preview_image_mime_type',
                 'preview_image_size_bytes',
             ])
-            ->with('owner:id,display_name')
+                ->with('owner:id,uuid_v7,display_name')
             ->orderBy('title')
             ->get();
     }
@@ -306,7 +308,7 @@ class UploadController extends Controller
         $query = Gallery::query();
 
         if (! $user->isAdmin()) {
-            $query->where('owner_user_id', $user->id);
+            $query->where('owner_user_uuid_v7', $user->uuid_v7);
         }
 
         return $query;
@@ -421,7 +423,7 @@ class UploadController extends Controller
     private function ensureQuickUploadGallery(User $user): array
     {
         $gallery = Gallery::query()
-            ->where('owner_user_id', $user->id)
+            ->where('owner_user_uuid_v7', $user->uuid_v7)
             ->where('title', 'Quick Upload')
             ->orderBy('id')
             ->first();

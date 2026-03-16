@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasUuidV7Text;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class ThemeDefinition extends Model
 {
     use HasFactory;
+    use HasUuidV7Text;
 
     protected $table = 'theme_definitions';
 
@@ -32,6 +34,6 @@ class ThemeDefinition extends Model
 
     public function backgroundAsset()
     {
-        return $this->belongsTo(ThemeBackgroundAsset::class, 'theme_background_asset_id');
+        return $this->belongsTo(ThemeBackgroundAsset::class, 'theme_background_asset_uuid_v7', 'uuid_v7');
     }
 }

@@ -63,24 +63,24 @@ class ImageController extends Controller
         $this->ensureImageInGallery($gallery, $image);
 
         $comments = Comment::with('user')
-            ->where('image_id', $image->id)
+            ->where('image_uuid_v7', $image->uuid_v7)
             ->where('is_deleted', false)
             ->latest()
             ->get();
 
-        $summary = StarRating::where('image_id', $image->id)
+        $summary = StarRating::where('image_uuid_v7', $image->uuid_v7)
             ->selectRaw('AVG(rating) as avg_rating, COUNT(*) as count_rating')
             ->first();
 
         $userRating = null;
         if ($request->user()) {
-            $userRating = StarRating::where('image_id', $image->id)
-                ->where('user_id', $request->user()->id)
+            $userRating = StarRating::where('image_uuid_v7', $image->uuid_v7)
+                ->where('user_uuid_v7', $request->user()->uuid_v7)
                 ->value('rating');
         }
 
-        $upCount = AnonVote::where('image_id', $image->id)->where('vote', 'up')->count();
-        $downCount = AnonVote::where('image_id', $image->id)->where('vote', 'down')->count();
+        $upCount = AnonVote::where('image_uuid_v7', $image->uuid_v7)->where('vote', 'up')->count();
+        $downCount = AnonVote::where('image_uuid_v7', $image->uuid_v7)->where('vote', 'down')->count();
 
         return view('images.show', [
             'gallery' => $gallery->load('metadataConfigs'),
@@ -124,7 +124,7 @@ class ImageController extends Controller
         ]);
 
         StarRating::updateOrCreate(
-            ['image_id' => $image->id, 'user_id' => $request->user()->id],
+            ['image_uuid_v7' => $image->uuid_v7, 'user_uuid_v7' => $request->user()->uuid_v7],
             ['rating' => $data['rating']]
         );
 
@@ -149,7 +149,7 @@ class ImageController extends Controller
         $ipHash = $request->ip() ? hash('sha256', $request->ip()) : null;
 
         AnonVote::updateOrCreate(
-            ['image_id' => $image->id, 'fingerprint_hash' => $fingerprintHash],
+            ['image_uuid_v7' => $image->uuid_v7, 'fingerprint_hash' => $fingerprintHash],
             ['vote' => $data['vote'], 'ip_hash' => $ipHash]
         );
 
@@ -177,8 +177,8 @@ class ImageController extends Controller
 
     private function ensureImageInGallery(Gallery $gallery, Image $image): void
     {
-        $exists = GalleryImage::where('gallery_id', $gallery->id)
-            ->where('image_id', $image->id)
+        $exists = GalleryImage::where('gallery_uuid_v7', $gallery->uuid_v7)
+            ->where('image_uuid_v7', $image->uuid_v7)
             ->exists();
 
         if (! $exists) {

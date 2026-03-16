@@ -13,16 +13,15 @@ class RecycleBinService
     public function recycleGallery(Gallery $gallery): array
     {
         return DB::transaction(function () use ($gallery): array {
-            $imageIds = GalleryImage::query()
-                ->where('gallery_id', $gallery->id)
-                ->pluck('image_id')
-                ->map(fn ($id) => (int) $id)
+            $imageUuids = GalleryImage::query()
+                ->where('gallery_uuid_v7', $gallery->uuid_v7)
+                ->pluck('image_uuid_v7')
                 ->unique()
                 ->values();
 
             $gallery->delete();
 
-            $recycledImageIds = $this->recycleOrphanedImages($imageIds, $gallery->id);
+            $recycledImageIds = $this->recycleOrphanedImages($imageUuids, $gallery->uuid_v7);
 
             return [
                 'gallery_id' => $gallery->id,
@@ -42,19 +41,18 @@ class RecycleBinService
                 ];
             }
 
-            $galleryIds = GalleryImage::query()
-                ->where('image_id', $image->id)
+            $galleryUuids = GalleryImage::query()
+                ->where('image_uuid_v7', $image->uuid_v7)
                 ->whereHas('gallery')
-                ->pluck('gallery_id')
-                ->map(fn ($id) => (int) $id)
+                ->pluck('gallery_uuid_v7')
                 ->unique()
                 ->values();
 
             $image->delete();
 
-            if ($galleryIds->isNotEmpty()) {
+            if ($galleryUuids->isNotEmpty()) {
                 Gallery::query()
-                    ->whereIn('id', $galleryIds->all())
+                    ->whereIn('uuid_v7', $galleryUuids->all())
                     ->update(['updated_at' => now()]);
             }
 
@@ -65,34 +63,34 @@ class RecycleBinService
         });
     }
 
-    private function recycleOrphanedImages(Collection $imageIds, int $deletedGalleryId): Collection
+    private function recycleOrphanedImages(Collection $imageUuids, string $deletedGalleryUuid): Collection
     {
-        if ($imageIds->isEmpty()) {
+        if ($imageUuids->isEmpty()) {
             return collect();
         }
 
         $images = Image::query()
-            ->whereIn('id', $imageIds->all())
+            ->whereIn('uuid_v7', $imageUuids->all())
             ->get()
-            ->keyBy('id');
+            ->keyBy(fn (Image $image) => bin2hex($image->uuid_v7));
 
-        return $imageIds
-            ->filter(function (int $imageId) use ($deletedGalleryId): bool {
+        return $imageUuids
+            ->filter(function (string $imageUuid) use ($deletedGalleryUuid): bool {
                 return ! GalleryImage::query()
-                    ->where('image_id', $imageId)
-                    ->where('gallery_id', '!=', $deletedGalleryId)
+                    ->where('image_uuid_v7', $imageUuid)
+                    ->where('gallery_uuid_v7', '!=', $deletedGalleryUuid)
                     ->whereHas('gallery')
                     ->exists();
             })
-            ->map(function (int $imageId) use ($images): ?int {
-                $image = $images->get($imageId);
+            ->map(function (string $imageUuid) use ($images): ?int {
+                $image = $images->get(bin2hex($imageUuid));
                 if (! $image || $image->trashed()) {
                     return null;
                 }
 
                 $this->recycleImage($image);
 
-                return $imageId;
+                return $image->id;
             })
             ->filter()
             ->values();

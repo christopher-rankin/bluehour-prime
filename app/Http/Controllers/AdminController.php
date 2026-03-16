@@ -95,7 +95,7 @@ class AdminController extends Controller
 
     public function deactivateUser(Request $request, User $user)
     {
-        if ($request->user()->id === $user->id) {
+        if ($request->user()->uuid_v7 === $user->uuid_v7) {
             return redirect()->route('admin.users')->with('status', 'You cannot deactivate your own account.');
         }
 
@@ -106,7 +106,7 @@ class AdminController extends Controller
 
     public function destroyUser(Request $request, User $user)
     {
-        if ($request->user()->id === $user->id) {
+        if ($request->user()->uuid_v7 === $user->uuid_v7) {
             return redirect()->route('admin.users')->with('status', 'You cannot delete your own account.');
         }
 
@@ -191,7 +191,7 @@ class AdminController extends Controller
         $labels = self::DEFAULT_METADATA_FIELDS;
 
         $images = Image::query()
-            ->whereHas('galleryImages', fn ($query) => $query->where('gallery_id', $gallery->id))
+            ->whereHas('galleryImages', fn ($query) => $query->where('gallery_uuid_v7', $gallery->uuid_v7))
             ->get(['metadata_json']);
 
         foreach ($images as $image) {

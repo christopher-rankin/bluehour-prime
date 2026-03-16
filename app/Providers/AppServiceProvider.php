@@ -236,23 +236,35 @@ class AppServiceProvider extends ServiceProvider
             return;
         }
 
+        $relatedUuid = $model->getAttribute($mapping['uuid_column']);
         $relatedId = $model->getAttribute($mapping['id_column']);
 
-        if (! filled($relatedId)) {
+        if (! filled($relatedId) && ! filled($relatedUuid)) {
+            $model->setAttribute($mapping['id_column'], null);
             $model->setAttribute($mapping['uuid_column'], null);
 
             return;
         }
 
-        if (! $model->isDirty($mapping['id_column']) && filled($model->getAttribute($mapping['uuid_column']))) {
+        if ($model->isDirty($mapping['uuid_column']) || (! filled($relatedId) && filled($relatedUuid))) {
+            $resolvedId = $mapping['related_model']::query()
+                ->where('uuid_v7', $relatedUuid)
+                ->value('id');
+
+            $model->setAttribute($mapping['id_column'], $resolvedId);
+
             return;
         }
 
-        $relatedUuid = $mapping['related_model']::query()
+        if (! $model->isDirty($mapping['id_column']) && filled($relatedUuid)) {
+            return;
+        }
+
+        $resolvedUuid = $mapping['related_model']::query()
             ->whereKey($relatedId)
             ->value('uuid_v7');
 
-        $model->setAttribute($mapping['uuid_column'], $relatedUuid);
+        $model->setAttribute($mapping['uuid_column'], $resolvedUuid);
     }
 
     private function modelTableHasUuidV7Column(Model $model): bool
