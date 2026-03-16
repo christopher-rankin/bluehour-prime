@@ -982,13 +982,20 @@ section {
             color-mix(in srgb, var(--page-bg) 90%, black 10%) 100%
         ),
         linear-gradient(
-            var(--layout-editor-grid-line, rgb(255 255 255 / 0.05)) 1px,
-            transparent 1px
+            to bottom,
+            color-mix(in srgb, var(--header-line-mid) 0%, transparent) 0,
+            color-mix(in srgb, var(--header-line-mid) 50%, transparent) 0.5px,
+            var(--header-line-mid) 1px,
+            color-mix(in srgb, var(--header-line-mid) 50%, transparent) 1.5px,
+            transparent 2px
         ),
         linear-gradient(
-            90deg,
-            var(--layout-editor-grid-line, rgb(255 255 255 / 0.05)) 1px,
-            transparent 1px
+            to right,
+            color-mix(in srgb, var(--header-line-mid) 0%, transparent) 0,
+            color-mix(in srgb, var(--header-line-mid) 50%, transparent) 0.5px,
+            var(--header-line-mid) 1px,
+            color-mix(in srgb, var(--header-line-mid) 50%, transparent) 1.5px,
+            transparent 2px
         );
     background-size:
         100% 100%,

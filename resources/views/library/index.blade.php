@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Library')
+@section('title', 'My Images')
 
 @section('header_stats')
     @include('partials.archive-stats-inline', ['archiveStats' => $archiveStats])
@@ -8,7 +8,7 @@
 
 @section('content')
 <section>
-    <h1>Image Library</h1>
+    <h1>My Images</h1>
     @if ($images->isEmpty())
         <p>No images uploaded yet.</p>
     @else
@@ -35,7 +35,7 @@
 </section>
 @endsection
 
-@section('footer_actions')
+@section('header_actions')
     <form method="get" action="{{ route('upload.create') }}" class="inline-form">
         <button type="submit">Upload Image</button>
     </form>

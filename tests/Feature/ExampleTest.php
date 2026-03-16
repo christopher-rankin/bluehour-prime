@@ -172,9 +172,33 @@ class ExampleTest extends TestCase
         $response = $this->actingAs($user)->get(route('library.index'));
 
         $response->assertOk();
+        $response->assertSee('My Images');
         $response->assertSee('Last Login');
         $response->assertSee('Archives');
         $response->assertSee('Images');
+        $response->assertSee('Upload Image');
+    }
+
+    public function test_archives_index_shows_new_archive_action_in_header(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->get(route('galleries.index'));
+
+        $response->assertOk();
+        $response->assertSee('New Archive');
+        $response->assertSee('Logout');
+    }
+
+    public function test_upload_page_shows_upload_action_in_header(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->get(route('upload.create'));
+
+        $response->assertOk();
+        $response->assertSee('Upload');
+        $response->assertSee('Logout');
     }
 
     public function test_authenticated_user_can_save_homepage_widget_layout(): void

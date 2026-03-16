@@ -82,6 +82,7 @@ class AccountSettingsTest extends TestCase
         $response->assertSee('Last Login');
         $response->assertSee('Archives');
         $response->assertSee('Images');
+        $response->assertSee('>Apply</button>', false);
         $response->assertSee('Logout');
     }
 

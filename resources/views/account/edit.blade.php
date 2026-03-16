@@ -204,7 +204,7 @@
 </section>
 @endsection
 
-@section('footer_actions')
+@section('header_actions')
     <button
         type="submit"
         form="account-settings-form"

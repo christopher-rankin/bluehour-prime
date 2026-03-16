@@ -56,7 +56,7 @@
 </section>
 @endsection
 
-@section('footer_actions')
+@section('header_actions')
     <button type="submit" form="upload-images-form">Upload</button>
 @endsection
 

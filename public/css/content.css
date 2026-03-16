@@ -293,6 +293,11 @@ p {
     right: 0.45rem;
     z-index: 2;
     margin: 0;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+        opacity 180ms ease,
+        visibility 180ms ease;
 }
 
 .gallery-card-delete {
@@ -316,6 +321,14 @@ p {
 .gallery-card-delete:hover,
 .gallery-card-delete:focus-visible {
     background: rgb(190 36 56 / 0.95);
+}
+
+.gallery-card:hover .gallery-card-delete-form,
+.gallery-card:focus-within .gallery-card-delete-form,
+.gallery-preview-link:hover + .gallery-visibility-badge + .gallery-card-delete-form,
+.gallery-preview-link:focus-visible + .gallery-visibility-badge + .gallery-card-delete-form {
+    opacity: 1;
+    visibility: visible;
 }
 
 .gallery-title-overlay {

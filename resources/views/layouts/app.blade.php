@@ -15,6 +15,7 @@
     $routeName = $route?->getName() ?? '';
     $isGuestHome = ! auth()->check() && $routeName === 'home';
     $headerStatsContent = trim($__env->yieldContent('header_stats'));
+    $headerActionsContent = trim($__env->yieldContent('header_actions'));
     $guestHomePromptContent = trim($__env->yieldContent('guest_home_prompt'));
     $gallery = $route?->parameter('gallery');
     $image = $route?->parameter('image');
@@ -78,9 +79,9 @@
         } elseif (request()->routeIs('upload.*')) {
             $addCrumb('Upload', route('upload.create'), true);
         } elseif (request()->routeIs('library.index')) {
-            $addCrumb('Library', route('library.index'), true);
+            $addCrumb('My Images', route('library.index'), true);
         } elseif (request()->routeIs('library.images.galleries.*')) {
-            $addCrumb('Library', route('library.index'));
+            $addCrumb('My Images', route('library.index'));
             $addCrumb('Image '.($image?->id ?? ''), null, true);
         } elseif (request()->routeIs('galleries.create') || request()->routeIs('galleries.store')) {
             $addCrumb('My Archives', route('galleries.index'));
@@ -178,7 +179,7 @@
                         <span class="menu-item has-submenu">
                             <button class="menu-trigger" type="button" aria-haspopup="true" aria-expanded="false">Images</button>
                             <span class="submenu" role="menu" aria-label="Images">
-                                <a role="menuitem" href="{{ route('library.index') }}">My Library</a>
+                                <a role="menuitem" href="{{ route('library.index') }}">My Images</a>
                                 <a role="menuitem" href="{{ route('upload.create') }}">Upload Image</a>
                             </span>
                         </span>
@@ -236,6 +237,9 @@
                         <button type="button" id="dashboard-edit-toggle" data-label-view="Edit Layout" data-label-edit="Apply">Edit Layout</button>
                         <button type="button" id="dashboard-cancel-toggle" hidden>Cancel</button>
                     @endif
+                    @if ($headerActionsContent !== '')
+                        {!! $headerActionsContent !!}
+                    @endif
                     <form method="post" action="{{ route('logout') }}" class="inline-form nav-logout">
                         @csrf
                         <button type="submit">Logout</button>
@@ -248,6 +252,9 @@
             @if (request()->routeIs('home'))
                 <button type="button" id="dashboard-edit-toggle" data-label-view="Edit Layout" data-label-edit="Apply">Edit Layout</button>
                 <button type="button" id="dashboard-cancel-toggle" hidden>Cancel</button>
+            @endif
+            @if ($headerActionsContent !== '')
+                {!! $headerActionsContent !!}
             @endif
             <form method="post" action="{{ route('logout') }}" class="inline-form nav-logout">
                 @csrf

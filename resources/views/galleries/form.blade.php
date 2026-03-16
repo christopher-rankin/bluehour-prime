@@ -174,6 +174,6 @@
     <script src="{{ asset('js/form-uuid-v7-sync.js') }}?v={{ filemtime(public_path('js/form-uuid-v7-sync.js')) }}"></script>
 @endsection
 
-@section('footer_actions')
+@section('header_actions')
     <button type="submit" form="gallery-form">{{ $gallery ? 'Save Changes' : 'Save Archive Entry' }}</button>
 @endsection

@@ -30,7 +30,7 @@
 </section>
 @endsection
 
-@section('footer_actions')
+@section('header_actions')
     <form method="get" action="{{ route('galleries.create') }}" class="inline-form">
         <button type="submit">New Archive</button>
     </form>
