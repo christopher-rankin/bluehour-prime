@@ -25,6 +25,9 @@
 
         return '19 13 48';
     };
+    $archiveGhostLogoTintRgb = static function (?string $color) use ($logoTintRgb): string {
+        return $logoTintRgb($color);
+    };
     $logoTintOpacity = static function (string $themeName, string $defaultThemeName): string {
         return $themeName === $defaultThemeName ? '0' : '0.12';
     };
@@ -154,6 +157,7 @@
     --layout-editor-grid-line: {{ $layoutEditorGridLine($defaultTokens['page-bg'] ?? null) }};
     --archive-ghost-logo-brightness: {{ $archiveGhostLogoBrightness($defaultTokens['page-bg'] ?? null) }};
     --archive-ghost-logo-opacity: {{ $archiveGhostLogoOpacity($defaultTokens['page-bg'] ?? null) }};
+    --archive-ghost-logo-tint-rgb: {{ $archiveGhostLogoTintRgb($defaultTokens['header-bg'] ?? $defaultTokens['page-bg'] ?? null) }};
 }
 
 @foreach ($themePresets as $themeName => $theme)
@@ -169,6 +173,7 @@
     --layout-editor-grid-line: {{ $layoutEditorGridLine(($theme['tokens']['page-bg'] ?? null)) }};
     --archive-ghost-logo-brightness: {{ $archiveGhostLogoBrightness(($theme['tokens']['page-bg'] ?? null)) }};
     --archive-ghost-logo-opacity: {{ $archiveGhostLogoOpacity(($theme['tokens']['page-bg'] ?? null)) }};
+    --archive-ghost-logo-tint-rgb: {{ $archiveGhostLogoTintRgb(($theme['tokens']['header-bg'] ?? $theme['tokens']['page-bg'] ?? null)) }};
 }
 
 @endforeach

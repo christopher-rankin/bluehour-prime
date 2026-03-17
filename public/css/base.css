@@ -977,11 +977,6 @@ section {
 .dashboard-shell.is-edit-mode .dashboard-grid {
     background:
         linear-gradient(
-            180deg,
-            color-mix(in srgb, var(--page-bg) 84%, white 16%) 0%,
-            color-mix(in srgb, var(--page-bg) 90%, black 10%) 100%
-        ),
-        linear-gradient(
             to bottom,
             color-mix(in srgb, var(--header-line-mid) 0%, transparent) 0,
             color-mix(in srgb, var(--header-line-mid) 50%, transparent) 0.5px,
@@ -996,6 +991,11 @@ section {
             var(--header-line-mid) 1px,
             color-mix(in srgb, var(--header-line-mid) 50%, transparent) 1.5px,
             transparent 2px
+        ),
+        linear-gradient(
+            180deg,
+            color-mix(in srgb, var(--page-bg) 84%, white 16%) 0%,
+            color-mix(in srgb, var(--page-bg) 90%, black 10%) 100%
         );
     background-size:
         100% 100%,

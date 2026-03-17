@@ -6,7 +6,7 @@
 <section class="form-shell">
     <h1>{{ $gallery ? 'Edit Archive Entry' : 'Create Archive Entry' }}</h1>
 
-    <form id="gallery-form" method="post" action="{{ $gallery ? route('galleries.update', $gallery) : route('galleries.store') }}" enctype="multipart/form-data" class="stack-form" data-uuid-v7-sync-form>
+    <form id="gallery-form" method="post" action="{{ $gallery ? route('galleries.update', $gallery) : route('galleries.store') }}" enctype="multipart/form-data" class="stack-form" data-uuid-v7-sync-form data-gallery-form>
         @csrf
         @if ($gallery)
             @method('PUT')
@@ -172,8 +172,17 @@
 
 @section('scripts')
     <script src="{{ asset('js/form-uuid-v7-sync.js') }}?v={{ filemtime(public_path('js/form-uuid-v7-sync.js')) }}"></script>
+    <script src="{{ asset('js/gallery-form.js') }}?v={{ filemtime(public_path('js/gallery-form.js')) }}"></script>
 @endsection
 
 @section('header_actions')
-    <button type="submit" form="gallery-form">{{ $gallery ? 'Save Changes' : 'Save Archive Entry' }}</button>
+    <button
+        type="submit"
+        form="gallery-form"
+        data-gallery-save-button
+        @if (! $gallery) disabled @endif
+    >{{ $gallery ? 'Save Changes' : 'Save' }}</button>
+    @if (! $gallery)
+        <button type="button" form="gallery-form" data-gallery-cancel-button disabled>Cancel</button>
+    @endif
 @endsection

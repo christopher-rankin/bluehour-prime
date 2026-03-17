@@ -201,6 +201,21 @@ class ExampleTest extends TestCase
         $response->assertSee('Logout');
     }
 
+    public function test_new_archive_page_shows_save_and_cancel_actions_in_header(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->get(route('galleries.create'));
+
+        $response->assertOk();
+        $response->assertSee('Create Archive Entry');
+        $response->assertSee('>Save</button>', false);
+        $response->assertSee('>Cancel</button>', false);
+        $response->assertDontSee('Save Archive Entry');
+        $response->assertSee('data-gallery-save-button', false);
+        $response->assertSee('data-gallery-cancel-button', false);
+    }
+
     public function test_authenticated_user_can_save_homepage_widget_layout(): void
     {
         $user = User::factory()->create();

@@ -226,6 +226,22 @@ p {
     pointer-events: none;
 }
 
+.archive-ghost-thumb-logo-wrap {
+    position: relative;
+    z-index: 1;
+    display: inline-grid;
+    place-items: center;
+}
+
+.archive-ghost-thumb-logo-wrap::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgb(var(--archive-ghost-logo-tint-rgb, 19 13 48) / 0.22);
+    mix-blend-mode: color;
+    pointer-events: none;
+}
+
 .archive-ghost-thumb-logo {
     position: relative;
     z-index: 1;
