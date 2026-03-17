@@ -33,6 +33,7 @@ class ExampleTest extends TestCase
         $response->assertDontSee('aria-label="Breadcrumb"', false);
         $response->assertDontSee('>My Archives<', false);
         $response->assertDontSee('>Images<', false);
+        $response->assertSee('<title>Home | Bluehour Atlas</title>', false);
     }
 
     public function test_authenticated_home_page_renders_dashboard_widgets(): void
@@ -46,6 +47,7 @@ class ExampleTest extends TestCase
         $response->assertSee('Quick Upload');
         $response->assertSee('My Recent Image Uploads');
         $response->assertSee('Archive Viewer');
+        $response->assertSee('My Archives');
         $response->assertSee('Edit Layout');
         $response->assertDontSee('Edit Page');
         $response->assertDontSee('Edit Homepage');
@@ -56,6 +58,17 @@ class ExampleTest extends TestCase
         $response->assertSee('data-quick-upload-apply disabled', false);
         $response->assertSee('data-quick-upload-cancel disabled', false);
         $response->assertDontSee('No image selected');
+        $response->assertSee('<title>Home | Bluehour Atlas</title>', false);
+    }
+
+    public function test_my_archives_page_title_appends_bluehour_atlas(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->get(route('galleries.index'));
+
+        $response->assertOk();
+        $response->assertSee('<title>My Archives | Bluehour Atlas</title>', false);
     }
 
     public function test_quick_upload_actions_are_enabled_when_staged_uploads_exist(): void
@@ -362,6 +375,26 @@ class ExampleTest extends TestCase
         $response->assertOk();
         $response->assertJsonPath('type', 'recent_uploads');
         $this->assertIsString($response->json('html'));
+    }
+
+    public function test_authenticated_user_can_fetch_my_archives_widget_markup(): void
+    {
+        $user = User::factory()->create();
+
+        Gallery::create([
+            'title' => 'Private Archive',
+            'slug' => 'private-archive',
+            'description' => 'Private archive widget test',
+            'visibility' => 'restricted',
+            'owner_user_id' => $user->id,
+        ]);
+
+        $response = $this->actingAs($user)
+            ->getJson(route('home.widget', ['type' => 'my_archives']));
+
+        $response->assertOk();
+        $response->assertJsonPath('type', 'my_archives');
+        $this->assertStringContainsString('Private Archive', (string) $response->json('html'));
     }
 
     public function test_user_can_save_archive_viewer_widget_settings_for_accessible_archive(): void
@@ -741,6 +774,44 @@ class ExampleTest extends TestCase
         $response->assertJsonPath('preference.settings.image_scope', 'shared');
         $this->assertStringContainsString('shared-image.jpg', (string) $response->json('html'));
         $this->assertStringNotContainsString('owned-image.jpg', (string) $response->json('html'));
+    }
+
+    public function test_my_archives_widget_can_filter_by_archive_source(): void
+    {
+        $user = User::factory()->create();
+
+        Gallery::create([
+            'title' => 'Private Archive',
+            'slug' => 'private-archive-filter',
+            'description' => 'Private archive',
+            'visibility' => 'restricted',
+            'owner_user_id' => $user->id,
+        ]);
+
+        Gallery::create([
+            'title' => 'Public Archive',
+            'slug' => 'public-archive-filter',
+            'description' => 'Public archive',
+            'visibility' => 'public',
+            'owner_user_id' => $user->id,
+        ]);
+
+        $user->homepage_widget_layout = [
+            ['id' => 'my_archives-1', 'type' => 'my_archives', 'x' => 0, 'y' => 0, 'w' => 12, 'h' => 10],
+            ['id' => 'quick_upload-1', 'type' => 'quick_upload', 'x' => 12, 'y' => 0, 'w' => 6, 'h' => 4],
+        ];
+        $user->save();
+
+        $response = $this->actingAs($user)->putJson(route('home.widget.settings', ['widgetId' => 'my_archives-1']), [
+            'settings' => [
+                'archive_source' => 'public',
+            ],
+        ]);
+
+        $response->assertOk();
+        $response->assertJsonPath('preference.settings.archive_source', 'public');
+        $this->assertStringContainsString('Public Archive', (string) $response->json('html'));
+        $this->assertStringNotContainsString('Private Archive', (string) $response->json('html'));
     }
 
     public function test_random_image_widget_can_save_image_only_card_style(): void

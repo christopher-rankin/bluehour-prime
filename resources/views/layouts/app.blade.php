@@ -20,6 +20,15 @@
     $gallery = $route?->parameter('gallery');
     $image = $route?->parameter('image');
 
+    $pageTitle = trim($__env->yieldContent('title'));
+    if ($pageTitle === '') {
+        $fullPageTitle = 'Bluehour Atlas';
+    } elseif (str_contains($pageTitle, 'Bluehour Atlas')) {
+        $fullPageTitle = $pageTitle;
+    } else {
+        $fullPageTitle = $pageTitle.' | Bluehour Atlas';
+    }
+
     $breadcrumbs = [[
         'label' => 'Home',
         'url' => route('home'),
@@ -125,7 +134,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Bluehour Atlas')</title>
+    <title>{{ $fullPageTitle }}</title>
     <link rel="icon" href="{{ asset('images/bluehour_atlas_icon/favicon.ico') }}" sizes="any">
     <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/bluehour_atlas_icon/bluehour_atlas_32.png') }}">
     <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/bluehour_atlas_icon/bluehour_atlas_180.png') }}">

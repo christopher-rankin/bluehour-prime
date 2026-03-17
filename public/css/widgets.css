@@ -10,6 +10,10 @@
     gap: 0.6rem;
 }
 
+.my-archives-grid {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+
 .quick-upload-widget {
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
@@ -314,6 +318,14 @@
 
 .dash-widget[data-widget-type="gallery_updates"][data-widget-narrow="true"] .gallery-update-grid {
     grid-template-columns: minmax(0, 1fr);
+}
+
+.dash-widget[data-widget-type="my_archives"][data-widget-narrow="true"] .my-archives-grid {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.my-archives-card {
+    align-items: stretch;
 }
 
 .gallery-update-title {

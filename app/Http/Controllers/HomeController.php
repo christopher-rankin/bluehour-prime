@@ -35,6 +35,11 @@ class HomeController extends Controller
         'all',
     ];
 
+    private const MY_ARCHIVES_SOURCES = [
+        'private',
+        'public',
+    ];
+
     private const DEFAULT_DASHBOARD_LAYOUT = [
         ['id' => 'gallery_updates-1', 'type' => 'gallery_updates', 'x' => 0, 'y' => 0, 'w' => 24, 'h' => 16, 'grid_version' => 3],
         ['id' => 'quick_upload-1', 'type' => 'quick_upload', 'x' => 24, 'y' => 0, 'w' => 24, 'h' => 16, 'grid_version' => 3],
@@ -61,6 +66,7 @@ class HomeController extends Controller
         $galleryUpdates = $this->galleryUpdatesPayload($user, $this->singleInstanceWidgetSettings($widgetPreferences, 'gallery_updates'));
         $recentUploads = $this->recentUploadLinks($user, $this->singleInstanceWidgetSettings($widgetPreferences, 'recent_uploads'));
         $quickUploadDrafts = $this->quickUploadDrafts($user);
+        $myArchives = $user ? $this->myArchivesPayload($user, ['archive_source' => 'private']) : collect();
         $galleryCount = $this->accessibleGalleryCount($user);
         $imageCount = $this->accessibleImageCount($user);
         $lastLoginText = $this->lastLoginText($user);
@@ -71,6 +77,7 @@ class HomeController extends Controller
             'galleryUpdates' => $galleryUpdates,
             'recentUploads' => $recentUploads,
             'quickUploadDrafts' => $quickUploadDrafts,
+            'myArchives' => $myArchives,
             'isPersonalUploads' => (bool) $user,
             'dashboardLayout' => $user?->homepage_widget_layout,
             'widgetCardStyles' => $widgetCardStyles,
@@ -90,7 +97,7 @@ class HomeController extends Controller
         $validated = $request->validate([
             'layout' => ['required', 'array', 'min:1', 'max:24'],
             'layout.*.id' => ['required', 'string', 'max:120'],
-            'layout.*.type' => ['required', 'string', 'in:archive_stats,gallery_updates,quick_upload,recent_uploads,archive_viewer,image_of_day'],
+            'layout.*.type' => ['required', 'string', 'in:archive_stats,gallery_updates,quick_upload,recent_uploads,archive_viewer,image_of_day,my_archives'],
             'layout.*.x' => ['required', 'integer', 'min:0', 'max:47'],
             'layout.*.y' => ['required', 'integer', 'min:0', 'max:800'],
             'layout.*.w' => ['required', 'integer', 'min:1', 'max:48'],
@@ -183,6 +190,16 @@ class HomeController extends Controller
             ]);
         }
 
+        if ($type === 'my_archives') {
+            return response()->json([
+                'type' => $type,
+                'html' => view('home.widgets.my-archives', [
+                    'myArchives' => $this->myArchivesPayload($user, ['archive_source' => 'private']),
+                    'archiveSource' => 'private',
+                ])->render(),
+            ]);
+        }
+
         abort(404);
     }
 
@@ -262,6 +279,7 @@ class HomeController extends Controller
             'settings.custom_title' => ['nullable', 'string', 'max:120'],
             'settings.recent_days' => ['nullable', 'integer', Rule::in(self::RECENT_UPLOAD_DAY_OPTIONS)],
             'settings.image_scope' => ['nullable', 'string', Rule::in(self::IMAGE_OF_DAY_SOURCES)],
+            'settings.archive_source' => ['nullable', 'string', Rule::in(self::MY_ARCHIVES_SOURCES)],
         ]);
 
         $settings = $this->normalizedWidgetSettings($user, $widgetType, (array) ($data['settings'] ?? []));
@@ -595,6 +613,12 @@ class HomeController extends Controller
             ];
         }
 
+        if ($widgetType === 'my_archives') {
+            return [
+                'archive_source' => $this->normalizedMyArchivesSource($settings['archive_source'] ?? null),
+            ];
+        }
+
         return $settings;
     }
 
@@ -623,6 +647,11 @@ class HomeController extends Controller
     private function normalizedImageOfDayScope(mixed $scope): string
     {
         return in_array($scope, self::IMAGE_OF_DAY_SOURCES, true) ? $scope : 'owned';
+    }
+
+    private function normalizedMyArchivesSource(mixed $source): string
+    {
+        return in_array($source, self::MY_ARCHIVES_SOURCES, true) ? $source : 'private';
     }
 
     private function viewableGalleryOptions(?User $user): array
@@ -754,6 +783,15 @@ class HomeController extends Controller
         if ($widgetType === 'image_of_day') {
             return view('home.widgets.image-of-day', [
                 'imageOfDay' => $this->imageOfDayPayload($user, $preference),
+            ])->render();
+        }
+
+        if ($widgetType === 'my_archives') {
+            $settings = $this->normalizedWidgetSettings($user, 'my_archives', (array) ($preference['settings'] ?? []));
+
+            return view('home.widgets.my-archives', [
+                'myArchives' => $this->myArchivesPayload($user, $settings),
+                'archiveSource' => $settings['archive_source'] ?? 'private',
             ])->render();
         }
 
@@ -914,6 +952,34 @@ class HomeController extends Controller
         ];
     }
 
+    private function myArchivesPayload(User $user, array $settings = []): Collection
+    {
+        $archiveSource = $this->normalizedMyArchivesSource($settings['archive_source'] ?? null);
+
+        return Gallery::query()
+            ->select([
+                'id',
+                'uuid_v7',
+                'title',
+                'slug',
+                'description',
+                'visibility',
+                'owner_user_id',
+                'owner_user_uuid_v7',
+                'preview_image_mime_type',
+                'preview_image_size_bytes',
+                'updated_at',
+            ])
+            ->where('owner_user_uuid_v7', $user->uuid_v7)
+            ->when(
+                $archiveSource === 'public',
+                fn (Builder $query): Builder => $query->where('visibility', 'public'),
+                fn (Builder $query): Builder => $query->where('visibility', '!=', 'public')
+            )
+            ->orderBy('title')
+            ->get();
+    }
+
     private function randomImageryQuery(User $user, string $imageScope, ?int $excludeImageId = null): Builder
     {
         $query = GalleryImage::query()
@@ -966,6 +1032,7 @@ class HomeController extends Controller
             'recent_uploads' => 'My Recent Image Uploads',
             'archive_viewer' => 'Archive Viewer',
             'image_of_day' => 'Random Image',
+            'my_archives' => 'My Archives',
             default => 'Widget',
         };
     }

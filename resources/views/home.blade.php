@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Bluehour Atlas | Home')
+@section('title', 'Home')
 
 @section('header_stats')
     @auth
@@ -32,6 +32,7 @@
                 <option value="recent_uploads">My Recent Image Uploads</option>
                 <option value="archive_viewer">Archive Viewer</option>
                 <option value="image_of_day">Random Image</option>
+                <option value="my_archives">My Archives</option>
             </select>
             <button id="dashboard-add-widget" type="button">Add Widget</button>
             <button id="dashboard-reset-layout" type="button" class="dashboard-reset-btn">Reset Layout</button>
@@ -157,6 +158,15 @@
                     'show_url' => null,
                     'image_scope' => 'owned',
                 ],
+            ])
+        </div>
+    </template>
+
+    <template id="widget-template-my_archives">
+        <div>
+            @include('home.widgets.my-archives', [
+                'myArchives' => $myArchives,
+                'archiveSource' => 'private',
             ])
         </div>
     </template>

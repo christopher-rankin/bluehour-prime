@@ -92,6 +92,13 @@
             minW: 6,
             minH: 16,
         },
+        my_archives: {
+            title: 'My Archives',
+            defaultW: 24,
+            defaultH: 20,
+            minW: 10,
+            minH: 12,
+        },
     };
 
     const defaultLayout = [
@@ -118,6 +125,8 @@
             settings = normalizedRecentUploadsSettings(settings);
         } else if (widgetType === 'image_of_day') {
             settings = normalizedImageOfDaySettings(settings);
+        } else if (widgetType === 'my_archives') {
+            settings = normalizedMyArchivesSettings(settings);
         }
 
         widgetPreferences[widgetId] = {
@@ -921,6 +930,8 @@
             settings = normalizedRecentUploadsSettings({});
         } else if (widget.type === 'image_of_day') {
             settings = normalizedImageOfDaySettings({});
+        } else if (widget.type === 'my_archives') {
+            settings = normalizedMyArchivesSettings({});
         }
 
         widgetPreferences[widget.id] = {
@@ -987,6 +998,10 @@
         return widgetType === 'image_of_day';
     }
 
+    function widgetSupportsImmediateArchiveSourceApply(widgetType) {
+        return widgetType === 'my_archives';
+    }
+
     function widgetSettingsConfig(widgetType) {
         if (widgetType === 'archive_viewer') {
             return {
@@ -1039,6 +1054,22 @@
                     customTitle: false,
                     recentDays: false,
                     imageScope: true,
+                    archiveSource: false,
+                },
+                hasDeferredApply: false,
+            };
+        }
+
+        if (widgetType === 'my_archives') {
+            return {
+                fields: {
+                    style: false,
+                    gallery: false,
+                    titleMode: false,
+                    customTitle: false,
+                    recentDays: false,
+                    imageScope: false,
+                    archiveSource: true,
                 },
                 hasDeferredApply: false,
             };
@@ -1052,6 +1083,7 @@
                 customTitle: false,
                 recentDays: false,
                 imageScope: false,
+                archiveSource: false,
             },
             hasDeferredApply: false,
         };
@@ -1097,6 +1129,12 @@
 
         return {
             image_scope: scope === 'shared' || scope === 'all' ? scope : 'owned',
+        };
+    }
+
+    function normalizedMyArchivesSettings(settings) {
+        return {
+            archive_source: settings?.archive_source === 'public' ? 'public' : 'private',
         };
     }
 
@@ -2008,7 +2046,7 @@
     }
 
     function refreshDynamicWidgetInstances() {
-        refreshWidgetInstancesByType(['archive_viewer', 'image_of_day']);
+        refreshWidgetInstancesByType(['archive_viewer', 'image_of_day', 'my_archives']);
     }
 
     function refreshWidgetInstancesByType(types, options) {
@@ -2057,6 +2095,8 @@
                             payload.preference.settings = normalizedRecentUploadsSettings(payload.preference.settings || {});
                         } else if (payload.preference.widget_type === 'image_of_day') {
                             payload.preference.settings = normalizedImageOfDaySettings(payload.preference.settings || {});
+                        } else if (payload.preference.widget_type === 'my_archives') {
+                            payload.preference.settings = normalizedMyArchivesSettings(payload.preference.settings || {});
                         }
                         widgetPreferences[payload.preference.widget_id] = payload.preference;
                     }
@@ -2218,6 +2258,10 @@
             return width <= 8;
         }
 
+        if (widget.type === 'my_archives') {
+            return width <= 8;
+        }
+
         return false;
     }
 
@@ -2369,6 +2413,7 @@
         const customTitleField = popover.querySelector('[data-widget-settings-custom-title-field]');
         const recentDaysField = popover.querySelector('[data-widget-settings-recent-days-field]');
         const imageScopeField = popover.querySelector('[data-widget-settings-image-scope-field]');
+        const archiveSourceField = popover.querySelector('[data-widget-settings-archive-source-field]');
         const actions = popover.querySelector('[data-widget-settings-actions]');
 
         if (styleField) {
@@ -2402,6 +2447,11 @@
             imageScopeField.style.display = config.fields.imageScope ? '' : 'none';
         }
 
+        if (archiveSourceField) {
+            archiveSourceField.hidden = !config.fields.archiveSource;
+            archiveSourceField.style.display = config.fields.archiveSource ? '' : 'none';
+        }
+
         if (actions) {
             actions.hidden = !config.hasDeferredApply;
             actions.style.display = config.hasDeferredApply ? '' : 'none';
@@ -2425,7 +2475,11 @@
                         : (
                             widgetType === 'image_of_day'
                                 ? normalizedImageOfDaySettings({})
-                                : {}
+                                : (
+                                    widgetType === 'my_archives'
+                                        ? normalizedMyArchivesSettings({})
+                                        : {}
+                                )
                         )
                 ),
         };
@@ -2441,7 +2495,11 @@
                         : (
                             widgetType === 'image_of_day'
                                 ? normalizedImageOfDaySettings(storedPreference.settings || {})
-                                : (storedPreference.settings || {})
+                                : (
+                                    widgetType === 'my_archives'
+                                        ? normalizedMyArchivesSettings(storedPreference.settings || {})
+                                        : (storedPreference.settings || {})
+                                )
                         )
                 ),
         };
@@ -2469,6 +2527,8 @@
         const recentDaysInputs = popover.querySelectorAll('[data-widget-settings-recent-days]');
         const imageScopeField = popover.querySelector('[data-widget-settings-image-scope-field]');
         const imageScopeSelect = popover.querySelector('[data-widget-settings-image-scope]');
+        const archiveSourceField = popover.querySelector('[data-widget-settings-archive-source-field]');
+        const archiveSourceSelect = popover.querySelector('[data-widget-settings-archive-source]');
         const saveButton = popover.querySelector('[data-widget-settings-save]');
         const status = popover.querySelector('[data-widget-settings-status]');
         const config = widgetSettingsConfig(widgetType);
@@ -2481,6 +2541,9 @@
         const imageOfDaySettings = widgetType === 'image_of_day'
             ? normalizedImageOfDaySettings(preference.settings || {})
             : normalizedImageOfDaySettings({});
+        const myArchivesSettings = widgetType === 'my_archives'
+            ? normalizedMyArchivesSettings(preference.settings || {})
+            : normalizedMyArchivesSettings({});
         const currentGalleryId = archiveViewerSettings.gallery_id
             ? String(archiveViewerSettings.gallery_id)
             : '';
@@ -2557,6 +2620,16 @@
         if (imageScopeField) {
             imageScopeField.hidden = !config.fields.imageScope;
             imageScopeField.style.display = config.fields.imageScope ? '' : 'none';
+        }
+
+        if (archiveSourceSelect) {
+            archiveSourceSelect.value = myArchivesSettings.archive_source;
+            archiveSourceSelect.disabled = !config.fields.archiveSource;
+        }
+
+        if (archiveSourceField) {
+            archiveSourceField.hidden = !config.fields.archiveSource;
+            archiveSourceField.style.display = config.fields.archiveSource ? '' : 'none';
         }
 
         syncWidgetSettingsFieldVisibility(popover, widgetType);
@@ -2709,6 +2782,26 @@
         });
         imageScopeLabel.appendChild(imageScopeSelect);
 
+        const archiveSourceLabel = document.createElement('label');
+        archiveSourceLabel.className = 'widget-settings-popover-field';
+        archiveSourceLabel.dataset.widgetSettingsArchiveSourceField = '';
+        archiveSourceLabel.hidden = true;
+        archiveSourceLabel.textContent = 'Archive Source';
+
+        const archiveSourceSelect = document.createElement('select');
+        archiveSourceSelect.dataset.widgetSettingsArchiveSource = '';
+
+        [
+            ['private', 'My private archives'],
+            ['public', 'My public archives'],
+        ].forEach(function (entry) {
+            const option = document.createElement('option');
+            option.value = entry[0];
+            option.textContent = entry[1];
+            archiveSourceSelect.appendChild(option);
+        });
+        archiveSourceLabel.appendChild(archiveSourceSelect);
+
         const status = document.createElement('p');
         status.className = 'meta';
         status.dataset.widgetSettingsStatus = '';
@@ -2732,6 +2825,7 @@
             customTitleLabel,
             recentDaysField,
             imageScopeLabel,
+            archiveSourceLabel,
             status,
             actions
         );
@@ -2772,6 +2866,11 @@
         imageScopeSelect.addEventListener('change', function () {
             syncWidgetSettingsSaveState(popover);
             queueImmediateWidgetSettingsSave(popover, 'image_scope');
+        });
+
+        archiveSourceSelect.addEventListener('change', function () {
+            syncWidgetSettingsSaveState(popover);
+            queueImmediateWidgetSettingsSave(popover, 'archive_source');
         });
 
         document.addEventListener('click', function (event) {
@@ -2818,6 +2917,7 @@
         const customTitleInput = popover.querySelector('[data-widget-settings-custom-title]');
         const recentDaysField = popover.querySelector('[data-widget-settings-recent-days-field]');
         const imageScopeField = popover.querySelector('[data-widget-settings-image-scope-field]');
+        const archiveSourceField = popover.querySelector('[data-widget-settings-archive-source-field]');
         const showCustomTitle = Boolean(customTitleInput) && customTitleInput.disabled === false;
 
         if (customTitleField) {
@@ -2832,6 +2932,10 @@
 
         if (imageScopeField && imageScopeField.hidden) {
             imageScopeField.style.display = 'none';
+        }
+
+        if (archiveSourceField && archiveSourceField.hidden) {
+            archiveSourceField.style.display = 'none';
         }
     }
 
@@ -2870,6 +2974,7 @@
         const customTitleInput = popover.querySelector('[data-widget-settings-custom-title]');
         const recentDaysInput = popover.querySelector('[data-widget-settings-recent-days]:checked');
         const imageScopeSelect = popover.querySelector('[data-widget-settings-image-scope]');
+        const archiveSourceSelect = popover.querySelector('[data-widget-settings-archive-source]');
         const draft = {
             style_slug: styleSelect?.value || defaultStyleSlugForWidgetType(widgetType) || '',
             settings: {},
@@ -2888,6 +2993,10 @@
             draft.settings.image_scope = normalizedImageOfDaySettings({
                 image_scope: imageScopeSelect?.value,
             }).image_scope;
+        } else if (widgetType === 'my_archives') {
+            draft.settings.archive_source = normalizedMyArchivesSettings({
+                archive_source: archiveSourceSelect?.value,
+            }).archive_source;
         }
 
         return draft;
@@ -2929,6 +3038,8 @@
             payload.settings.recent_days = currentDraft.settings?.recent_days || 7;
         } else if (widgetType === 'image_of_day') {
             payload.settings.image_scope = currentDraft.settings?.image_scope || 'owned';
+        } else if (widgetType === 'my_archives') {
+            payload.settings.archive_source = currentDraft.settings?.archive_source || 'private';
         }
 
         return payload;
@@ -2947,6 +3058,7 @@
                 || (field === 'gallery' && widgetSupportsImmediateGalleryApply(widgetType))
                 || (field === 'recent_days' && widgetSupportsImmediateRecentDaysApply(widgetType))
                 || (field === 'image_scope' && widgetSupportsImmediateImageScopeApply(widgetType))
+                || (field === 'archive_source' && widgetSupportsImmediateArchiveSourceApply(widgetType))
             );
 
         if (!shouldApplyImmediately) {
@@ -2992,6 +3104,7 @@
         const customTitleInput = popover.querySelector('[data-widget-settings-custom-title]');
         const recentDaysInputs = popover.querySelectorAll('[data-widget-settings-recent-days]');
         const imageScopeSelect = popover.querySelector('[data-widget-settings-image-scope]');
+        const archiveSourceSelect = popover.querySelector('[data-widget-settings-archive-source]');
         const status = popover.querySelector('[data-widget-settings-status]');
         const isDirty = widgetSettingsHasPendingApplyChanges(popover);
 
@@ -3019,6 +3132,9 @@
         if (imageScopeSelect) {
             imageScopeSelect.disabled = Boolean(isSaving) || !config.fields.imageScope;
         }
+        if (archiveSourceSelect) {
+            archiveSourceSelect.disabled = Boolean(isSaving) || !config.fields.archiveSource;
+        }
         syncCustomTitleFieldVisibility(popover);
         if (status && canSaveSettings && !isSaving && !isDirty && status.textContent === 'Applying changes...') {
             status.textContent = '';
@@ -3038,6 +3154,8 @@
         const recentDaysInput = popover.querySelector('[data-widget-settings-recent-days]:checked');
         const imageScopeField = popover.querySelector('[data-widget-settings-image-scope-field]');
         const imageScopeSelect = popover.querySelector('[data-widget-settings-image-scope]');
+        const archiveSourceField = popover.querySelector('[data-widget-settings-archive-source-field]');
+        const archiveSourceSelect = popover.querySelector('[data-widget-settings-archive-source]');
         const status = popover.querySelector('[data-widget-settings-status]');
         const requestMode = options?.mode === 'immediate' ? 'immediate' : 'apply';
         const requestPayload = options?.payload || {
@@ -3063,6 +3181,11 @@
                 requestPayload.settings.image_scope = normalizedImageOfDaySettings({
                     image_scope: imageScopeSelect?.value,
                 }).image_scope;
+            }
+            if (widgetType === 'my_archives' && archiveSourceField && archiveSourceField.hidden === false) {
+                requestPayload.settings.archive_source = normalizedMyArchivesSettings({
+                    archive_source: archiveSourceSelect?.value,
+                }).archive_source;
             }
         }
 
@@ -3120,6 +3243,8 @@
                         payload.preference.settings = normalizedRecentUploadsSettings(payload.preference.settings || {});
                     } else if (payload.preference.widget_type === 'image_of_day') {
                         payload.preference.settings = normalizedImageOfDaySettings(payload.preference.settings || {});
+                    } else if (payload.preference.widget_type === 'my_archives') {
+                        payload.preference.settings = normalizedMyArchivesSettings(payload.preference.settings || {});
                     }
                     widgetPreferences[payload.preference.widget_id] = payload.preference;
                     document.querySelectorAll('.dash-widget[data-widget-id="' + payload.preference.widget_id + '"]').forEach(function (widgetElement) {
@@ -3161,7 +3286,11 @@
                                 : (
                                     payload?.preference?.widget_type === 'image_of_day'
                                         ? normalizedImageOfDaySettings(payload.preference.settings || {})
-                                        : (payload?.preference?.settings || {})
+                                        : (
+                                            payload?.preference?.widget_type === 'my_archives'
+                                                ? normalizedMyArchivesSettings(payload.preference.settings || {})
+                                                : (payload?.preference?.settings || {})
+                                        )
                                 )
                         ),
                 });

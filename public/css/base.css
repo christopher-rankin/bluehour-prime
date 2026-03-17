@@ -978,18 +978,18 @@ section {
     background:
         linear-gradient(
             to bottom,
-            color-mix(in srgb, var(--header-line-mid) 0%, transparent) 0,
-            color-mix(in srgb, var(--header-line-mid) 50%, transparent) 0.5px,
-            var(--header-line-mid) 1px,
-            color-mix(in srgb, var(--header-line-mid) 50%, transparent) 1.5px,
+            color-mix(in srgb, var(--header-line-bottom) 0%, transparent) 0,
+            color-mix(in srgb, var(--header-line-bottom) 50%, transparent) 0.5px,
+            var(--header-line-bottom) 1px,
+            color-mix(in srgb, var(--header-line-bottom) 50%, transparent) 1.5px,
             transparent 2px
         ),
         linear-gradient(
             to right,
-            color-mix(in srgb, var(--header-line-mid) 0%, transparent) 0,
-            color-mix(in srgb, var(--header-line-mid) 50%, transparent) 0.5px,
-            var(--header-line-mid) 1px,
-            color-mix(in srgb, var(--header-line-mid) 50%, transparent) 1.5px,
+            color-mix(in srgb, var(--header-line-bottom) 0%, transparent) 0,
+            color-mix(in srgb, var(--header-line-bottom) 50%, transparent) 0.5px,
+            var(--header-line-bottom) 1px,
+            color-mix(in srgb, var(--header-line-bottom) 50%, transparent) 1.5px,
             transparent 2px
         ),
         linear-gradient(
