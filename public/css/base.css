@@ -977,19 +977,19 @@ section {
 .dashboard-shell.is-edit-mode .dashboard-grid {
     background:
         linear-gradient(
-            to bottom,
+            to right,
             color-mix(in srgb, var(--header-line-bottom) 0%, transparent) 0,
-            color-mix(in srgb, var(--header-line-bottom) 50%, transparent) 0.5px,
-            var(--header-line-bottom) 1px,
-            color-mix(in srgb, var(--header-line-bottom) 50%, transparent) 1.5px,
+            color-mix(in srgb, var(--header-line-bottom) 32%, transparent) 0.5px,
+            color-mix(in srgb, var(--header-line-bottom) 55%, transparent) 1px,
+            color-mix(in srgb, var(--header-line-bottom) 32%, transparent) 1.5px,
             transparent 2px
         ),
         linear-gradient(
-            to right,
+            to bottom,
             color-mix(in srgb, var(--header-line-bottom) 0%, transparent) 0,
-            color-mix(in srgb, var(--header-line-bottom) 50%, transparent) 0.5px,
-            var(--header-line-bottom) 1px,
-            color-mix(in srgb, var(--header-line-bottom) 50%, transparent) 1.5px,
+            color-mix(in srgb, var(--header-line-bottom) 32%, transparent) 0.5px,
+            color-mix(in srgb, var(--header-line-bottom) 55%, transparent) 1px,
+            color-mix(in srgb, var(--header-line-bottom) 32%, transparent) 1.5px,
             transparent 2px
         ),
         linear-gradient(
@@ -998,9 +998,9 @@ section {
             color-mix(in srgb, var(--page-bg) 90%, black 10%) 100%
         );
     background-size:
-        100% 100%,
         var(--dashboard-grid-step-x, 18px) calc(var(--dashboard-grid-step-y, 13px) * 2),
-        var(--dashboard-grid-step-x, 18px) calc(var(--dashboard-grid-step-y, 13px) * 2);
+        var(--dashboard-grid-step-x, 18px) calc(var(--dashboard-grid-step-y, 13px) * 2),
+        100% 100%;
     background-position: 0 0, 0 0, 0 0;
     border-radius: 12px;
     box-shadow:

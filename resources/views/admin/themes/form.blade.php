@@ -2,14 +2,22 @@
 
 @section('title', 'Edit Theme')
 
+@section('header_actions')
+    <div class="inline-form">
+        <button type="submit" form="theme-editor-form" data-theme-save-button disabled>Save</button>
+    </div>
+    <form method="get" action="{{ route('admin.themes') }}" class="inline-form">
+        <button type="submit" data-theme-cancel-button>Cancel</button>
+    </form>
+@endsection
+
 @section('content')
 <section class="form-shell">
     <div class="section-head">
         <h1>Edit Theme: {{ $theme->label }}</h1>
-        <a class="btn-link" href="{{ route('admin.themes') }}">Back to Themes</a>
     </div>
 
-    <form method="post" action="{{ route('admin.themes.update', $theme) }}" class="stack-form">
+    <form method="post" action="{{ route('admin.themes.update', $theme) }}" class="stack-form" id="theme-editor-form" data-theme-editor-form>
         @csrf
         @method('PUT')
 
@@ -26,7 +34,7 @@
         </label>
 
         <div class="theme-editor-grid">
-            <label>Label
+            <label>Theme Name
                 <input type="text" name="label" value="{{ old('label', $theme->label) }}" required>
             </label>
 
@@ -104,7 +112,6 @@
             </div>
         </fieldset>
 
-        <button type="submit">Save Theme</button>
     </form>
 
     <form
@@ -117,4 +124,8 @@
         @csrf
     </form>
 </section>
+@endsection
+
+@section('scripts')
+    <script src="{{ asset('js/theme-editor-form.js') }}?v={{ filemtime(public_path('js/theme-editor-form.js')) }}"></script>
 @endsection

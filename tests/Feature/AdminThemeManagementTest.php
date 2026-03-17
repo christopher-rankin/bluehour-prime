@@ -28,7 +28,11 @@ class AdminThemeManagementTest extends TestCase
             ->get(route('admin.themes.edit', $theme))
             ->assertOk()
             ->assertSee('Edit Theme')
-            ->assertSee($theme->label);
+            ->assertSee($theme->label)
+            ->assertSee('Theme Name')
+            ->assertSee('data-theme-save-button', false)
+            ->assertSee('data-theme-cancel-button', false)
+            ->assertSee('disabled', false);
     }
 
     public function test_admin_can_update_theme_definition(): void
