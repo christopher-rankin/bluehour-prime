@@ -12,7 +12,49 @@
 @endsection
 
 @section('content')
-<section class="form-shell">
+@php
+    $previewTokens = [
+        'accent' => 'Used for primary buttons and highlighted actions.',
+        'bg' => 'The deep site backdrop behind the main page surfaces.',
+        'bg-glow' => 'The ambient glow tone used in textured and atmospheric surfaces.',
+        'border' => 'The edge color for panels, cards, widgets, and separators.',
+        'button-ink' => 'The text color used on accent-colored buttons.',
+        'card' => 'The main panel and widget body background color.',
+        'header-bg' => 'The background color for the page header region.',
+        'header-line-bottom' => 'The deepest tone in the 3D divider lines under the header.',
+        'header-line-mid' => 'The midtone in the 3D divider lines under the header.',
+        'header-line-top' => 'The highlight tone in the 3D divider lines under the header.',
+        'ink' => 'The primary text color for navigation and body copy.',
+        'link' => 'The standard link color.',
+        'link-visited' => 'The visited or alternate link accent color.',
+        'muted' => 'The subdued text color for labels, metadata, and helper copy.',
+        'overlay-ink' => 'The text color used on image or overlay banners.',
+        'page-bg' => 'The main page content background color.',
+    ];
+
+    $allTokenKeys = $tokenKeys;
+    $advancedTokenKeys = array_values(array_diff($allTokenKeys, array_keys($previewTokens)));
+
+    $toHex = static function (?string $value, string $fallback = '#888888'): string {
+        if (! is_string($value) || trim($value) === '') {
+            return $fallback;
+        }
+
+        $normalized = strtolower(trim($value));
+        if (preg_match('/^#([0-9a-f]{6})$/', $normalized)) {
+            return $normalized;
+        }
+
+        if (preg_match('/^rgb\(\s*([0-9]{1,3})\s*[,\s]\s*([0-9]{1,3})\s*[,\s]\s*([0-9]{1,3})\s*\)$/', $normalized, $matches)) {
+            return sprintf('#%02x%02x%02x', (int) $matches[1], (int) $matches[2], (int) $matches[3]);
+        }
+
+        return $fallback;
+    };
+
+    $themeName = old('label', $theme->label);
+@endphp
+<section class="form-shell account-settings-shell theme-editor-shell">
     <div class="section-head">
         <h1>Edit Theme: {{ $theme->label }}</h1>
     </div>
@@ -21,96 +63,213 @@
         @csrf
         @method('PUT')
 
-        <div class="theme-editor-preview panel" style="--theme-preview-page-bg: {{ old('tokens.page-bg', $theme->tokens['page-bg'] ?? '#111111') }}; --theme-preview-header-bg: {{ old('tokens.header-bg', $theme->tokens['header-bg'] ?? ($theme->tokens['page-bg'] ?? '#111111')) }}; --theme-preview-card: {{ old('tokens.card', $theme->tokens['card'] ?? '#222222') }}; --theme-preview-border: {{ old('tokens.border', $theme->tokens['border'] ?? '#444444') }}; --theme-preview-link: {{ old('tokens.link', $theme->tokens['link'] ?? '#88aaff') }}; --theme-preview-ink: {{ old('tokens.ink', $theme->tokens['ink'] ?? '#f3f3f3') }}; --theme-preview-radius: {{ old('tokens.box-radius', $theme->tokens['box-radius'] ?? '10px') }};">
-            <div class="theme-editor-preview-header"></div>
-            <div class="theme-editor-preview-card">
-                <span class="theme-editor-preview-title">{{ old('label', $theme->label) }}</span>
-                <span class="theme-editor-preview-link">Sample link</span>
+        <div class="account-settings-columns theme-editor-columns">
+            <div class="account-settings-column theme-editor-column">
+                <section
+                    class="panel theme-editor-preview-panel"
+                    data-theme-live-preview
+                    style="
+                        --theme-preview-accent: {{ old('tokens.accent', $theme->tokens['accent'] ?? '#d6b18c') }};
+                        --theme-preview-bg: {{ old('tokens.bg', $theme->tokens['bg'] ?? '#0f1018') }};
+                        --theme-preview-bg-glow: {{ old('tokens.bg-glow', $theme->tokens['bg-glow'] ?? '#293348') }};
+                        --theme-preview-border: {{ old('tokens.border', $theme->tokens['border'] ?? '#444444') }};
+                        --theme-preview-button-ink: {{ old('tokens.button-ink', $theme->tokens['button-ink'] ?? '#101010') }};
+                        --theme-preview-card: {{ old('tokens.card', $theme->tokens['card'] ?? '#222222') }};
+                        --theme-preview-header-bg: {{ old('tokens.header-bg', $theme->tokens['header-bg'] ?? ($theme->tokens['page-bg'] ?? '#111111')) }};
+                        --theme-preview-header-line-top: {{ old('tokens.header-line-top', $theme->tokens['header-line-top'] ?? '#e1e1e1') }};
+                        --theme-preview-header-line-mid: {{ old('tokens.header-line-mid', $theme->tokens['header-line-mid'] ?? '#777777') }};
+                        --theme-preview-header-line-bottom: {{ old('tokens.header-line-bottom', $theme->tokens['header-line-bottom'] ?? '#222222') }};
+                        --theme-preview-ink: {{ old('tokens.ink', $theme->tokens['ink'] ?? '#f3f3f3') }};
+                        --theme-preview-link: {{ old('tokens.link', $theme->tokens['link'] ?? '#88aaff') }};
+                        --theme-preview-link-visited: {{ old('tokens.link-visited', $theme->tokens['link-visited'] ?? '#c7a7f0') }};
+                        --theme-preview-muted: {{ old('tokens.muted', $theme->tokens['muted'] ?? '#b9bdd0') }};
+                        --theme-preview-overlay-ink: {{ old('tokens.overlay-ink', $theme->tokens['overlay-ink'] ?? '#f3f0ff') }};
+                        --theme-preview-page-bg: {{ old('tokens.page-bg', $theme->tokens['page-bg'] ?? '#111111') }};
+                        --theme-preview-radius: {{ old('tokens.box-radius', $theme->tokens['box-radius'] ?? '10px') }};
+                    "
+                >
+                    <div class="theme-editor-live-preview">
+                        <div class="theme-editor-live-preview-header">
+                            <div class="theme-editor-live-preview-stripe">
+                                <span class="theme-editor-live-preview-menu-line"></span>
+                                <span class="theme-editor-live-preview-menu-line theme-editor-live-preview-menu-line--visited"></span>
+                            </div>
+                            <div class="theme-editor-live-preview-divider">
+                                <span class="theme-editor-live-preview-divider-line theme-editor-live-preview-divider-line--top"></span>
+                                <span class="theme-editor-live-preview-divider-line theme-editor-live-preview-divider-line--mid"></span>
+                                <span class="theme-editor-live-preview-divider-line theme-editor-live-preview-divider-line--bottom"></span>
+                            </div>
+                        </div>
+                        <div class="theme-editor-live-preview-content">
+                            <article class="theme-editor-live-preview-widget">
+                                <div class="theme-editor-live-preview-widget-header">
+                                    <span class="theme-editor-live-preview-widget-title" data-theme-preview-name>{{ $themeName }}</span>
+                                    <span class="theme-editor-live-preview-widget-badge"></span>
+                                </div>
+                                <div class="theme-editor-live-preview-widget-body">
+                                    <span class="theme-editor-live-preview-text theme-editor-live-preview-text--ink"></span>
+                                    <span class="theme-editor-live-preview-text theme-editor-live-preview-text--muted"></span>
+                                    <span class="theme-editor-live-preview-button">
+                                        <span class="theme-editor-live-preview-button-text"></span>
+                                    </span>
+                                </div>
+                            </article>
+                            <article class="theme-editor-live-preview-widget theme-editor-live-preview-widget--media">
+                                <div class="theme-editor-live-preview-media"></div>
+                                <div class="theme-editor-live-preview-overlay">
+                                    <span class="theme-editor-live-preview-overlay-line"></span>
+                                </div>
+                            </article>
+                            <article class="theme-editor-live-preview-widget theme-editor-live-preview-widget--secondary">
+                                <div class="theme-editor-live-preview-widget-header"></div>
+                                <div class="theme-editor-live-preview-widget-body">
+                                    <span class="theme-editor-live-preview-text theme-editor-live-preview-text--link"></span>
+                                    <span class="theme-editor-live-preview-text theme-editor-live-preview-text--visited"></span>
+                                    <span class="theme-editor-live-preview-text theme-editor-live-preview-text--muted theme-editor-live-preview-text--short"></span>
+                                </div>
+                            </article>
+                        </div>
+                        <div class="theme-editor-live-preview-footer">
+                            <span class="theme-editor-live-preview-footer-line"></span>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="panel">
+                    <h2>Theme Colors</h2>
+                    <p class="meta">These controls drive the live preview above as you edit them.</p>
+                    <div class="theme-color-grid">
+                        @foreach ($previewTokens as $tokenKey => $description)
+                            @php
+                                $currentValue = old('tokens.'.$tokenKey, $theme->tokens[$tokenKey] ?? '');
+                                $pickerValue = $toHex($currentValue, '#888888');
+                            @endphp
+                            <label class="theme-color-field">
+                                <span class="theme-color-label" title="{{ $description }}">{{ $tokenKey }}</span>
+                                <div class="theme-color-inputs">
+                                    <input
+                                        type="color"
+                                        value="{{ $pickerValue }}"
+                                        data-theme-token-picker
+                                        data-token-key="{{ $tokenKey }}"
+                                        aria-label="{{ $tokenKey }} color picker"
+                                    >
+                                    <input
+                                        type="text"
+                                        name="tokens[{{ $tokenKey }}]"
+                                        value="{{ $currentValue }}"
+                                        data-theme-token-text
+                                        data-token-key="{{ $tokenKey }}"
+                                        spellcheck="false"
+                                        autocomplete="off"
+                                    >
+                                </div>
+                            </label>
+                        @endforeach
+                    </div>
+                </section>
             </div>
-        </div>
 
-        <label>Theme Key
-            <input type="text" value="{{ $theme->key }}" readonly>
-        </label>
-
-        <div class="theme-editor-grid">
-            <label>Theme Name
-                <input type="text" name="label" value="{{ old('label', $theme->label) }}" required>
-            </label>
-
-            <label>Sort Order
-                <input type="number" name="sort_order" min="0" max="9999" value="{{ old('sort_order', $theme->sort_order) }}" required>
-            </label>
-        </div>
-
-        <div class="theme-editor-grid">
-            <label>Background Texture
-                <select name="background_texture">
-                    <option value="">None</option>
-                    @foreach ($backgroundTextures as $textureKey => $texture)
-                        <option value="{{ $textureKey }}" @selected(old('background_texture', $theme->background_texture) === $textureKey)>
-                            {{ $texture['label'] ?? \Illuminate\Support\Str::headline($textureKey) }}
-                        </option>
-                    @endforeach
-                </select>
-            </label>
-
-            <label>Background Asset
-                <select name="theme_background_asset_uuid_v7">
-                    <option value="">None</option>
-                    @foreach ($backgroundAssets as $asset)
-                        <option value="{{ $asset->uuid_v7_text }}" @selected(old('theme_background_asset_uuid_v7', $theme->backgroundAsset?->uuid_v7_text) === $asset->uuid_v7_text)>
-                            {{ $asset->label }} ({{ $asset->asset_key }})
-                        </option>
-                    @endforeach
-                </select>
-            </label>
-        </div>
-
-        <fieldset class="theme-token-fieldset">
-            <legend>Upload Background Asset</legend>
-            <div class="theme-editor-grid">
-                <label>Asset Label
-                    <input type="text" name="asset_label" form="theme-background-upload-form" value="{{ old('asset_label') }}" placeholder="Qo'noS skyline">
-                </label>
-
-                <label>Asset Key
-                    <input type="text" name="asset_key" form="theme-background-upload-form" value="{{ old('asset_key') }}" placeholder="Optional stable key">
-                </label>
-            </div>
-
-            <div class="theme-editor-grid">
-                <label>Background Image
-                    <input type="file" name="background_upload" form="theme-background-upload-form" accept="image/*" required>
-                </label>
-
-                <label class="theme-editor-checkbox theme-editor-checkbox-inline">
-                    <input type="hidden" name="assign_uploaded_asset" form="theme-background-upload-form" value="0">
-                    <input type="checkbox" name="assign_uploaded_asset" form="theme-background-upload-form" value="1" checked>
-                    Assign uploaded asset to this theme
-                </label>
-            </div>
-
-            <button type="submit" form="theme-background-upload-form">Upload Background Image</button>
-        </fieldset>
-
-        <label class="theme-editor-checkbox">
-            <input type="hidden" name="is_active" value="0">
-            <input type="checkbox" name="is_active" value="1" @checked(old('is_active', $theme->is_active))>
-            Active
-        </label>
-
-        <fieldset class="theme-token-fieldset">
-            <legend>Theme Tokens</legend>
-            <div class="theme-token-grid">
-                @foreach ($tokenKeys as $tokenKey)
-                    <label>
-                        <span>{{ $tokenKey }}</span>
-                        <input type="text" name="tokens[{{ $tokenKey }}]" value="{{ old('tokens.'.$tokenKey, $theme->tokens[$tokenKey] ?? '') }}">
+            <div class="account-settings-column theme-editor-column">
+                <section class="panel">
+                    <h2>Background Asset</h2>
+                    <label>Background Asset
+                        <select name="theme_background_asset_uuid_v7">
+                            <option value="">None</option>
+                            @foreach ($backgroundAssets as $asset)
+                                <option value="{{ $asset->uuid_v7_text }}" @selected(old('theme_background_asset_uuid_v7', $theme->backgroundAsset?->uuid_v7_text) === $asset->uuid_v7_text)>
+                                    {{ $asset->label }} ({{ $asset->asset_key }})
+                                </option>
+                            @endforeach
+                        </select>
                     </label>
-                @endforeach
+
+                    <fieldset class="theme-token-fieldset">
+                        <legend>Upload Background Asset</legend>
+                        <div class="theme-editor-grid">
+                            <label>Asset Label
+                                <input type="text" name="asset_label" form="theme-background-upload-form" value="{{ old('asset_label') }}" placeholder="Qo'noS skyline">
+                            </label>
+
+                            <label>Asset Key
+                                <input type="text" name="asset_key" form="theme-background-upload-form" value="{{ old('asset_key') }}" placeholder="Optional stable key">
+                            </label>
+                        </div>
+
+                        <div class="theme-editor-grid">
+                            <label>Background Image
+                                <input type="file" name="background_upload" form="theme-background-upload-form" accept="image/*" required>
+                            </label>
+
+                            <label class="theme-editor-checkbox theme-editor-checkbox-inline">
+                                <input type="hidden" name="assign_uploaded_asset" form="theme-background-upload-form" value="0">
+                                <input type="checkbox" name="assign_uploaded_asset" form="theme-background-upload-form" value="1" checked>
+                                Assign uploaded asset to this theme
+                            </label>
+                        </div>
+
+                        <button type="submit" form="theme-background-upload-form">Upload Background Image</button>
+                    </fieldset>
+                </section>
+
+                <section class="panel">
+                    <h2>Theme Settings</h2>
+
+                    <label>Theme Key
+                        <input type="text" value="{{ $theme->key }}" readonly>
+                    </label>
+
+                    <div class="theme-editor-grid">
+                        <label>Theme Name
+                            <input type="text" name="label" value="{{ $themeName }}" data-theme-name-input required>
+                        </label>
+
+                        <label>Sort Order
+                            <input type="number" name="sort_order" min="0" max="9999" value="{{ old('sort_order', $theme->sort_order) }}" required>
+                        </label>
+                    </div>
+
+                    <div class="theme-editor-grid">
+                        <label>Background Texture
+                            <select name="background_texture">
+                                <option value="">None</option>
+                                @foreach ($backgroundTextures as $textureKey => $texture)
+                                    <option value="{{ $textureKey }}" @selected(old('background_texture', $theme->background_texture) === $textureKey)>
+                                        {{ $texture['label'] ?? \Illuminate\Support\Str::headline($textureKey) }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </label>
+
+                        <label>Box Radius
+                            <input type="text" name="tokens[box-radius]" value="{{ old('tokens.box-radius', $theme->tokens['box-radius'] ?? '10px') }}" data-theme-radius-input spellcheck="false" autocomplete="off">
+                        </label>
+                    </div>
+
+                    <label class="theme-editor-checkbox">
+                        <input type="hidden" name="is_active" value="0">
+                        <input type="checkbox" name="is_active" value="1" @checked(old('is_active', $theme->is_active))>
+                        Active
+                    </label>
+                </section>
+
+                @if (count($advancedTokenKeys) > 0)
+                    <section class="panel">
+                        <fieldset class="theme-token-fieldset">
+                            <legend>Advanced Tokens</legend>
+                            <div class="theme-token-grid">
+                                @foreach ($advancedTokenKeys as $tokenKey)
+                                    <label>
+                                        <span>{{ $tokenKey }}</span>
+                                        <input type="text" name="tokens[{{ $tokenKey }}]" value="{{ old('tokens.'.$tokenKey, $theme->tokens[$tokenKey] ?? '') }}" spellcheck="false" autocomplete="off">
+                                    </label>
+                                @endforeach
+                            </div>
+                        </fieldset>
+                    </section>
+                @endif
             </div>
-        </fieldset>
+        </div>
 
     </form>
 
