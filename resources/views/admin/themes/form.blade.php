@@ -21,7 +21,7 @@
         @csrf
         @method('PUT')
 
-        <div class="theme-editor-preview panel" style="--theme-preview-page-bg: {{ old('tokens.page-bg', $theme->tokens['page-bg'] ?? '#111111') }}; --theme-preview-header-bg: {{ old('tokens.header-bg', $theme->tokens['header-bg'] ?? ($theme->tokens['page-bg'] ?? '#111111')) }}; --theme-preview-card: {{ old('tokens.card', $theme->tokens['card'] ?? '#222222') }}; --theme-preview-border: {{ old('tokens.border', $theme->tokens['border'] ?? '#444444') }}; --theme-preview-link: {{ old('tokens.link', $theme->tokens['link'] ?? '#88aaff') }}; --theme-preview-ink: {{ old('tokens.ink', $theme->tokens['ink'] ?? '#f3f3f3') }};">
+        <div class="theme-editor-preview panel" style="--theme-preview-page-bg: {{ old('tokens.page-bg', $theme->tokens['page-bg'] ?? '#111111') }}; --theme-preview-header-bg: {{ old('tokens.header-bg', $theme->tokens['header-bg'] ?? ($theme->tokens['page-bg'] ?? '#111111')) }}; --theme-preview-card: {{ old('tokens.card', $theme->tokens['card'] ?? '#222222') }}; --theme-preview-border: {{ old('tokens.border', $theme->tokens['border'] ?? '#444444') }}; --theme-preview-link: {{ old('tokens.link', $theme->tokens['link'] ?? '#88aaff') }}; --theme-preview-ink: {{ old('tokens.ink', $theme->tokens['ink'] ?? '#f3f3f3') }}; --theme-preview-radius: {{ old('tokens.box-radius', $theme->tokens['box-radius'] ?? '10px') }};">
             <div class="theme-editor-preview-header"></div>
             <div class="theme-editor-preview-card">
                 <span class="theme-editor-preview-title">{{ old('label', $theme->label) }}</span>

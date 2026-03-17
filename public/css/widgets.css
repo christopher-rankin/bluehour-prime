@@ -163,7 +163,7 @@
     width: 58px;
     height: 58px;
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--box-radius-sm);
     overflow: hidden;
     background: color-mix(in srgb, var(--card) 90%, black 10%);
 }
@@ -208,7 +208,7 @@
     display: grid;
     grid-template-columns: 90px minmax(0, 1fr);
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: var(--box-radius-md);
     background: var(--card);
     overflow: hidden;
 }
@@ -252,7 +252,7 @@
     height: 54px;
     object-fit: cover;
     display: block;
-    border-radius: 6px;
+    border-radius: var(--box-radius-xs);
 }
 
 .gallery-update-thumb.archive-ghost-thumb--widget {
@@ -279,7 +279,7 @@
 .dash-widget[data-widget-type="gallery_updates"][data-card-style="archive-preview"] .gallery-update-card {
     display: block;
     border: 0;
-    border-radius: 12px;
+    border-radius: var(--box-radius-lg);
     background: transparent;
     overflow: visible;
 }
@@ -288,7 +288,7 @@
     display: block;
     padding: 0;
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: var(--box-radius-lg);
     overflow: hidden;
     background: color-mix(in srgb, var(--card) 90%, black 10%);
     box-shadow: 0 10px 24px rgb(var(--shadow-rgb, 5 4 16) / 0.14);
@@ -457,7 +457,7 @@
     gap: 0.45rem;
     align-content: start;
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: var(--box-radius-md);
     background: var(--card);
     padding: 0.55rem;
 }
@@ -470,7 +470,7 @@
     width: 100%;
     aspect-ratio: 4 / 3;
     object-fit: cover;
-    border-radius: 8px;
+    border-radius: var(--box-radius-sm);
     border: 1px solid var(--border);
     background: rgba(0, 0, 0, 0.15);
 }
@@ -519,7 +519,7 @@
     flex-direction: column;
     min-width: 0;
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: var(--box-radius-md);
     background: var(--card);
     overflow: hidden;
 }
@@ -530,14 +530,14 @@
 
 .dash-widget[data-widget-type="recent_uploads"][data-card-style="image-frame"] .recent-upload-card {
     padding: 0.35rem;
-    border-radius: 14px;
+    border-radius: var(--box-radius-xl);
     gap: 0.35rem;
     background: color-mix(in srgb, var(--card) 92%, white 8%);
 }
 
 .dash-widget[data-widget-type="recent_uploads"][data-card-style="image-frame"] .recent-upload-thumb-link {
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: var(--box-radius-md);
     overflow: hidden;
 }
 
@@ -557,7 +557,7 @@
 .dash-widget[data-widget-type="recent_uploads"][data-card-style="image-only"] .recent-upload-card {
     display: block;
     border: 0;
-    border-radius: 12px;
+    border-radius: var(--box-radius-lg);
     background: transparent;
     overflow: visible;
 }
@@ -566,7 +566,7 @@
     display: block;
     padding: 0;
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: var(--box-radius-lg);
     overflow: hidden;
     background: color-mix(in srgb, var(--card) 90%, black 10%);
     box-shadow: 0 10px 24px rgb(var(--shadow-rgb, 5 4 16) / 0.14);
@@ -587,13 +587,13 @@
 
 .dash-widget[data-widget-type="quick_upload"][data-card-style="thumb-frame"] .quick-upload-thumb-link {
     border-width: 2px;
-    border-radius: 12px;
+    border-radius: var(--box-radius-lg);
     background: color-mix(in srgb, var(--card) 82%, white 18%);
 }
 
 .dash-widget[data-widget-type="quick_upload"][data-card-style="thumb-frame"] .quick-upload-thumb {
     padding: 2px;
-    border-radius: 10px;
+    border-radius: var(--box-radius-md);
 }
 
 .recent-upload-thumb-link {
@@ -634,7 +634,7 @@
     width: 180px;
     padding: 0.3rem;
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--box-radius-sm);
     background: var(--card);
     box-shadow: 0 10px 22px rgb(var(--shadow-rgb, 5 4 16) / 0.45);
     opacity: 0;
@@ -649,7 +649,7 @@
     max-height: 180px;
     object-fit: contain;
     display: block;
-    border-radius: 6px;
+    border-radius: var(--box-radius-xs);
 }
 
 .recent-upload-thumb-link:hover .recent-upload-hover-preview,
@@ -736,7 +736,7 @@
     flex-direction: column;
     min-width: 0;
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: var(--box-radius-lg);
     background: var(--card);
     overflow: hidden;
 }
@@ -792,7 +792,7 @@
 }
 
 .dash-widget[data-widget-type="archive_viewer"][data-card-style="archive-contact-sheet"] .archive-viewer-card {
-    border-radius: 8px;
+    border-radius: var(--box-radius-sm);
     background: color-mix(in srgb, var(--card) 92%, white 8%);
 }
 
@@ -808,7 +808,7 @@
 .dash-widget[data-widget-type="archive_viewer"][data-card-style="image-only"] .archive-viewer-card {
     display: block;
     border: 0;
-    border-radius: 12px;
+    border-radius: var(--box-radius-lg);
     background: transparent;
     overflow: visible;
 }
@@ -817,7 +817,7 @@
     display: block;
     padding: 0;
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: var(--box-radius-lg);
     overflow: hidden;
     background: color-mix(in srgb, var(--card) 90%, black 10%);
     box-shadow: 0 10px 24px rgb(var(--shadow-rgb, 5 4 16) / 0.14);
@@ -845,7 +845,7 @@
 .image-of-day-hero {
     display: block;
     border: 1px solid var(--border);
-    border-radius: 14px;
+    border-radius: var(--box-radius-xl);
     overflow: hidden;
     background: color-mix(in srgb, var(--card) 90%, black 10%);
 }
@@ -885,12 +885,12 @@
 .dash-widget[data-widget-type="image_of_day"][data-card-style="image-frame"] .image-of-day-widget {
     gap: 0.45rem;
     padding: 0.35rem;
-    border-radius: 14px;
+    border-radius: var(--box-radius-xl);
     background: color-mix(in srgb, var(--card) 92%, white 8%);
 }
 
 .dash-widget[data-widget-type="image_of_day"][data-card-style="image-frame"] .image-of-day-hero {
-    border-radius: 10px;
+    border-radius: var(--box-radius-md);
 }
 
 .dash-widget[data-widget-type="image_of_day"][data-card-style="image-frame"] .image-of-day-body {
@@ -902,7 +902,7 @@
 }
 
 .dash-widget[data-widget-type="image_of_day"][data-card-style="image-only"] .image-of-day-hero {
-    border-radius: 12px;
+    border-radius: var(--box-radius-lg);
     box-shadow: 0 10px 24px rgb(var(--shadow-rgb, 5 4 16) / 0.14);
 }
 

@@ -6,7 +6,7 @@
 
 .gravatar-option {
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--box-radius-sm);
     padding: 0.55rem;
     background: var(--card);
     display: grid;

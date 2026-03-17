@@ -348,6 +348,8 @@ class AdminController extends Controller
     private function themeTokenKeys(ThemeDefinition $theme): array
     {
         $tokens = is_array($theme->tokens) ? array_keys($theme->tokens) : [];
+        $tokens[] = 'box-radius';
+        $tokens = array_values(array_unique($tokens));
         sort($tokens);
 
         return $tokens;

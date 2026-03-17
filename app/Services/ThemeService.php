@@ -122,6 +122,7 @@ class ThemeService
                     'header-line-top' => '#e1d8ff',
                     'header-line-mid' => '#7b63b4',
                     'header-line-bottom' => '#1d143c',
+                    'box-radius' => '10px',
                     'shadow-rgb' => '7 4 18',
                     'overlay-rgb' => '10 8 31',
                     'overlay-ink' => '#f3f0ff',

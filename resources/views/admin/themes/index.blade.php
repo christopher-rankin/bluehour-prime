@@ -14,7 +14,36 @@
         <div class="gallery-grid">
             @foreach ($themes as $theme)
                 <article class="card theme-editor-card">
-                    <div class="theme-editor-card-preview" style="--theme-preview-page-bg: {{ $theme->tokens['page-bg'] ?? '#111111' }}; --theme-preview-header-bg: {{ $theme->tokens['header-bg'] ?? ($theme->tokens['page-bg'] ?? '#111111') }}; --theme-preview-card: {{ $theme->tokens['card'] ?? '#222222' }}; --theme-preview-border: {{ $theme->tokens['border'] ?? '#444444' }}; --theme-preview-link: {{ $theme->tokens['link'] ?? '#88aaff' }};"></div>
+                    <div
+                        class="theme-editor-card-preview"
+                        style="--theme-preview-page-bg: {{ $theme->tokens['page-bg'] ?? '#111111' }}; --theme-preview-header-bg: {{ $theme->tokens['header-bg'] ?? ($theme->tokens['page-bg'] ?? '#111111') }}; --theme-preview-card: {{ $theme->tokens['card'] ?? '#222222' }}; --theme-preview-border: {{ $theme->tokens['border'] ?? '#444444' }}; --theme-preview-link: {{ $theme->tokens['link'] ?? '#88aaff' }}; --theme-preview-ink: {{ $theme->tokens['ink'] ?? '#f3f3f3' }}; --theme-preview-muted: {{ $theme->tokens['muted'] ?? '#b9bdd0' }}; --theme-preview-accent: {{ $theme->tokens['accent'] ?? '#d6b18c' }}; --theme-preview-radius: {{ $theme->tokens['box-radius'] ?? '10px' }};"
+                    >
+                        <div class="theme-editor-card-preview-header">
+                            <div class="theme-editor-card-preview-stripe">
+                                <span class="theme-editor-card-preview-menu-line"></span>
+                            </div>
+                        </div>
+                        <div class="theme-editor-card-preview-content">
+                            <div class="theme-editor-card-preview-widget">
+                                <div class="theme-editor-card-preview-widget-head"></div>
+                                <div class="theme-editor-card-preview-widget-body">
+                                    <span class="theme-editor-card-preview-text-line theme-editor-card-preview-text-line--strong"></span>
+                                    <span class="theme-editor-card-preview-text-line"></span>
+                                    <span class="theme-editor-card-preview-text-line theme-editor-card-preview-text-line--short"></span>
+                                </div>
+                            </div>
+                            <div class="theme-editor-card-preview-widget theme-editor-card-preview-widget--secondary">
+                                <div class="theme-editor-card-preview-widget-head"></div>
+                                <div class="theme-editor-card-preview-widget-body">
+                                    <span class="theme-editor-card-preview-text-line theme-editor-card-preview-text-line--mid"></span>
+                                    <span class="theme-editor-card-preview-text-line theme-editor-card-preview-text-line--short"></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="theme-editor-card-preview-footer">
+                            <span class="theme-editor-card-preview-footer-line"></span>
+                        </div>
+                    </div>
                     <h3><a href="{{ route('admin.themes.edit', $theme) }}">{{ $theme->label }}</a></h3>
                     <p class="meta">Key: {{ $theme->key }}</p>
                     <p class="meta">Texture: {{ $theme->background_texture ?: 'None' }}</p>

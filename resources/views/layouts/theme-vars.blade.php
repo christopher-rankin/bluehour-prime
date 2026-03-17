@@ -33,7 +33,7 @@
     };
     $layoutEditorGridLine = static function (?string $color): string {
         if (! is_string($color) || trim($color) === '') {
-            return 'rgb(255 255 255 / 0.05)';
+            return 'rgb(126 140 168)';
         }
 
         $normalized = trim($color);
@@ -51,24 +51,18 @@
         }
 
         if (! $rgb) {
-            return 'rgb(255 255 255 / 0.05)';
+            return 'rgb(126 140 168)';
         }
 
         [$r, $g, $b] = $rgb;
         $luminance = ((0.2126 * $r) + (0.7152 * $g) + (0.0722 * $b)) / 255;
-        $delta = 12;
+        $delta = $luminance < 0.5 ? 16 : -14;
 
-        if ($luminance < 0.5) {
-            $r = max(0, $r - $delta);
-            $g = max(0, $g - $delta);
-            $b = max(0, $b - $delta);
-            return "rgb({$r} {$g} {$b} / 0.38)";
-        }
+        $r = max(0, min(255, $r + $delta));
+        $g = max(0, min(255, $g + $delta));
+        $b = max(0, min(255, $b + $delta));
 
-        $r = min(255, $r + $delta);
-        $g = min(255, $g + $delta);
-        $b = min(255, $b + $delta);
-        return "rgb({$r} {$g} {$b} / 0.44)";
+        return "rgb({$r} {$g} {$b})";
     };
     $archiveGhostLogoBrightness = static function (?string $color): string {
         if (! is_string($color) || trim($color) === '') {
@@ -155,6 +149,11 @@
     --logo-tint-rgb: {{ $logoTintRgb($defaultTokens['page-bg'] ?? $defaultTokens['header-bg'] ?? null) }};
     --logo-tint-opacity: {{ $logoTintOpacity($defaultTheme, $defaultTheme) }};
     --layout-editor-grid-line: {{ $layoutEditorGridLine($defaultTokens['page-bg'] ?? null) }};
+    --box-radius-xs: max(4px, calc(var(--box-radius, 10px) - 4px));
+    --box-radius-sm: max(6px, calc(var(--box-radius, 10px) - 2px));
+    --box-radius-md: var(--box-radius, 10px);
+    --box-radius-lg: calc(var(--box-radius, 10px) + 2px);
+    --box-radius-xl: calc(var(--box-radius, 10px) + 4px);
     --archive-ghost-logo-brightness: {{ $archiveGhostLogoBrightness($defaultTokens['page-bg'] ?? null) }};
     --archive-ghost-logo-opacity: {{ $archiveGhostLogoOpacity($defaultTokens['page-bg'] ?? null) }};
     --archive-ghost-logo-tint-rgb: {{ $archiveGhostLogoTintRgb($defaultTokens['header-bg'] ?? $defaultTokens['page-bg'] ?? null) }};

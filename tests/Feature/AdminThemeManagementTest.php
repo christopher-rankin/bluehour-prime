@@ -30,6 +30,7 @@ class AdminThemeManagementTest extends TestCase
             ->assertSee('Edit Theme')
             ->assertSee($theme->label)
             ->assertSee('Theme Name')
+            ->assertSee('box-radius')
             ->assertSee('data-theme-save-button', false)
             ->assertSee('data-theme-cancel-button', false)
             ->assertSee('disabled', false);
@@ -62,6 +63,7 @@ class AdminThemeManagementTest extends TestCase
             'tokens' => array_merge($theme->tokens ?? [], [
                 'page-bg' => '#112233',
                 'header-bg' => '#223344',
+                'box-radius' => '18px',
             ]),
         ]);
 
@@ -75,6 +77,7 @@ class AdminThemeManagementTest extends TestCase
         $this->assertTrue($theme->is_active);
         $this->assertSame('#112233', $theme->tokens['page-bg'] ?? null);
         $this->assertSame('#223344', $theme->tokens['header-bg'] ?? null);
+        $this->assertSame('18px', $theme->tokens['box-radius'] ?? null);
         $this->assertSame($asset->uuid_v7_text, $theme->backgroundAsset?->uuid_v7_text);
     }
 
