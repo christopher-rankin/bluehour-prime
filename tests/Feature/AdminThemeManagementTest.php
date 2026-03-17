@@ -27,10 +27,12 @@ class AdminThemeManagementTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.themes.edit', $theme))
             ->assertOk()
-            ->assertSee('Edit Theme')
+            ->assertSee('Modifying '.$theme->label)
             ->assertSee($theme->label)
+            ->assertSee('Preview')
             ->assertSee('Theme Name')
             ->assertSee('box-radius')
+            ->assertSee('data-theme-reset-button', false)
             ->assertSee('data-theme-save-button', false)
             ->assertSee('data-theme-cancel-button', false)
             ->assertSee('disabled', false);

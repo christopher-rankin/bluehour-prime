@@ -1,8 +1,11 @@
 @extends('layouts.app')
 
-@section('title', 'Edit Theme')
+@section('title', 'Modifying '.$theme->label)
 
 @section('header_actions')
+    <div class="inline-form">
+        <button type="button" data-theme-reset-button disabled>Reset</button>
+    </div>
     <div class="inline-form">
         <button type="submit" form="theme-editor-form" data-theme-save-button disabled>Save</button>
     </div>
@@ -56,7 +59,7 @@
 @endphp
 <section class="form-shell account-settings-shell theme-editor-shell">
     <div class="section-head">
-        <h1>Edit Theme: {{ $theme->label }}</h1>
+        <h1>Modifying {{ $theme->label }}</h1>
     </div>
 
     <form method="post" action="{{ route('admin.themes.update', $theme) }}" class="stack-form" id="theme-editor-form" data-theme-editor-form>
@@ -88,11 +91,19 @@
                         --theme-preview-radius: {{ old('tokens.box-radius', $theme->tokens['box-radius'] ?? '10px') }};
                     "
                 >
+                    <h2 class="theme-editor-preview-heading">Preview</h2>
                     <div class="theme-editor-live-preview">
                         <div class="theme-editor-live-preview-header">
                             <div class="theme-editor-live-preview-stripe">
-                                <span class="theme-editor-live-preview-menu-line"></span>
-                                <span class="theme-editor-live-preview-menu-line theme-editor-live-preview-menu-line--visited"></span>
+                                <div class="theme-editor-live-preview-line-row theme-editor-live-preview-line-row--menu">
+                                    <span class="theme-editor-live-preview-menu-line" style="--line-width: 31%; --line-height: 6px;"></span>
+                                    <span class="theme-editor-live-preview-menu-line" style="--line-width: 12%; --line-height: 4px;"></span>
+                                    <span class="theme-editor-live-preview-menu-line theme-editor-live-preview-menu-line--visited" style="--line-width: 19%; --line-height: 5px;"></span>
+                                </div>
+                                <div class="theme-editor-live-preview-line-row theme-editor-live-preview-line-row--menu theme-editor-live-preview-line-row--menu-secondary">
+                                    <span class="theme-editor-live-preview-menu-line" style="--line-width: 14%; --line-height: 4px;"></span>
+                                    <span class="theme-editor-live-preview-menu-line" style="--line-width: 17%; --line-height: 5px;"></span>
+                                </div>
                             </div>
                             <div class="theme-editor-live-preview-divider">
                                 <span class="theme-editor-live-preview-divider-line theme-editor-live-preview-divider-line--top"></span>
@@ -107,8 +118,17 @@
                                     <span class="theme-editor-live-preview-widget-badge"></span>
                                 </div>
                                 <div class="theme-editor-live-preview-widget-body">
-                                    <span class="theme-editor-live-preview-text theme-editor-live-preview-text--ink"></span>
-                                    <span class="theme-editor-live-preview-text theme-editor-live-preview-text--muted"></span>
+                                    <div class="theme-editor-live-preview-line-row">
+                                        <span class="theme-editor-live-preview-text theme-editor-live-preview-text--ink" style="--line-width: 74%; --line-height: 6px;"></span>
+                                    </div>
+                                    <div class="theme-editor-live-preview-line-row">
+                                        <span class="theme-editor-live-preview-text theme-editor-live-preview-text--muted" style="--line-width: 42%; --line-height: 4px;"></span>
+                                        <span class="theme-editor-live-preview-text theme-editor-live-preview-text--muted" style="--line-width: 18%; --line-height: 3px;"></span>
+                                    </div>
+                                    <div class="theme-editor-live-preview-line-row">
+                                        <span class="theme-editor-live-preview-text theme-editor-live-preview-text--link" style="--line-width: 32%; --line-height: 4px;"></span>
+                                        <span class="theme-editor-live-preview-text theme-editor-live-preview-text--visited" style="--line-width: 24%; --line-height: 5px;"></span>
+                                    </div>
                                     <span class="theme-editor-live-preview-button">
                                         <span class="theme-editor-live-preview-button-text"></span>
                                     </span>
@@ -123,14 +143,25 @@
                             <article class="theme-editor-live-preview-widget theme-editor-live-preview-widget--secondary">
                                 <div class="theme-editor-live-preview-widget-header"></div>
                                 <div class="theme-editor-live-preview-widget-body">
-                                    <span class="theme-editor-live-preview-text theme-editor-live-preview-text--link"></span>
-                                    <span class="theme-editor-live-preview-text theme-editor-live-preview-text--visited"></span>
-                                    <span class="theme-editor-live-preview-text theme-editor-live-preview-text--muted theme-editor-live-preview-text--short"></span>
+                                    <div class="theme-editor-live-preview-line-row">
+                                        <span class="theme-editor-live-preview-text theme-editor-live-preview-text--link" style="--line-width: 68%; --line-height: 6px;"></span>
+                                    </div>
+                                    <div class="theme-editor-live-preview-line-row">
+                                        <span class="theme-editor-live-preview-text theme-editor-live-preview-text--visited" style="--line-width: 29%; --line-height: 4px;"></span>
+                                        <span class="theme-editor-live-preview-text theme-editor-live-preview-text--ink" style="--line-width: 35%; --line-height: 5px;"></span>
+                                    </div>
+                                    <div class="theme-editor-live-preview-line-row">
+                                        <span class="theme-editor-live-preview-text theme-editor-live-preview-text--muted theme-editor-live-preview-text--short" style="--line-width: 40%; --line-height: 3px;"></span>
+                                        <span class="theme-editor-live-preview-text theme-editor-live-preview-text--muted" style="--line-width: 16%; --line-height: 4px;"></span>
+                                    </div>
                                 </div>
                             </article>
                         </div>
                         <div class="theme-editor-live-preview-footer">
-                            <span class="theme-editor-live-preview-footer-line"></span>
+                            <div class="theme-editor-live-preview-line-row theme-editor-live-preview-line-row--footer">
+                                <span class="theme-editor-live-preview-footer-line" style="--line-width: 22%; --line-height: 3px;"></span>
+                                <span class="theme-editor-live-preview-footer-line" style="--line-width: 11%; --line-height: 2px;"></span>
+                            </div>
                         </div>
                     </div>
                 </section>

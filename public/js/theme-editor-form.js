@@ -1,6 +1,7 @@
 (function () {
     const form = document.querySelector('[data-theme-editor-form]');
     const saveButton = document.querySelector('[data-theme-save-button]');
+    const resetButton = document.querySelector('[data-theme-reset-button]');
     const preview = document.querySelector('[data-theme-live-preview]');
     const themeNameInput = document.querySelector('[data-theme-name-input]');
     const previewName = document.querySelector('[data-theme-preview-name]');
@@ -63,7 +64,12 @@
     }
 
     function syncActionState() {
-        saveButton.disabled = isSubmitting || !isDirty();
+        const dirty = isDirty();
+        saveButton.disabled = isSubmitting || !dirty;
+
+        if (resetButton instanceof HTMLButtonElement) {
+            resetButton.disabled = isSubmitting || !dirty;
+        }
     }
 
     function isHexColor(value) {
@@ -111,6 +117,15 @@
         preview.style.setProperty('--theme-preview-radius', radiusInput.value.trim() || '10px');
     }
 
+    function syncAllPreview() {
+        syncPreviewName();
+        syncPreviewRadius();
+        textByToken.forEach(function (textField, tokenKey) {
+            syncPreviewToken(tokenKey, textField.value);
+            syncPickerFromText(tokenKey);
+        });
+    }
+
     fields.forEach(function (field) {
         field.addEventListener('input', syncActionState);
         field.addEventListener('change', syncActionState);
@@ -148,6 +163,19 @@
         radiusInput.addEventListener('change', syncPreviewRadius);
     }
 
+    if (resetButton instanceof HTMLButtonElement) {
+        resetButton.addEventListener('click', function () {
+            if (!isDirty() || isSubmitting) {
+                syncActionState();
+                return;
+            }
+
+            form.reset();
+            syncAllPreview();
+            syncActionState();
+        });
+    }
+
     form.addEventListener('submit', function (event) {
         if (!isDirty()) {
             event.preventDefault();
@@ -159,11 +187,6 @@
         syncActionState();
     });
 
-    syncPreviewName();
-    syncPreviewRadius();
-    textByToken.forEach(function (textField, tokenKey) {
-        syncPreviewToken(tokenKey, textField.value);
-        syncPickerFromText(tokenKey);
-    });
+    syncAllPreview();
     syncActionState();
 })();
