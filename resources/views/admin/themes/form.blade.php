@@ -129,6 +129,10 @@
                                         <span class="theme-editor-live-preview-text theme-editor-live-preview-text--link" style="--line-width: 32%; --line-height: 4px;"></span>
                                         <span class="theme-editor-live-preview-text theme-editor-live-preview-text--visited" style="--line-width: 24%; --line-height: 5px;"></span>
                                     </div>
+                                    <div class="theme-editor-live-preview-photo-row">
+                                        <span class="theme-editor-live-preview-photo-frame"></span>
+                                        <span class="theme-editor-live-preview-photo-frame"></span>
+                                    </div>
                                     <span class="theme-editor-live-preview-button">
                                         <span class="theme-editor-live-preview-button-text"></span>
                                     </span>
@@ -174,28 +178,69 @@
                             @php
                                 $currentValue = old('tokens.'.$tokenKey, $theme->tokens[$tokenKey] ?? '');
                                 $pickerValue = $toHex($currentValue, '#888888');
+                                $pickerId = 'theme-color-picker-'.\Illuminate\Support\Str::slug($tokenKey);
                             @endphp
-                            <label class="theme-color-field">
+                            <div class="theme-color-field">
                                 <span class="theme-color-label" title="{{ $description }}">{{ $tokenKey }}</span>
                                 <div class="theme-color-inputs">
-                                    <input
-                                        type="color"
-                                        value="{{ $pickerValue }}"
-                                        data-theme-token-picker
-                                        data-token-key="{{ $tokenKey }}"
-                                        aria-label="{{ $tokenKey }} color picker"
-                                    >
+                                    <div class="theme-color-picker-shell" data-theme-color-picker-shell>
+                                        <button
+                                            type="button"
+                                            class="theme-color-swatch"
+                                            data-theme-token-swatch
+                                            data-token-key="{{ $tokenKey }}"
+                                            aria-label="Toggle {{ $tokenKey }} color picker"
+                                            aria-haspopup="dialog"
+                                            aria-expanded="false"
+                                            aria-controls="{{ $pickerId }}"
+                                            style="--theme-color-swatch: {{ $pickerValue }};"
+                                        ></button>
+                                        <div
+                                            class="theme-color-popover"
+                                            id="{{ $pickerId }}"
+                                            data-theme-token-popover
+                                            data-token-key="{{ $tokenKey }}"
+                                            role="dialog"
+                                            aria-label="{{ $tokenKey }} color picker"
+                                            hidden
+                                        >
+                                            <p class="theme-color-popover-description">{{ $description }}</p>
+                                            <label class="theme-color-popover-field">
+                                                <span>Color</span>
+                                                <input
+                                                    type="color"
+                                                    value="{{ $pickerValue }}"
+                                                    data-theme-token-picker
+                                                    data-token-key="{{ $tokenKey }}"
+                                                    aria-label="{{ $tokenKey }} color picker"
+                                                >
+                                            </label>
+                                            <label class="theme-color-popover-field">
+                                                <span>Hex value</span>
+                                                <input
+                                                    type="text"
+                                                    value="{{ $pickerValue }}"
+                                                    data-theme-token-hex
+                                                    data-token-key="{{ $tokenKey }}"
+                                                    aria-label="{{ $tokenKey }} hex value"
+                                                    spellcheck="false"
+                                                    autocomplete="off"
+                                                >
+                                            </label>
+                                        </div>
+                                    </div>
                                     <input
                                         type="text"
                                         name="tokens[{{ $tokenKey }}]"
                                         value="{{ $currentValue }}"
                                         data-theme-token-text
                                         data-token-key="{{ $tokenKey }}"
+                                        aria-label="{{ $tokenKey }} theme value"
                                         spellcheck="false"
                                         autocomplete="off"
                                     >
                                 </div>
-                            </label>
+                            </div>
                         @endforeach
                     </div>
                 </section>
