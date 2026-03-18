@@ -292,19 +292,17 @@ a:hover {
     z-index: 40;
     overflow: visible;
     isolation: isolate;
-    background-color: var(--page-bg, rgb(19, 13, 48));
-    background-image:
-        var(--site-background-header-layer, var(--site-background-layer, none)),
-        linear-gradient(
-            to bottom,
-            var(--header-bg) 0,
-            var(--header-bg) var(--header-gradient-top),
-            var(--page-bg) var(--header-gradient-bottom),
-            var(--page-bg) 100%
-        );
-    background-size: var(--site-background-header-size, var(--site-background-size, cover)), auto;
-    background-repeat: var(--site-background-header-repeat, var(--site-background-repeat, no-repeat)), no-repeat;
-    background-position: center center, center top;
+    background-color: transparent;
+    background-image: linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--header-bg) 84%, transparent) 0,
+        color-mix(in srgb, var(--header-bg) 84%, transparent) var(--header-gradient-top),
+        color-mix(in srgb, var(--page-bg) 72%, transparent) var(--header-gradient-bottom),
+        color-mix(in srgb, var(--page-bg) 72%, transparent) 100%
+    );
+    background-size: auto;
+    background-repeat: no-repeat;
+    background-position: center top;
     border-bottom: 0;
 }
 
@@ -726,22 +724,18 @@ section {
     );
     margin-left: var(--content-rail-edge);
     margin-right: var(--content-rail-edge);
-    background-color: var(--page-bg, rgb(19, 13, 48));
-    background-image:
-        linear-gradient(to bottom, var(--header-content-bridge-bg) 0%, transparent 100%),
-        var(--site-background-page-layer, var(--site-background-layer, none));
-    background-repeat:
-        no-repeat,
-        var(--site-background-page-repeat, var(--site-background-repeat, no-repeat));
-    background-size:
-        100% 5%,
-        var(--site-background-page-size, var(--site-background-size, cover));
-    background-position:
-        top left,
-        center center;
-    background-attachment:
-        scroll,
-        scroll;
+    background-color: transparent;
+    background-image: linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--header-content-bridge-bg) 78%, transparent) 0%,
+        color-mix(in srgb, var(--page-bg) 64%, transparent) 4.5rem,
+        color-mix(in srgb, var(--page-bg) 82%, transparent) 10rem,
+        color-mix(in srgb, var(--page-bg) 86%, transparent) 100%
+    );
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    background-position: top left;
+    background-attachment: scroll;
     overflow-y: auto;
     overflow-x: hidden;
     scrollbar-color: var(--card) color-mix(in srgb, var(--page-bg, #130d30) 86%, black 14%);
@@ -750,9 +744,15 @@ section {
 
 body[data-background-image="true"] .content-shell {
     background-color: transparent;
-    background-image: linear-gradient(to bottom, var(--header-content-bridge-bg) 0%, transparent 100%);
+    background-image: linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--header-content-bridge-bg) 52%, transparent) 0%,
+        color-mix(in srgb, var(--page-bg) 28%, transparent) 4.5rem,
+        color-mix(in srgb, var(--page-bg) 42%, transparent) 10rem,
+        color-mix(in srgb, var(--page-bg) 50%, transparent) 100%
+    );
     background-repeat: no-repeat;
-    background-size: 100% 5%;
+    background-size: 100% 100%;
     background-position: top left;
     background-attachment: scroll;
 }
