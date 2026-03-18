@@ -17,22 +17,27 @@
 @section('content')
 @php
     $previewTokens = [
-        'accent' => ['label' => 'Primary Action', 'description' => 'Used for primary buttons and highlighted actions.'],
         'bg' => ['label' => 'Site Backdrop', 'description' => 'The deep site backdrop behind the main page surfaces.'],
         'bg-glow' => ['label' => 'Ambient Glow', 'description' => 'The ambient glow tone used in textured and atmospheric surfaces.'],
-        'border' => ['label' => 'Frame / Border', 'description' => 'The edge color for panels, cards, widgets, and separators.'],
-        'button-ink' => ['label' => 'Button Text', 'description' => 'The text color used on accent-colored buttons.'],
+        'page-bg' => ['label' => 'Page Surface', 'description' => 'The main page content background color.'],
         'card' => ['label' => 'Panel Surface', 'description' => 'The main panel and widget body background color.'],
         'header-bg' => ['label' => 'Header Surface', 'description' => 'The background color for the page header region.'],
-        'header-line-bottom' => ['label' => 'Header Divider Shadow', 'description' => 'The deepest tone in the 3D divider lines under the header.'],
-        'header-line-mid' => ['label' => 'Header Divider Midtone', 'description' => 'The midtone in the 3D divider lines under the header.'],
-        'header-line-top' => ['label' => 'Header Divider Highlight', 'description' => 'The highlight tone in the 3D divider lines under the header.'],
+        'border' => ['label' => 'Frame / Border', 'description' => 'The edge color for panels, cards, widgets, and separators.'],
         'ink' => ['label' => 'Primary Text', 'description' => 'The primary text color for navigation and body copy.'],
+        'muted' => ['label' => 'Secondary Text', 'description' => 'The subdued text color for labels, metadata, and helper copy.'],
         'link' => ['label' => 'Link', 'description' => 'The standard link color.'],
         'link-visited' => ['label' => 'Visited Link', 'description' => 'The visited or alternate link accent color.'],
-        'muted' => ['label' => 'Secondary Text', 'description' => 'The subdued text color for labels, metadata, and helper copy.'],
+        'button-ink' => ['label' => 'Button Text', 'description' => 'The text color used on accent-colored buttons.'],
         'overlay-ink' => ['label' => 'Overlay Text', 'description' => 'The text color used on image or overlay banners.'],
-        'page-bg' => ['label' => 'Page Surface', 'description' => 'The main page content background color.'],
+        'accent' => ['label' => 'Primary Action', 'description' => 'Used for primary buttons and highlighted actions.'],
+        'header-line-top' => ['label' => 'Header Divider Highlight', 'description' => 'The highlight tone in the 3D divider lines under the header.'],
+        'header-line-mid' => ['label' => 'Header Divider Midtone', 'description' => 'The midtone in the 3D divider lines under the header.'],
+        'header-line-bottom' => ['label' => 'Header Divider Shadow', 'description' => 'The deepest tone in the 3D divider lines under the header.'],
+    ];
+    $themeColorGroups = [
+        'Surfaces & Atmosphere' => ['bg', 'bg-glow', 'page-bg', 'card', 'header-bg', 'border'],
+        'Text & Links' => ['ink', 'muted', 'link', 'link-visited', 'button-ink', 'overlay-ink'],
+        'Actions & Dividers' => ['accent', 'header-line-top', 'header-line-mid', 'header-line-bottom'],
     ];
 
     $allTokenKeys = $tokenKeys;
@@ -226,6 +231,14 @@
                 </section>
 
                 <section class="panel">
+                    <h2>Theme Name</h2>
+
+                    <label>Theme Name
+                        <input type="text" name="label" value="{{ $themeName }}" data-theme-name-input required>
+                    </label>
+                </section>
+
+                <section class="panel">
                     <h2>Theme Settings</h2>
 
                     <label>Theme Key
@@ -233,10 +246,6 @@
                     </label>
 
                     <div class="theme-editor-grid">
-                        <label>Theme Name
-                            <input type="text" name="label" value="{{ $themeName }}" data-theme-name-input required>
-                        </label>
-
                         <label>Sort Order
                             <input type="number" name="sort_order" min="0" max="9999" value="{{ old('sort_order', $theme->sort_order) }}" required>
                         </label>
@@ -297,36 +306,44 @@
                 <section class="panel">
                     <h2>Theme Colors</h2>
                     <p class="meta">These controls drive the live preview above as you edit them.</p>
-                    <div class="theme-color-grid">
-                        @foreach ($previewTokens as $tokenKey => $description)
-                            @php
-                                $currentValue = old('tokens.'.$tokenKey, $theme->tokens[$tokenKey] ?? '');
-                                $pickerValue = $toHex($currentValue, '#888888');
-                            @endphp
-                            <div class="theme-color-field">
-                                <span class="theme-color-label" title="{{ $description['description'] }}">{{ $description['label'] }}</span>
-                                <span class="theme-color-description">{{ $description['description'] }}</span>
-                                <div class="theme-color-inputs">
-                                    <input
-                                        type="color"
-                                        value="{{ $pickerValue }}"
-                                        class="theme-color-picker"
-                                        data-theme-token-picker
-                                        data-token-key="{{ $tokenKey }}"
-                                        aria-label="{{ $description['label'] }} color picker"
-                                    >
-                                    <input
-                                        type="text"
-                                        name="tokens[{{ $tokenKey }}]"
-                                        value="{{ $currentValue }}"
-                                        data-theme-token-text
-                                        data-token-key="{{ $tokenKey }}"
-                                        aria-label="{{ $tokenKey }} theme value"
-                                        spellcheck="false"
-                                        autocomplete="off"
-                                    >
+                    <div class="theme-color-groups">
+                        @foreach ($themeColorGroups as $groupLabel => $groupTokens)
+                            <fieldset class="theme-color-group">
+                                <legend>{{ $groupLabel }}</legend>
+                                <div class="theme-color-grid">
+                                    @foreach ($groupTokens as $tokenKey)
+                                        @php
+                                            $description = $previewTokens[$tokenKey];
+                                            $currentValue = old('tokens.'.$tokenKey, $theme->tokens[$tokenKey] ?? '');
+                                            $pickerValue = $toHex($currentValue, '#888888');
+                                        @endphp
+                                        <div class="theme-color-field">
+                                            <span class="theme-color-label" title="{{ $description['description'] }}">{{ $description['label'] }}</span>
+                                            <span class="theme-color-description">{{ $description['description'] }}</span>
+                                            <div class="theme-color-inputs">
+                                                <input
+                                                    type="color"
+                                                    value="{{ $pickerValue }}"
+                                                    class="theme-color-picker"
+                                                    data-theme-token-picker
+                                                    data-token-key="{{ $tokenKey }}"
+                                                    aria-label="{{ $description['label'] }} color picker"
+                                                >
+                                                <input
+                                                    type="text"
+                                                    name="tokens[{{ $tokenKey }}]"
+                                                    value="{{ $currentValue }}"
+                                                    data-theme-token-text
+                                                    data-token-key="{{ $tokenKey }}"
+                                                    aria-label="{{ $tokenKey }} theme value"
+                                                    spellcheck="false"
+                                                    autocomplete="off"
+                                                >
+                                            </div>
+                                        </div>
+                                    @endforeach
                                 </div>
-                            </div>
+                            </fieldset>
                         @endforeach
                     </div>
                 </section>

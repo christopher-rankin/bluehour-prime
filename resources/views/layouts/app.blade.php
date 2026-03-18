@@ -62,24 +62,22 @@
         if ($currentUser->hasPreferredBackgroundImage()) {
             $activeBackgroundImageUrl = route('account.background-image', ['v' => $currentUser->updated_at?->timestamp ?? 0]);
             $activeBackgroundSource = 'image';
-        } elseif ($currentUser->preferredBackgroundTexture()) {
-            $activeBackgroundTexture = $currentUser->preferredBackgroundTexture();
-            $activeBackgroundSource = 'texture';
-        } else {
-            if ($themeBackgroundTexture) {
-                $activeBackgroundTexture = $themeBackgroundTexture;
-                $activeBackgroundSource = 'texture';
-            }
+        } elseif (is_array($themeBackgroundAsset) && filled($themeBackgroundAsset['image_url'] ?? null)) {
+            $activeBackgroundImageUrl = (string) $themeBackgroundAsset['image_url'];
+            $activeBackgroundSource = 'image';
+            $activeBackgroundImageStyle = [
+                '--site-background-image-size: '.((float) ($themeBackgroundAsset['width_percent'] ?? 100)).'% '.((float) ($themeBackgroundAsset['height_percent'] ?? 100)).'%',
+                '--site-background-image-position: '.((float) ($themeBackgroundAsset['position_x_percent'] ?? 50)).'% '.((float) ($themeBackgroundAsset['position_y_percent'] ?? 50)).'%',
+                '--site-background-image-opacity: '.((float) ($themeBackgroundAsset['opacity'] ?? 1)),
+            ];
+        }
 
-            if (is_array($themeBackgroundAsset) && filled($themeBackgroundAsset['image_url'] ?? null)) {
-                $activeBackgroundImageUrl = (string) $themeBackgroundAsset['image_url'];
-                $activeBackgroundSource = $activeBackgroundSource === 'texture' ? 'theme' : 'image';
-                $activeBackgroundImageStyle = [
-                    '--site-background-image-size: '.((float) ($themeBackgroundAsset['width_percent'] ?? 100)).'% '.((float) ($themeBackgroundAsset['height_percent'] ?? 100)).'%',
-                    '--site-background-image-position: '.((float) ($themeBackgroundAsset['position_x_percent'] ?? 50)).'% '.((float) ($themeBackgroundAsset['position_y_percent'] ?? 50)).'%',
-                    '--site-background-image-opacity: '.((float) ($themeBackgroundAsset['opacity'] ?? 1)),
-                ];
-            }
+        if ($currentUser->preferredBackgroundTexture()) {
+            $activeBackgroundTexture = $currentUser->preferredBackgroundTexture();
+            $activeBackgroundSource = $activeBackgroundImageUrl ? 'theme' : 'texture';
+        } elseif ($themeBackgroundTexture) {
+            $activeBackgroundTexture = $themeBackgroundTexture;
+            $activeBackgroundSource = $activeBackgroundImageUrl ? 'theme' : 'texture';
         }
 
         if ($activeBackgroundImageUrl && $activeBackgroundImageStyle === []) {

@@ -748,6 +748,15 @@ section {
     scrollbar-width: thin;
 }
 
+body[data-background-image="true"] .content-shell {
+    background-color: transparent;
+    background-image: linear-gradient(to bottom, var(--header-content-bridge-bg) 0%, transparent 100%);
+    background-repeat: no-repeat;
+    background-size: 100% 5%;
+    background-position: top left;
+    background-attachment: scroll;
+}
+
 .site-footer .footer-row {
     width: auto;
     max-width: min(
