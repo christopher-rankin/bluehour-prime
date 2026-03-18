@@ -556,9 +556,10 @@ p {
     inset: 0;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.55rem;
+    grid-auto-rows: 62px;
+    gap: 0.65rem;
     align-content: start;
-    padding: 0.8rem 0.8rem 2.65rem;
+    padding: 0.75rem 0.75rem 3.3rem;
     background:
         linear-gradient(140deg, color-mix(in srgb, var(--theme-preview-bg-glow) 88%, var(--theme-preview-page-bg) 12%), var(--theme-preview-card) 48%, color-mix(in srgb, var(--theme-preview-page-bg) 80%, var(--theme-preview-bg-glow) 20%));
 }
@@ -568,7 +569,7 @@ p {
     display: block;
     overflow: hidden;
     min-width: 0;
-    aspect-ratio: 1 / 1;
+    height: 100%;
     border: 1px solid color-mix(in srgb, var(--theme-preview-border) 92%, transparent);
     border-radius: calc(var(--theme-preview-radius, var(--box-radius-sm)) - 1px);
     background: color-mix(in srgb, var(--theme-preview-card) 84%, white 16%);
@@ -705,6 +706,7 @@ p {
 .theme-color-field {
     display: grid;
     gap: 0.22rem;
+    align-content: start;
     cursor: default;
     min-width: 0;
 }
@@ -719,7 +721,7 @@ p {
     display: grid;
     grid-template-columns: 54px minmax(0, 1fr);
     gap: 0.55rem;
-    align-items: center;
+    align-items: start;
 }
 
 .theme-color-description {
@@ -912,6 +914,8 @@ p {
 
     .theme-editor-live-preview-media {
         grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-auto-rows: 56px;
+        padding-bottom: 4.2rem;
     }
 
     .theme-editor-live-preview-photo-card--four {

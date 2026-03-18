@@ -30,7 +30,7 @@ class AdminThemeManagementTest extends TestCase
             ->assertOk()
             ->assertSee('Modifying '.$theme->label)
             ->assertSee($theme->label)
-            ->assertSeeInOrder(['Preview', 'Theme Colors', 'Theme Settings', 'Background Texture'])
+            ->assertSeeInOrder(['Preview', 'Theme Colors', 'Theme Settings', 'Background Texture', 'Background Asset'])
             ->assertSee('Theme Name')
             ->assertSee('Used for primary buttons and highlighted actions.')
             ->assertSee('Primary Action')
