@@ -648,6 +648,32 @@ class ExampleTest extends TestCase
         $this->assertStringContainsString('loading="lazy"', (string) $response->json('html'));
     }
 
+    public function test_widget_settings_can_toggle_drop_shadow(): void
+    {
+        $user = User::factory()->create();
+
+        $user->homepage_widget_layout = [
+            ['id' => 'quick_upload-1', 'type' => 'quick_upload', 'x' => 0, 'y' => 0, 'w' => 12, 'h' => 8],
+        ];
+        $user->save();
+
+        $response = $this->actingAs($user)->putJson(route('home.widget.settings', ['widgetId' => 'quick_upload-1']), [
+            'settings' => [
+                'show_shadow' => true,
+            ],
+        ]);
+
+        $response->assertOk();
+        $response->assertJsonPath('preference.settings.show_shadow', true);
+
+        $preference = HomeWidgetPreference::query()
+            ->where('user_id', $user->id)
+            ->where('widget_id', 'quick_upload-1')
+            ->firstOrFail();
+
+        $this->assertTrue((bool) ($preference->settings_json['show_shadow'] ?? false));
+    }
+
     public function test_gallery_updates_widget_can_filter_by_recent_days(): void
     {
         $user = User::factory()->create();

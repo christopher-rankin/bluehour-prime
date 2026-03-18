@@ -141,9 +141,13 @@
                                         <span class="theme-editor-live-preview-text theme-editor-live-preview-text--link" data-theme-preview-tooltip data-token-key="link" data-token-label="Link" style="--line-width: 32%; --line-height: 4px;"></span>
                                         <span class="theme-editor-live-preview-text theme-editor-live-preview-text--visited" data-theme-preview-tooltip data-token-key="link-visited" data-token-label="Visited Link" style="--line-width: 24%; --line-height: 5px;"></span>
                                     </div>
-                                    <div class="theme-editor-live-preview-photo-row">
-                                        <span class="theme-editor-live-preview-photo-frame" data-theme-preview-tooltip data-token-key="border" data-token-label="Frame / Border"></span>
-                                        <span class="theme-editor-live-preview-photo-frame" data-theme-preview-tooltip data-token-key="border" data-token-label="Frame / Border"></span>
+                                    <div class="theme-editor-live-preview-button-row">
+                                        <span class="theme-editor-live-preview-button theme-editor-live-preview-button--mini" data-theme-preview-tooltip data-token-key="accent" data-token-label="Primary Action">
+                                            <span class="theme-editor-live-preview-button-line" data-theme-preview-tooltip data-token-key="button-ink" data-token-label="Button Text"></span>
+                                        </span>
+                                        <span class="theme-editor-live-preview-button theme-editor-live-preview-button--mini" data-theme-preview-tooltip data-token-key="accent" data-token-label="Primary Action">
+                                            <span class="theme-editor-live-preview-button-line" data-theme-preview-tooltip data-token-key="button-ink" data-token-label="Button Text"></span>
+                                        </span>
                                     </div>
                                     <span class="theme-editor-live-preview-button" data-theme-preview-tooltip data-token-key="accent" data-token-label="Primary Action">
                                         <span class="theme-editor-live-preview-button-text" data-theme-preview-tooltip data-token-key="button-ink" data-token-label="Button Text">Go</span>

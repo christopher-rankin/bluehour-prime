@@ -280,6 +280,7 @@ class HomeController extends Controller
             'settings.recent_days' => ['nullable', 'integer', Rule::in(self::RECENT_UPLOAD_DAY_OPTIONS)],
             'settings.image_scope' => ['nullable', 'string', Rule::in(self::IMAGE_OF_DAY_SOURCES)],
             'settings.archive_source' => ['nullable', 'string', Rule::in(self::MY_ARCHIVES_SOURCES)],
+            'settings.show_shadow' => ['nullable', 'boolean'],
         ]);
 
         $settings = $this->normalizedWidgetSettings($user, $widgetType, (array) ($data['settings'] ?? []));
@@ -580,6 +581,8 @@ class HomeController extends Controller
 
     private function normalizedWidgetSettings(?User $user, string $widgetType, array $settings): array
     {
+        $showShadow = $this->normalizedWidgetShowShadow($settings['show_shadow'] ?? null);
+
         if ($widgetType === 'archive_viewer') {
             $galleryReference = $this->normalizedAccessibleGalleryReference(
                 $user,
@@ -592,34 +595,46 @@ class HomeController extends Controller
                 'gallery_uuid_v7' => $galleryReference['uuid_v7'],
                 'title_mode' => $this->normalizedArchiveViewerTitleMode($settings['title_mode'] ?? null),
                 'custom_title' => $this->normalizedArchiveViewerCustomTitle($settings['custom_title'] ?? null),
+                'show_shadow' => $showShadow,
             ];
         }
 
         if ($widgetType === 'recent_uploads') {
             return [
                 'recent_days' => $this->normalizedRecentUploadDays($settings['recent_days'] ?? null),
+                'show_shadow' => $showShadow,
             ];
         }
 
         if ($widgetType === 'gallery_updates') {
             return [
                 'recent_days' => $this->normalizedRecentUploadDays($settings['recent_days'] ?? null),
+                'show_shadow' => $showShadow,
             ];
         }
 
         if ($widgetType === 'image_of_day') {
             return [
                 'image_scope' => $this->normalizedImageOfDayScope($settings['image_scope'] ?? null),
+                'show_shadow' => $showShadow,
             ];
         }
 
         if ($widgetType === 'my_archives') {
             return [
                 'archive_source' => $this->normalizedMyArchivesSource($settings['archive_source'] ?? null),
+                'show_shadow' => $showShadow,
             ];
         }
 
-        return $settings;
+        return [
+            'show_shadow' => $showShadow,
+        ];
+    }
+
+    private function normalizedWidgetShowShadow(mixed $showShadow): bool
+    {
+        return filter_var($showShadow, FILTER_VALIDATE_BOOL) ?? false;
     }
 
     private function normalizedArchiveViewerTitleMode(mixed $mode): string
