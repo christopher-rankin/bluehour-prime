@@ -727,10 +727,10 @@ section {
     background-color: transparent;
     background-image: linear-gradient(
         to bottom,
-        color-mix(in srgb, var(--header-content-bridge-bg) 78%, transparent) 0%,
-        color-mix(in srgb, var(--page-bg) 64%, transparent) 4.5rem,
-        color-mix(in srgb, var(--page-bg) 82%, transparent) 10rem,
-        color-mix(in srgb, var(--page-bg) 86%, transparent) 100%
+        color-mix(in srgb, var(--header-content-bridge-bg) 62%, transparent) 0%,
+        color-mix(in srgb, var(--page-bg) 42%, transparent) 4.5rem,
+        color-mix(in srgb, var(--page-bg) 50%, transparent) 10rem,
+        color-mix(in srgb, var(--page-bg) 58%, transparent) 100%
     );
     background-repeat: no-repeat;
     background-size: 100% 100%;
@@ -746,10 +746,10 @@ body[data-background-image="true"] .content-shell {
     background-color: transparent;
     background-image: linear-gradient(
         to bottom,
-        color-mix(in srgb, var(--header-content-bridge-bg) 52%, transparent) 0%,
-        color-mix(in srgb, var(--page-bg) 28%, transparent) 4.5rem,
-        color-mix(in srgb, var(--page-bg) 42%, transparent) 10rem,
-        color-mix(in srgb, var(--page-bg) 50%, transparent) 100%
+        color-mix(in srgb, var(--header-content-bridge-bg) 42%, transparent) 0%,
+        color-mix(in srgb, var(--page-bg) 18%, transparent) 4.5rem,
+        color-mix(in srgb, var(--page-bg) 28%, transparent) 10rem,
+        color-mix(in srgb, var(--page-bg) 36%, transparent) 100%
     );
     background-repeat: no-repeat;
     background-size: 100% 100%;
