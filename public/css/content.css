@@ -554,11 +554,13 @@ p {
 }
 
 .theme-editor-live-preview-button-text {
-    display: block;
-    width: 28px;
-    height: 3px;
-    border-radius: 999px;
-    background: var(--theme-preview-button-ink);
+    display: inline-block;
+    color: var(--theme-preview-button-ink);
+    font-size: 0.58rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
 }
 
 .theme-editor-live-preview-media {
@@ -832,10 +834,15 @@ p {
     margin: 0.2rem 0 1rem;
 }
 
+.theme-background-asset-card {
+    position: relative;
+}
+
 .theme-background-asset-option {
     display: grid;
     gap: 0.45rem;
     align-content: start;
+    height: 100%;
     border: 1px solid var(--border);
     border-radius: var(--box-radius-lg);
     background: color-mix(in srgb, var(--card) 94%, white 6%);
@@ -846,6 +853,17 @@ p {
 .theme-background-asset-option input {
     width: auto;
     margin: 0;
+}
+
+.theme-background-asset-delete {
+    top: 6px;
+    right: 6px;
+}
+
+.theme-background-asset-card:hover .theme-background-asset-delete,
+.theme-background-asset-card:focus-within .theme-background-asset-delete {
+    opacity: 1;
+    pointer-events: auto;
 }
 
 .theme-background-asset-option:has(input:checked) {

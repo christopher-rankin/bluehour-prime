@@ -44,22 +44,37 @@ body {
     flex-direction: column;
     margin: 0;
     position: relative;
+    isolation: isolate;
     font-family: "Avenir Next", "Segoe UI", sans-serif;
     color: var(--ink);
     background-color: var(--page-bg, rgb(19, 13, 48));
     background-image:
         linear-gradient(180deg, rgb(255 255 255 / 0.035), rgb(0 0 0 / 0.18)),
-        var(--site-background-page-layer, var(--site-background-layer, none));
-    background-size: auto, var(--site-background-page-size, var(--site-background-size, cover));
-    background-repeat: no-repeat, var(--site-background-page-repeat, var(--site-background-repeat, no-repeat));
+        var(--site-background-layer, none);
+    background-size: auto, var(--site-background-size, cover);
+    background-repeat: no-repeat, var(--site-background-repeat, no-repeat);
     background-position: center top, center center;
     background-attachment: scroll, fixed;
     overflow: hidden;
 }
 
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: var(--site-background-image-layer, none);
+    background-size: var(--site-background-image-size, cover);
+    background-repeat: no-repeat;
+    background-position: var(--site-background-image-position, center center);
+    background-attachment: fixed;
+    opacity: var(--site-background-image-opacity, 1);
+}
+
 body.is-dashboard-edit-mode {
-    --site-background-page-layer: none;
     --site-background-header-layer: none;
+    --site-background-image-layer: none;
     --site-background-layer: none;
 }
 
@@ -75,9 +90,7 @@ body.is-dashboard-edit-mode {
 }
 
 body[data-background-image="true"] {
-    --site-background-page-layer: var(--site-background-image);
-    --site-background-page-size: cover;
-    --site-background-page-repeat: no-repeat;
+    --site-background-image-layer: var(--site-background-image);
     --site-background-header-layer: none;
 }
 

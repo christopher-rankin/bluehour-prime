@@ -59,6 +59,14 @@
     $previewLogoUrl = asset('images/bluehour_atlas_icon/bluehour_atlas_256.png');
     $selectedBackgroundTexture = old('background_texture', $theme->background_texture);
     $selectedBackgroundAsset = old('theme_background_asset_uuid_v7', $theme->backgroundAsset?->uuid_v7_text);
+    $selectedBackgroundAssetRecord = $backgroundAssets->first(
+        fn ($asset) => $asset->uuid_v7_text === $selectedBackgroundAsset
+    );
+    $selectedBackgroundAssetWidth = old('background_asset_width_percent', $selectedBackgroundAssetRecord?->width_percent ?? 100);
+    $selectedBackgroundAssetHeight = old('background_asset_height_percent', $selectedBackgroundAssetRecord?->height_percent ?? 100);
+    $selectedBackgroundAssetPositionX = old('background_asset_position_x_percent', $selectedBackgroundAssetRecord?->position_x_percent ?? 50);
+    $selectedBackgroundAssetPositionY = old('background_asset_position_y_percent', $selectedBackgroundAssetRecord?->position_y_percent ?? 50);
+    $selectedBackgroundAssetOpacity = old('background_asset_opacity', $selectedBackgroundAssetRecord?->opacity ?? 1);
 @endphp
 <section class="form-shell account-settings-shell theme-editor-shell">
     <div class="section-head">
@@ -138,7 +146,7 @@
                                         <span class="theme-editor-live-preview-photo-frame" data-theme-preview-tooltip data-token-key="border" data-token-label="Frame / Border"></span>
                                     </div>
                                     <span class="theme-editor-live-preview-button" data-theme-preview-tooltip data-token-key="accent" data-token-label="Primary Action">
-                                        <span class="theme-editor-live-preview-button-text" data-theme-preview-tooltip data-token-key="button-ink" data-token-label="Button Text"></span>
+                                        <span class="theme-editor-live-preview-button-text" data-theme-preview-tooltip data-token-key="button-ink" data-token-label="Button Text">Go</span>
                                     </span>
                                 </div>
                             </article>
@@ -320,37 +328,143 @@
                 </section>
 
                 <section class="panel">
-                    <h2>Background Asset</h2>
-                    <div class="theme-background-asset-grid">
-                        <label class="theme-background-asset-option theme-background-asset-option--none">
-                            <input type="radio" name="theme_background_asset_uuid_v7" value="" @checked($selectedBackgroundAsset === null || $selectedBackgroundAsset === '')>
-                            <span class="theme-background-asset-thumb theme-background-asset-thumb--empty">No image</span>
-                            <span class="theme-background-asset-meta">
-                                <strong>None</strong>
-                                <span>Use only the selected texture and theme colors.</span>
-                            </span>
-                        </label>
+                    <h2>Background Image</h2>
+                    <p class="meta">Theme textures and theme background images can now be combined together.</p>
+                    <div class="theme-background-asset-grid" data-theme-background-asset-grid>
+                        <div class="theme-background-asset-card">
+                            <label class="theme-background-asset-option theme-background-asset-option--none">
+                                <input
+                                    type="radio"
+                                    name="theme_background_asset_uuid_v7"
+                                    value=""
+                                    data-theme-background-asset-option="none"
+                                    data-preview-url=""
+                                    @checked($selectedBackgroundAsset === null || $selectedBackgroundAsset === '')
+                                >
+                                <span class="theme-background-asset-thumb theme-background-asset-thumb--empty">No image</span>
+                                <span class="theme-background-asset-meta">
+                                    <strong>None</strong>
+                                    <span>Use only the selected texture and theme colors.</span>
+                                </span>
+                            </label>
+                        </div>
                         @foreach ($backgroundAssets as $asset)
                             @php
                                 $thumbUrl = $asset->image ? route('library.images.thumb', $asset->image) : null;
+                                $previewUrl = $asset->image ? route('theme.background-image', $asset) : null;
                             @endphp
-                            <label class="theme-background-asset-option">
-                                <input type="radio" name="theme_background_asset_uuid_v7" value="{{ $asset->uuid_v7_text }}" @checked($selectedBackgroundAsset === $asset->uuid_v7_text)>
-                                @if ($thumbUrl)
-                                    <img class="theme-background-asset-thumb" src="{{ $thumbUrl }}" alt="{{ $asset->label }} thumbnail">
-                                @else
-                                    <span class="theme-background-asset-thumb theme-background-asset-thumb--empty">No preview</span>
-                                @endif
-                                <span class="theme-background-asset-meta">
-                                    <strong>{{ $asset->label }}</strong>
-                                    <span>{{ $asset->asset_key }}</span>
-                                </span>
-                            </label>
+                            <div class="theme-background-asset-card" data-theme-background-asset-card>
+                                <button
+                                    type="button"
+                                    class="quick-upload-thumb-discard recent-upload-delete theme-background-asset-delete"
+                                    data-theme-background-asset-delete
+                                    data-delete-url="{{ route('admin.themes.background-assets.destroy', [$theme, $asset]) }}"
+                                    data-asset-label="{{ $asset->label }}"
+                                    aria-label="Delete {{ $asset->label }}"
+                                    title="Delete {{ $asset->label }}"
+                                >
+                                    &times;
+                                </button>
+                                <label class="theme-background-asset-option">
+                                    <input
+                                        type="radio"
+                                        name="theme_background_asset_uuid_v7"
+                                        value="{{ $asset->uuid_v7_text }}"
+                                        data-theme-background-asset-option="asset"
+                                        data-preview-url="{{ $previewUrl }}"
+                                        data-width-percent="{{ $asset->width_percent ?? 100 }}"
+                                        data-height-percent="{{ $asset->height_percent ?? 100 }}"
+                                        data-position-x-percent="{{ $asset->position_x_percent ?? 50 }}"
+                                        data-position-y-percent="{{ $asset->position_y_percent ?? 50 }}"
+                                        data-opacity="{{ $asset->opacity ?? 1 }}"
+                                        @checked($selectedBackgroundAsset === $asset->uuid_v7_text)
+                                    >
+                                    @if ($thumbUrl)
+                                        <img class="theme-background-asset-thumb" src="{{ $thumbUrl }}" alt="{{ $asset->label }} thumbnail">
+                                    @else
+                                        <span class="theme-background-asset-thumb theme-background-asset-thumb--empty">No preview</span>
+                                    @endif
+                                    <span class="theme-background-asset-meta">
+                                        <strong>{{ $asset->label }}</strong>
+                                        <span>{{ $asset->asset_key }}</span>
+                                    </span>
+                                </label>
+                            </div>
                         @endforeach
                     </div>
 
                     <fieldset class="theme-token-fieldset">
-                        <legend>Upload Background Asset</legend>
+                        <legend>Selected Background Image Settings</legend>
+                        <div class="theme-editor-grid">
+                            <label>Width (%)
+                                <input
+                                    type="number"
+                                    name="background_asset_width_percent"
+                                    min="1"
+                                    max="400"
+                                    step="1"
+                                    value="{{ $selectedBackgroundAssetWidth }}"
+                                    data-theme-background-attr="width"
+                                    @disabled(! $selectedBackgroundAssetRecord)
+                                >
+                            </label>
+
+                            <label>Height (%)
+                                <input
+                                    type="number"
+                                    name="background_asset_height_percent"
+                                    min="1"
+                                    max="400"
+                                    step="1"
+                                    value="{{ $selectedBackgroundAssetHeight }}"
+                                    data-theme-background-attr="height"
+                                    @disabled(! $selectedBackgroundAssetRecord)
+                                >
+                            </label>
+
+                            <label>Start X (%)
+                                <input
+                                    type="number"
+                                    name="background_asset_position_x_percent"
+                                    min="0"
+                                    max="100"
+                                    step="1"
+                                    value="{{ $selectedBackgroundAssetPositionX }}"
+                                    data-theme-background-attr="position-x"
+                                    @disabled(! $selectedBackgroundAssetRecord)
+                                >
+                            </label>
+
+                            <label>Start Y (%)
+                                <input
+                                    type="number"
+                                    name="background_asset_position_y_percent"
+                                    min="0"
+                                    max="100"
+                                    step="1"
+                                    value="{{ $selectedBackgroundAssetPositionY }}"
+                                    data-theme-background-attr="position-y"
+                                    @disabled(! $selectedBackgroundAssetRecord)
+                                >
+                            </label>
+
+                            <label>Opacity
+                                <input
+                                    type="number"
+                                    name="background_asset_opacity"
+                                    min="0"
+                                    max="1"
+                                    step="0.05"
+                                    value="{{ $selectedBackgroundAssetOpacity }}"
+                                    data-theme-background-attr="opacity"
+                                    @disabled(! $selectedBackgroundAssetRecord)
+                                >
+                            </label>
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="theme-token-fieldset">
+                        <legend>Upload Background Image</legend>
                         <div class="theme-editor-grid">
                             <label>Asset Label
                                 <input type="text" name="asset_label" form="theme-background-upload-form" value="{{ old('asset_label') }}" placeholder="Qo'noS skyline">
@@ -371,8 +485,8 @@
                             <input type="hidden" name="assign_uploaded_asset" form="theme-background-upload-form" value="0">
                             <input type="checkbox" name="assign_uploaded_asset" form="theme-background-upload-form" value="1" checked>
                             <span>
-                                <strong>Assign uploaded asset to this theme</strong><br>
-                                Use the new upload as this theme's selected background asset right away.
+                                <strong>Assign uploaded image to this theme</strong><br>
+                                Use the new upload as this theme's selected background image right away.
                             </span>
                         </label>
 

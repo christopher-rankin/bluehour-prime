@@ -174,6 +174,11 @@ class AdminController extends Controller
             'sort_order' => ['required', 'integer', 'min:0', 'max:9999'],
             'background_texture' => ['nullable', Rule::in($textureKeys)],
             'theme_background_asset_uuid_v7' => ['nullable', 'uuid'],
+            'background_asset_width_percent' => ['nullable', 'numeric', 'min:1', 'max:400'],
+            'background_asset_height_percent' => ['nullable', 'numeric', 'min:1', 'max:400'],
+            'background_asset_position_x_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'background_asset_position_y_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'background_asset_opacity' => ['nullable', 'numeric', 'min:0', 'max:1'],
             'is_active' => ['nullable', 'boolean'],
             'tokens' => ['required', 'array', 'min:1'],
             'tokens.*' => ['nullable', 'string', 'max:255'],
@@ -205,6 +210,16 @@ class AdminController extends Controller
             'is_active' => (bool) ($data['is_active'] ?? false),
             'tokens' => $tokens,
         ]);
+
+        if ($asset) {
+            $asset->update([
+                'width_percent' => (float) ($data['background_asset_width_percent'] ?? ($asset->width_percent ?? 100)),
+                'height_percent' => (float) ($data['background_asset_height_percent'] ?? ($asset->height_percent ?? 100)),
+                'position_x_percent' => (float) ($data['background_asset_position_x_percent'] ?? ($asset->position_x_percent ?? 50)),
+                'position_y_percent' => (float) ($data['background_asset_position_y_percent'] ?? ($asset->position_y_percent ?? 50)),
+                'opacity' => (float) ($data['background_asset_opacity'] ?? ($asset->opacity ?? 1)),
+            ]);
+        }
 
         return redirect()
             ->route('admin.themes.edit', $theme->fresh())
@@ -238,6 +253,8 @@ class AdminController extends Controller
             'image_id' => $image->id,
             'theme_definition_uuid_v7' => $theme->uuid_v7,
             'fit' => 'cover',
+            'width_percent' => 100,
+            'height_percent' => 100,
             'position_x_percent' => 50,
             'position_y_percent' => 50,
             'opacity' => 1,
@@ -258,6 +275,34 @@ class AdminController extends Controller
         return redirect()
             ->route('admin.themes.edit', $theme->fresh())
             ->with('status', 'Background asset uploaded.');
+    }
+
+    public function destroyThemeBackgroundAsset(Request $request, ThemeDefinition $theme, ThemeBackgroundAsset $asset)
+    {
+        if ((string) $asset->theme_definition_uuid_v7 !== (string) $theme->uuid_v7) {
+            abort(404);
+        }
+
+        if ((string) $theme->theme_background_asset_uuid_v7 === (string) $asset->uuid_v7) {
+            $theme->update([
+                'theme_background_asset_id' => null,
+                'theme_background_asset_uuid_v7' => null,
+            ]);
+        }
+
+        $asset->delete();
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'deleted' => true,
+                'asset_id' => $asset->id,
+                'asset_uuid_v7' => $asset->uuid_v7_text,
+            ]);
+        }
+
+        return redirect()
+            ->route('admin.themes.edit', $theme->fresh())
+            ->with('status', 'Background image deleted.');
     }
 
     public function editGalleryMetadata(Gallery $gallery)

@@ -50,6 +50,7 @@ Route::middleware('auth')->group(function (): void {
     Route::put('/account/background-preference', [AccountController::class, 'updateBackgroundPreference'])->name('account.background.preference');
     Route::get('/account/background-gallery-images', [AccountController::class, 'backgroundGalleryImages'])->name('account.background.gallery-images');
     Route::get('/account/background-image', [AccountController::class, 'backgroundImage'])->name('account.background-image');
+    Route::get('/theme-background-assets/{asset}/image', [AccountController::class, 'themeBackgroundImage'])->name('theme.background-image');
 
     Route::redirect('/galleries/create', '/archives/create', 301);
     Route::get('/archives/create', [GalleryController::class, 'create'])->name('galleries.create');
@@ -100,4 +101,5 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/themes/{theme}/edit', [AdminController::class, 'editTheme'])->name('themes.edit');
     Route::put('/themes/{theme}', [AdminController::class, 'updateTheme'])->name('themes.update');
     Route::post('/themes/{theme}/background-assets', [AdminController::class, 'uploadThemeBackgroundAsset'])->name('themes.background-assets.store');
+    Route::delete('/themes/{theme}/background-assets/{asset}', [AdminController::class, 'destroyThemeBackgroundAsset'])->name('themes.background-assets.destroy');
 });

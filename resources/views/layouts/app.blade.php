@@ -10,6 +10,7 @@
     $activeBackgroundImageUrl = null;
     $activeBackgroundSource = 'none';
     $themeBackgroundTexture = null;
+    $activeBackgroundImageStyle = [];
 
     $route = request()->route();
     $routeName = $route?->getName() ?? '';
@@ -56,6 +57,7 @@
 
         $avatarTooltip = $formattedName."\n".$currentUser->email;
         $themeBackgroundTexture = $themeService->backgroundTextureFor($activeTheme);
+        $themeBackgroundAsset = $themeService->backgroundAssetFor($activeTheme);
 
         if ($currentUser->hasPreferredBackgroundImage()) {
             $activeBackgroundImageUrl = route('account.background-image', ['v' => $currentUser->updated_at?->timestamp ?? 0]);
@@ -63,8 +65,29 @@
         } elseif ($currentUser->preferredBackgroundTexture()) {
             $activeBackgroundTexture = $currentUser->preferredBackgroundTexture();
             $activeBackgroundSource = 'texture';
-        } elseif ($themeBackgroundTexture) {
-            $activeBackgroundTexture = $themeBackgroundTexture;
+        } else {
+            if ($themeBackgroundTexture) {
+                $activeBackgroundTexture = $themeBackgroundTexture;
+                $activeBackgroundSource = 'texture';
+            }
+
+            if (is_array($themeBackgroundAsset) && filled($themeBackgroundAsset['image_url'] ?? null)) {
+                $activeBackgroundImageUrl = (string) $themeBackgroundAsset['image_url'];
+                $activeBackgroundSource = $activeBackgroundSource === 'texture' ? 'theme' : 'image';
+                $activeBackgroundImageStyle = [
+                    '--site-background-image-size: '.((float) ($themeBackgroundAsset['width_percent'] ?? 100)).'% '.((float) ($themeBackgroundAsset['height_percent'] ?? 100)).'%',
+                    '--site-background-image-position: '.((float) ($themeBackgroundAsset['position_x_percent'] ?? 50)).'% '.((float) ($themeBackgroundAsset['position_y_percent'] ?? 50)).'%',
+                    '--site-background-image-opacity: '.((float) ($themeBackgroundAsset['opacity'] ?? 1)),
+                ];
+            }
+        }
+
+        if ($activeBackgroundImageUrl && $activeBackgroundImageStyle === []) {
+            $activeBackgroundImageStyle = [
+                '--site-background-image-size: cover',
+                '--site-background-image-position: center center',
+                '--site-background-image-opacity: 1',
+            ];
         }
 
         if ($headerStatsContent === '' && ! $isGuestHome) {
@@ -154,7 +177,7 @@
     data-background-texture="{{ $activeBackgroundTexture ?? '' }}"
     data-theme-background-texture="{{ $themeBackgroundTexture ?? '' }}"
     @if ($activeBackgroundImageUrl)
-        style="--site-background-image: url('{{ $activeBackgroundImageUrl }}');"
+        style="--site-background-image: url('{{ $activeBackgroundImageUrl }}'); {{ implode('; ', $activeBackgroundImageStyle) }};"
     @endif
 >
 <header class="site-header">

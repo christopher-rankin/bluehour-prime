@@ -6,6 +6,7 @@ use App\Models\Gallery;
 use App\Models\GalleryImage;
 use App\Models\Image;
 use App\Models\ImageVariant;
+use App\Models\ThemeBackgroundAsset;
 use App\Models\User;
 use App\Services\AvatarService;
 use App\Services\ThemeService;
@@ -709,6 +710,37 @@ class AccountController extends Controller
 
         return response()->file($disk->path($user->background_image_path), [
             'Cache-Control' => 'public, max-age=86400',
+        ]);
+    }
+
+    public function themeBackgroundImage(Request $request, ThemeBackgroundAsset $asset)
+    {
+        if (! $request->user()) {
+            abort(404);
+        }
+
+        $imageUuid = $asset->image_uuid_v7;
+        if (! $imageUuid) {
+            abort(404);
+        }
+
+        $variant = ImageVariant::query()
+            ->where('image_uuid_v7', $imageUuid)
+            ->where('variant_type', 'display')
+            ->first()
+            ?: ImageVariant::query()
+                ->where('image_uuid_v7', $imageUuid)
+                ->where('variant_type', 'thumb')
+                ->first();
+
+        if (! $variant || empty($variant->binary_blob)) {
+            abort(404);
+        }
+
+        return response($variant->binary_blob, 200, [
+            'Content-Type' => $variant->mime_type ?: 'image/jpeg',
+            'Content-Length' => (string) strlen($variant->binary_blob),
+            'Cache-Control' => 'private, max-age=3600',
         ]);
     }
 

@@ -57,6 +57,16 @@ class ThemeService
             : null;
     }
 
+    public function backgroundAssetFor(?string $themeKey): ?array
+    {
+        $definition = $this->definitionFor($themeKey);
+        $asset = $definition['background_asset'] ?? null;
+
+        return is_array($asset)
+            ? $asset
+            : null;
+    }
+
     public function definitionFor(?string $themeKey): array
     {
         $definitions = $this->definitions();
@@ -74,6 +84,7 @@ class ThemeService
         }
 
         $definitions = ThemeDefinition::query()
+            ->with('backgroundAsset.image')
             ->where('is_active', true)
             ->orderBy('sort_order')
             ->orderBy('label')
@@ -82,6 +93,7 @@ class ThemeService
                 $theme->key => [
                     'label' => $theme->label,
                     'background_texture' => $theme->background_texture,
+                    'background_asset' => $this->normalizedBackgroundAsset($theme),
                     'tokens' => is_array($theme->tokens) ? $theme->tokens : [],
                 ],
             ]);
@@ -100,12 +112,31 @@ class ThemeService
             : $themeKey;
     }
 
+    private function normalizedBackgroundAsset(ThemeDefinition $theme): ?array
+    {
+        $asset = $theme->backgroundAsset;
+        if (! $asset || ! $asset->image_uuid_v7) {
+            return null;
+        }
+
+        return [
+            'uuid_v7' => $asset->uuid_v7_text,
+            'image_url' => route('theme.background-image', $asset),
+            'width_percent' => (float) ($asset->width_percent ?? 100),
+            'height_percent' => (float) ($asset->height_percent ?? 100),
+            'position_x_percent' => (float) ($asset->position_x_percent ?? 50),
+            'position_y_percent' => (float) ($asset->position_y_percent ?? 50),
+            'opacity' => (float) ($asset->opacity ?? 1),
+        ];
+    }
+
     private function fallbackDefinitions(): array
     {
         return [
             'bluehour-atlas' => [
                 'label' => 'Bluehour Atlas',
                 'background_texture' => null,
+                'background_asset' => null,
                 'tokens' => [
                     'bg' => '#0a061e',
                     'page-bg' => '#130d30',

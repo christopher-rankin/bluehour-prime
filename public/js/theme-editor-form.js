@@ -8,6 +8,14 @@
     const previewName = document.querySelector('[data-theme-preview-name]');
     const radiusInput = document.querySelector('[data-theme-radius-input]');
     const previewTooltipBox = document.querySelector('[data-theme-preview-tooltip-box]');
+    const body = document.body;
+    const backgroundAssetGrid = document.querySelector('[data-theme-background-asset-grid]');
+    const backgroundWidthInput = document.querySelector('[data-theme-background-attr="width"]');
+    const backgroundHeightInput = document.querySelector('[data-theme-background-attr="height"]');
+    const backgroundPositionXInput = document.querySelector('[data-theme-background-attr="position-x"]');
+    const backgroundPositionYInput = document.querySelector('[data-theme-background-attr="position-y"]');
+    const backgroundOpacityInput = document.querySelector('[data-theme-background-attr="opacity"]');
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
 
     if (!(form instanceof HTMLFormElement) || !(saveButton instanceof HTMLButtonElement)) {
         return;
@@ -32,6 +40,7 @@
     const pickerByToken = new Map();
     const textByToken = new Map();
     const initialTokenValues = new Map();
+    const initialBackgroundAssetValues = new Map();
     const previewTooltipTargets = Array.from(document.querySelectorAll('[data-theme-preview-tooltip]'));
     let activeTooltipTarget = null;
 
@@ -51,7 +60,25 @@
         initialTokenValues.set(tokenKey, field.value);
     });
 
+    backgroundAssetFields().forEach(function (field) {
+        if (!(field instanceof HTMLInputElement)) {
+            return;
+        }
+
+        initialBackgroundAssetValues.set(field.value, {
+            widthPercent: field.dataset.widthPercent || '',
+            heightPercent: field.dataset.heightPercent || '',
+            positionXPercent: field.dataset.positionXPercent || '',
+            positionYPercent: field.dataset.positionYPercent || '',
+            opacity: field.dataset.opacity || '',
+        });
+    });
+
     function serializeField(field) {
+        if (field.disabled) {
+            return '';
+        }
+
         if (field instanceof HTMLInputElement) {
             if (field.type === 'checkbox' || field.type === 'radio') {
                 return field.checked ? '1' : '0';
@@ -163,6 +190,181 @@
         preview.style.setProperty('--theme-preview-radius', radiusInput.value.trim() || '10px');
     }
 
+    function backgroundTextureFields() {
+        return Array.from(form.querySelectorAll('input[name="background_texture"]'));
+    }
+
+    function backgroundAssetFields() {
+        return Array.from(form.querySelectorAll('input[name="theme_background_asset_uuid_v7"]'));
+    }
+
+    function selectedBackgroundTexture() {
+        const checked = backgroundTextureFields().find(function (field) {
+            return field instanceof HTMLInputElement && field.checked;
+        });
+
+        return checked instanceof HTMLInputElement ? checked.value : '';
+    }
+
+    function selectedBackgroundAssetField() {
+        return backgroundAssetFields().find(function (field) {
+            return field instanceof HTMLInputElement && field.checked;
+        }) || null;
+    }
+
+    function selectedBackgroundAssetIsImage() {
+        const field = selectedBackgroundAssetField();
+
+        return field instanceof HTMLInputElement
+            && field.dataset.themeBackgroundAssetOption === 'asset'
+            && Boolean(field.dataset.previewUrl);
+    }
+
+    function setBackgroundAttributeFieldsEnabled(enabled) {
+        [
+            backgroundWidthInput,
+            backgroundHeightInput,
+            backgroundPositionXInput,
+            backgroundPositionYInput,
+            backgroundOpacityInput,
+        ].forEach(function (field) {
+            if (field instanceof HTMLInputElement) {
+                field.disabled = !enabled;
+
+                if (!enabled) {
+                    field.value = '';
+                }
+            }
+        });
+    }
+
+    function syncBackgroundAttributeFieldsFromSelection() {
+        const field = selectedBackgroundAssetField();
+
+        if (!(field instanceof HTMLInputElement) || field.dataset.themeBackgroundAssetOption !== 'asset') {
+            setBackgroundAttributeFieldsEnabled(false);
+            return;
+        }
+
+        setBackgroundAttributeFieldsEnabled(true);
+
+        if (backgroundWidthInput instanceof HTMLInputElement) {
+            backgroundWidthInput.value = field.dataset.widthPercent || '100';
+        }
+
+        if (backgroundHeightInput instanceof HTMLInputElement) {
+            backgroundHeightInput.value = field.dataset.heightPercent || '100';
+        }
+
+        if (backgroundPositionXInput instanceof HTMLInputElement) {
+            backgroundPositionXInput.value = field.dataset.positionXPercent || '50';
+        }
+
+        if (backgroundPositionYInput instanceof HTMLInputElement) {
+            backgroundPositionYInput.value = field.dataset.positionYPercent || '50';
+        }
+
+        if (backgroundOpacityInput instanceof HTMLInputElement) {
+            backgroundOpacityInput.value = field.dataset.opacity || '1';
+        }
+    }
+
+    function syncSelectedBackgroundAssetDataset() {
+        const field = selectedBackgroundAssetField();
+
+        if (!(field instanceof HTMLInputElement) || field.dataset.themeBackgroundAssetOption !== 'asset') {
+            return;
+        }
+
+        if (backgroundWidthInput instanceof HTMLInputElement) {
+            field.dataset.widthPercent = backgroundWidthInput.value || '100';
+        }
+
+        if (backgroundHeightInput instanceof HTMLInputElement) {
+            field.dataset.heightPercent = backgroundHeightInput.value || '100';
+        }
+
+        if (backgroundPositionXInput instanceof HTMLInputElement) {
+            field.dataset.positionXPercent = backgroundPositionXInput.value || '50';
+        }
+
+        if (backgroundPositionYInput instanceof HTMLInputElement) {
+            field.dataset.positionYPercent = backgroundPositionYInput.value || '50';
+        }
+
+        if (backgroundOpacityInput instanceof HTMLInputElement) {
+            field.dataset.opacity = backgroundOpacityInput.value || '1';
+        }
+    }
+
+    function restoreBackgroundAssetDatasets() {
+        backgroundAssetFields().forEach(function (field) {
+            if (!(field instanceof HTMLInputElement)) {
+                return;
+            }
+
+            const initialValue = initialBackgroundAssetValues.get(field.value);
+            if (!initialValue) {
+                return;
+            }
+
+            field.dataset.widthPercent = initialValue.widthPercent;
+            field.dataset.heightPercent = initialValue.heightPercent;
+            field.dataset.positionXPercent = initialValue.positionXPercent;
+            field.dataset.positionYPercent = initialValue.positionYPercent;
+            field.dataset.opacity = initialValue.opacity;
+        });
+    }
+
+    function applyBackgroundPreview() {
+        if (!(body instanceof HTMLBodyElement)) {
+            return;
+        }
+
+        const texture = selectedBackgroundTexture();
+        const field = selectedBackgroundAssetField();
+        const hasImage = field instanceof HTMLInputElement
+            && field.dataset.themeBackgroundAssetOption === 'asset'
+            && Boolean(field.dataset.previewUrl);
+
+        body.dataset.backgroundTexture = texture;
+        body.dataset.themeBackgroundTexture = texture;
+        body.dataset.backgroundSource = hasImage
+            ? (texture ? 'theme' : 'image')
+            : (texture ? 'texture' : 'none');
+        body.dataset.backgroundImage = hasImage ? 'true' : 'false';
+
+        if (!hasImage) {
+            body.style.removeProperty('--site-background-image');
+            body.style.removeProperty('--site-background-image-size');
+            body.style.removeProperty('--site-background-image-position');
+            body.style.removeProperty('--site-background-image-opacity');
+            return;
+        }
+
+        const previewUrl = field.dataset.previewUrl || '';
+        const width = backgroundWidthInput instanceof HTMLInputElement && backgroundWidthInput.value !== ''
+            ? backgroundWidthInput.value
+            : (field.dataset.widthPercent || '100');
+        const height = backgroundHeightInput instanceof HTMLInputElement && backgroundHeightInput.value !== ''
+            ? backgroundHeightInput.value
+            : (field.dataset.heightPercent || '100');
+        const positionX = backgroundPositionXInput instanceof HTMLInputElement && backgroundPositionXInput.value !== ''
+            ? backgroundPositionXInput.value
+            : (field.dataset.positionXPercent || '50');
+        const positionY = backgroundPositionYInput instanceof HTMLInputElement && backgroundPositionYInput.value !== ''
+            ? backgroundPositionYInput.value
+            : (field.dataset.positionYPercent || '50');
+        const opacity = backgroundOpacityInput instanceof HTMLInputElement && backgroundOpacityInput.value !== ''
+            ? backgroundOpacityInput.value
+            : (field.dataset.opacity || '1');
+
+        body.style.setProperty('--site-background-image', "url('" + previewUrl.replace(/'/g, "\\'") + "')");
+        body.style.setProperty('--site-background-image-size', `${width}% ${height}%`);
+        body.style.setProperty('--site-background-image-position', `${positionX}% ${positionY}%`);
+        body.style.setProperty('--site-background-image-opacity', opacity);
+    }
+
     function tokenHasUnsavedChange(tokenKey) {
         const textField = textByToken.get(tokenKey);
         const initialValue = initialTokenValues.get(tokenKey) || '';
@@ -258,6 +460,8 @@
     function syncAllPreview() {
         syncPreviewName();
         syncPreviewRadius();
+        syncBackgroundAttributeFieldsFromSelection();
+        applyBackgroundPreview();
 
         textByToken.forEach(function (textField, tokenKey) {
             syncPreviewToken(tokenKey, textField.value);
@@ -318,6 +522,102 @@
         }, true);
     });
 
+    backgroundTextureFields().forEach(function (field) {
+        field.addEventListener('change', applyBackgroundPreview);
+    });
+
+    backgroundAssetFields().forEach(function (field) {
+        field.addEventListener('change', function () {
+            syncBackgroundAttributeFieldsFromSelection();
+            applyBackgroundPreview();
+        });
+    });
+
+    [
+        backgroundWidthInput,
+        backgroundHeightInput,
+        backgroundPositionXInput,
+        backgroundPositionYInput,
+        backgroundOpacityInput,
+    ].forEach(function (field) {
+        if (!(field instanceof HTMLInputElement)) {
+            return;
+        }
+
+        field.addEventListener('input', function () {
+            syncSelectedBackgroundAssetDataset();
+            applyBackgroundPreview();
+        });
+
+        field.addEventListener('change', function () {
+            syncSelectedBackgroundAssetDataset();
+            applyBackgroundPreview();
+        });
+    });
+
+    if (backgroundAssetGrid instanceof HTMLElement) {
+        backgroundAssetGrid.addEventListener('click', function (event) {
+            const deleteButton = event.target.closest('[data-theme-background-asset-delete]');
+
+            if (!(deleteButton instanceof HTMLButtonElement)) {
+                return;
+            }
+
+            event.preventDefault();
+
+            const deleteUrl = deleteButton.dataset.deleteUrl || '';
+            const assetLabel = deleteButton.dataset.assetLabel || 'this background image';
+
+            if (!deleteUrl || !window.confirm('Delete ' + assetLabel + '?')) {
+                return;
+            }
+
+            deleteButton.disabled = true;
+
+            fetch(deleteUrl, {
+                method: 'DELETE',
+                credentials: 'same-origin',
+                headers: {
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+            })
+                .then(function (response) {
+                    return response.json().catch(function () {
+                        return {};
+                    }).then(function (payload) {
+                        if (!response.ok) {
+                            throw new Error(payload && payload.message ? payload.message : 'Could not delete the background image.');
+                        }
+
+                        return payload;
+                    });
+                })
+                .then(function () {
+                    const card = deleteButton.closest('[data-theme-background-asset-card]');
+                    const radio = card ? card.querySelector('input[name="theme_background_asset_uuid_v7"]') : null;
+                    const noneOption = form.querySelector('input[name="theme_background_asset_uuid_v7"][value=""]');
+
+                    if (radio instanceof HTMLInputElement && radio.checked && noneOption instanceof HTMLInputElement) {
+                        noneOption.checked = true;
+                    }
+
+                    if (card instanceof HTMLElement) {
+                        card.remove();
+                    }
+
+                    syncBackgroundAttributeFieldsFromSelection();
+                    applyBackgroundPreview();
+                    syncActionState();
+                })
+                .catch(function (error) {
+                    deleteButton.disabled = false;
+                    window.alert(error.message || 'Could not delete the background image.');
+                });
+        });
+    }
+
     if (themeNameInput instanceof HTMLInputElement) {
         themeNameInput.addEventListener('input', syncPreviewName);
         themeNameInput.addEventListener('change', syncPreviewName);
@@ -336,6 +636,9 @@
             }
 
             form.reset();
+            restoreBackgroundAssetDatasets();
+            syncBackgroundAttributeFieldsFromSelection();
+            applyBackgroundPreview();
             syncAllPreview();
             syncActionState();
         });

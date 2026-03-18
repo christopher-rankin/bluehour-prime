@@ -30,11 +30,12 @@ class AdminThemeManagementTest extends TestCase
             ->assertOk()
             ->assertSee('Modifying '.$theme->label)
             ->assertSee($theme->label)
-            ->assertSeeInOrder(['Preview', 'Theme Settings', 'Background Texture', 'Theme Colors', 'Background Asset'])
+            ->assertSeeInOrder(['Preview', 'Theme Settings', 'Background Texture', 'Theme Colors', 'Background Image'])
             ->assertSee('Theme Name')
             ->assertSee('Used for primary buttons and highlighted actions.')
             ->assertSee('Primary Action')
             ->assertSee('Background Texture')
+            ->assertSee('Background Image')
             ->assertSee('theme-editor-live-preview-logo', false)
             ->assertSee('theme-editor-live-preview-photo-card--seven', false)
             ->assertSee('data-theme-preview-tooltip-box', false)
@@ -70,6 +71,11 @@ class AdminThemeManagementTest extends TestCase
             'sort_order' => 123,
             'background_texture' => 'ion-mesh',
             'theme_background_asset_uuid_v7' => $asset->uuid_v7_text,
+            'background_asset_width_percent' => '86',
+            'background_asset_height_percent' => '92',
+            'background_asset_position_x_percent' => '18',
+            'background_asset_position_y_percent' => '24',
+            'background_asset_opacity' => '0.55',
             'is_active' => '1',
             'tokens' => array_merge($theme->tokens ?? [], [
                 'page-bg' => '#112233',
@@ -90,6 +96,11 @@ class AdminThemeManagementTest extends TestCase
         $this->assertSame('#223344', $theme->tokens['header-bg'] ?? null);
         $this->assertSame('18px', $theme->tokens['box-radius'] ?? null);
         $this->assertSame($asset->uuid_v7_text, $theme->backgroundAsset?->uuid_v7_text);
+        $this->assertSame('86.00', (string) $asset->fresh()->width_percent);
+        $this->assertSame('92.00', (string) $asset->fresh()->height_percent);
+        $this->assertSame('18.00', (string) $asset->fresh()->position_x_percent);
+        $this->assertSame('24.00', (string) $asset->fresh()->position_y_percent);
+        $this->assertSame('0.550', (string) $asset->fresh()->opacity);
     }
 
     public function test_admin_can_upload_theme_background_asset_and_assign_it(): void
@@ -114,5 +125,45 @@ class AdminThemeManagementTest extends TestCase
         $this->assertNotNull($asset->image_uuid_v7);
         $this->assertNotNull($asset->image);
         $this->assertSame($asset->uuid_v7_text, $theme->backgroundAsset?->uuid_v7_text);
+        $this->assertSame('100.00', (string) $asset->width_percent);
+        $this->assertSame('100.00', (string) $asset->height_percent);
+    }
+
+    public function test_admin_can_delete_a_theme_background_image(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $theme = ThemeDefinition::query()->firstOrFail();
+        $asset = ThemeBackgroundAsset::create([
+            'asset_key' => 'delete-me',
+            'label' => 'Delete Me',
+            'theme_definition_uuid_v7' => $theme->uuid_v7,
+            'fit' => 'cover',
+            'width_percent' => 100,
+            'height_percent' => 100,
+            'position_x_percent' => 50,
+            'position_y_percent' => 50,
+            'opacity' => 1,
+            'blend_mode' => 'normal',
+            'repeat_mode' => 'no-repeat',
+            'header_enabled' => true,
+            'content_enabled' => true,
+            'is_active' => true,
+        ]);
+
+        $theme->update([
+            'theme_background_asset_id' => $asset->id,
+            'theme_background_asset_uuid_v7' => $asset->uuid_v7,
+        ]);
+
+        $this->actingAs($admin)
+            ->deleteJson(route('admin.themes.background-assets.destroy', [$theme, $asset]))
+            ->assertOk()
+            ->assertJson(['deleted' => true]);
+
+        $theme->refresh();
+
+        $this->assertNull($theme->theme_background_asset_id);
+        $this->assertNull($theme->theme_background_asset_uuid_v7);
+        $this->assertDatabaseMissing('theme_background_assets', ['id' => $asset->id]);
     }
 }
