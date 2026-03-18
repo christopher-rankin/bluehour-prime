@@ -311,7 +311,20 @@ a:hover {
 }
 
 .site-header::after {
-    content: none;
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -2.5rem;
+    height: 3.5rem;
+    pointer-events: none;
+    z-index: 1;
+    background: linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--page-bg) 26%, transparent) 0%,
+        color-mix(in srgb, var(--page-bg) 14%, transparent) 52%,
+        transparent 100%
+    );
 }
 
 .header-logo-link {
@@ -734,29 +747,7 @@ section {
 }
 
 .content-shell::before {
-    content: "";
-    position: sticky;
-    top: 0;
-    display: block;
-    height: 3.5rem;
-    margin-bottom: -3.5rem;
-    pointer-events: none;
-    z-index: 0;
-    background: linear-gradient(
-        to bottom,
-        color-mix(in srgb, var(--header-content-bridge-bg) 28%, transparent) 0%,
-        color-mix(in srgb, var(--page-bg) 16%, transparent) 55%,
-        transparent 100%
-    );
-}
-
-body[data-background-image="true"] .content-shell::before {
-    background: linear-gradient(
-        to bottom,
-        color-mix(in srgb, var(--header-content-bridge-bg) 16%, transparent) 0%,
-        color-mix(in srgb, var(--page-bg) 8%, transparent) 55%,
-        transparent 100%
-    );
+    content: none;
 }
 
 .site-footer .footer-row {
