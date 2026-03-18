@@ -724,37 +724,39 @@ section {
     );
     margin-left: var(--content-rail-edge);
     margin-right: var(--content-rail-edge);
+    position: relative;
     background-color: transparent;
-    background-image: linear-gradient(
-        to bottom,
-        color-mix(in srgb, var(--header-content-bridge-bg) 62%, transparent) 0%,
-        color-mix(in srgb, var(--page-bg) 42%, transparent) 4.5rem,
-        color-mix(in srgb, var(--page-bg) 50%, transparent) 10rem,
-        color-mix(in srgb, var(--page-bg) 58%, transparent) 100%
-    );
-    background-repeat: no-repeat;
-    background-size: 100% 100%;
-    background-position: top left;
-    background-attachment: scroll;
+    background-image: none;
     overflow-y: auto;
     overflow-x: hidden;
     scrollbar-color: var(--card) color-mix(in srgb, var(--page-bg, #130d30) 86%, black 14%);
     scrollbar-width: thin;
 }
 
-body[data-background-image="true"] .content-shell {
-    background-color: transparent;
-    background-image: linear-gradient(
+.content-shell::before {
+    content: "";
+    position: sticky;
+    top: 0;
+    display: block;
+    height: 3.5rem;
+    margin-bottom: -3.5rem;
+    pointer-events: none;
+    z-index: 0;
+    background: linear-gradient(
         to bottom,
-        color-mix(in srgb, var(--header-content-bridge-bg) 42%, transparent) 0%,
-        color-mix(in srgb, var(--page-bg) 18%, transparent) 4.5rem,
-        color-mix(in srgb, var(--page-bg) 28%, transparent) 10rem,
-        color-mix(in srgb, var(--page-bg) 36%, transparent) 100%
+        color-mix(in srgb, var(--header-content-bridge-bg) 28%, transparent) 0%,
+        color-mix(in srgb, var(--page-bg) 16%, transparent) 55%,
+        transparent 100%
     );
-    background-repeat: no-repeat;
-    background-size: 100% 100%;
-    background-position: top left;
-    background-attachment: scroll;
+}
+
+body[data-background-image="true"] .content-shell::before {
+    background: linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--header-content-bridge-bg) 16%, transparent) 0%,
+        color-mix(in srgb, var(--page-bg) 8%, transparent) 55%,
+        transparent 100%
+    );
 }
 
 .site-footer .footer-row {
