@@ -170,22 +170,38 @@
                                     <span class="theme-editor-live-preview-overlay-line" data-theme-preview-tooltip data-token-key="overlay-ink" data-token-label="Overlay Text"></span>
                                 </div>
                             </article>
-                            <article class="theme-editor-live-preview-widget theme-editor-live-preview-widget--secondary" data-theme-preview-tooltip data-token-key="card" data-token-label="Panel Surface">
-                                <div class="theme-editor-live-preview-widget-header"></div>
-                                <div class="theme-editor-live-preview-widget-body">
-                                    <div class="theme-editor-live-preview-line-row">
-                                        <span class="theme-editor-live-preview-text theme-editor-live-preview-text--link" data-theme-preview-tooltip data-token-key="link" data-token-label="Link" style="--line-width: 68%; --line-height: 6px;"></span>
+                            <div class="theme-editor-live-preview-widget-cluster">
+                                <article class="theme-editor-live-preview-widget theme-editor-live-preview-widget--mini" data-theme-preview-tooltip data-token-key="card" data-token-label="Panel Surface">
+                                    <div class="theme-editor-live-preview-widget-header"></div>
+                                    <div class="theme-editor-live-preview-widget-body">
+                                        <div class="theme-editor-live-preview-line-row">
+                                            <span class="theme-editor-live-preview-text theme-editor-live-preview-text--link" data-theme-preview-tooltip data-token-key="link" data-token-label="Link" style="--line-width: 72%; --line-height: 5px;"></span>
+                                        </div>
+                                        <div class="theme-editor-live-preview-line-row">
+                                            <span class="theme-editor-live-preview-text theme-editor-live-preview-text--muted" data-theme-preview-tooltip data-token-key="muted" data-token-label="Secondary Text" style="--line-width: 48%; --line-height: 4px;"></span>
+                                            <span class="theme-editor-live-preview-text theme-editor-live-preview-text--ink" data-theme-preview-tooltip data-token-key="ink" data-token-label="Primary Text" style="--line-width: 22%; --line-height: 4px;"></span>
+                                        </div>
+                                        <div class="theme-editor-live-preview-line-row">
+                                            <span class="theme-editor-live-preview-text theme-editor-live-preview-text--visited" data-theme-preview-tooltip data-token-key="link-visited" data-token-label="Visited Link" style="--line-width: 38%; --line-height: 4px;"></span>
+                                        </div>
                                     </div>
-                                    <div class="theme-editor-live-preview-line-row">
-                                        <span class="theme-editor-live-preview-text theme-editor-live-preview-text--visited" data-theme-preview-tooltip data-token-key="link-visited" data-token-label="Visited Link" style="--line-width: 29%; --line-height: 4px;"></span>
-                                        <span class="theme-editor-live-preview-text theme-editor-live-preview-text--ink" data-theme-preview-tooltip data-token-key="ink" data-token-label="Primary Text" style="--line-width: 35%; --line-height: 5px;"></span>
+                                </article>
+                                <article class="theme-editor-live-preview-widget theme-editor-live-preview-widget--mini" data-theme-preview-tooltip data-token-key="card" data-token-label="Panel Surface">
+                                    <div class="theme-editor-live-preview-widget-header"></div>
+                                    <div class="theme-editor-live-preview-widget-body">
+                                        <div class="theme-editor-live-preview-line-row">
+                                            <span class="theme-editor-live-preview-text theme-editor-live-preview-text--ink" data-theme-preview-tooltip data-token-key="ink" data-token-label="Primary Text" style="--line-width: 64%; --line-height: 6px;"></span>
+                                        </div>
+                                        <div class="theme-editor-live-preview-line-row">
+                                            <span class="theme-editor-live-preview-text theme-editor-live-preview-text--visited" data-theme-preview-tooltip data-token-key="link-visited" data-token-label="Visited Link" style="--line-width: 28%; --line-height: 4px;"></span>
+                                            <span class="theme-editor-live-preview-text theme-editor-live-preview-text--muted" data-theme-preview-tooltip data-token-key="muted" data-token-label="Secondary Text" style="--line-width: 30%; --line-height: 3px;"></span>
+                                        </div>
+                                        <div class="theme-editor-live-preview-line-row">
+                                            <span class="theme-editor-live-preview-text theme-editor-live-preview-text--link" data-theme-preview-tooltip data-token-key="link" data-token-label="Link" style="--line-width: 44%; --line-height: 4px;"></span>
+                                        </div>
                                     </div>
-                                    <div class="theme-editor-live-preview-line-row">
-                                        <span class="theme-editor-live-preview-text theme-editor-live-preview-text--muted theme-editor-live-preview-text--short" data-theme-preview-tooltip data-token-key="muted" data-token-label="Secondary Text" style="--line-width: 40%; --line-height: 3px;"></span>
-                                        <span class="theme-editor-live-preview-text theme-editor-live-preview-text--muted" data-theme-preview-tooltip data-token-key="muted" data-token-label="Secondary Text" style="--line-width: 16%; --line-height: 4px;"></span>
-                                    </div>
-                                </div>
-                            </article>
+                                </article>
+                            </div>
                         </div>
                         <div class="theme-editor-live-preview-footer">
                             <div class="theme-editor-live-preview-line-row theme-editor-live-preview-line-row--footer">
@@ -195,6 +211,57 @@
                         </div>
                         <div class="theme-editor-preview-tooltip-popover" id="theme-editor-preview-tooltip" data-theme-preview-tooltip-box hidden></div>
                     </div>
+                </section>
+
+                <section class="panel">
+                    <h2>Theme Settings</h2>
+
+                    <label>Theme Key
+                        <input type="text" value="{{ $theme->key }}" readonly>
+                    </label>
+
+                    <div class="theme-editor-grid">
+                        <label>Theme Name
+                            <input type="text" name="label" value="{{ $themeName }}" data-theme-name-input required>
+                        </label>
+
+                        <label>Sort Order
+                            <input type="number" name="sort_order" min="0" max="9999" value="{{ old('sort_order', $theme->sort_order) }}" required>
+                        </label>
+                    </div>
+
+                    <fieldset class="theme-token-fieldset">
+                        <legend>Background Texture</legend>
+                        <div class="account-background-texture-grid theme-background-texture-grid">
+                            <label class="account-background-texture-option theme-background-texture-option--none">
+                                <input type="radio" name="background_texture" value="" @checked($selectedBackgroundTexture === null || $selectedBackgroundTexture === '')>
+                                <span class="theme-background-texture-empty">None</span>
+                                <span class="account-background-texture-label">No texture</span>
+                            </label>
+                            @foreach ($backgroundTextures as $textureKey => $texture)
+                                <label class="account-background-texture-option">
+                                    <input
+                                        type="radio"
+                                        name="background_texture"
+                                        value="{{ $textureKey }}"
+                                        @checked($selectedBackgroundTexture === $textureKey)
+                                    >
+                                    <span class="texture-swatch account-background-texture-swatch" data-texture="{{ $textureKey }}"></span>
+                                    <span class="account-background-texture-label">{{ $texture['label'] ?? \Illuminate\Support\Str::headline($textureKey) }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </fieldset>
+
+                    <label>Box Radius
+                        <input type="text" name="tokens[box-radius]" value="{{ old('tokens.box-radius', $theme->tokens['box-radius'] ?? '10px') }}" data-theme-radius-input spellcheck="false" autocomplete="off">
+                    </label>
+
+                    <label class="theme-editor-checkbox">
+                        <input type="hidden" name="is_active" value="0">
+                        <input type="checkbox" name="is_active" value="1" @checked(old('is_active', $theme->is_active))>
+                        Active
+                    </label>
                 </section>
 
                 @if (count($advancedTokenKeys) > 0)
@@ -250,57 +317,6 @@
                             </div>
                         @endforeach
                     </div>
-                </section>
-
-                <section class="panel">
-                    <h2>Theme Settings</h2>
-
-                    <label>Theme Key
-                        <input type="text" value="{{ $theme->key }}" readonly>
-                    </label>
-
-                    <div class="theme-editor-grid">
-                        <label>Theme Name
-                            <input type="text" name="label" value="{{ $themeName }}" data-theme-name-input required>
-                        </label>
-
-                        <label>Sort Order
-                            <input type="number" name="sort_order" min="0" max="9999" value="{{ old('sort_order', $theme->sort_order) }}" required>
-                        </label>
-                    </div>
-
-                    <fieldset class="theme-token-fieldset">
-                        <legend>Background Texture</legend>
-                        <div class="account-background-texture-grid theme-background-texture-grid">
-                            <label class="account-background-texture-option theme-background-texture-option--none">
-                                <input type="radio" name="background_texture" value="" @checked($selectedBackgroundTexture === null || $selectedBackgroundTexture === '')>
-                                <span class="theme-background-texture-empty">None</span>
-                                <span class="account-background-texture-label">No texture</span>
-                            </label>
-                            @foreach ($backgroundTextures as $textureKey => $texture)
-                                <label class="account-background-texture-option">
-                                    <input
-                                        type="radio"
-                                        name="background_texture"
-                                        value="{{ $textureKey }}"
-                                        @checked($selectedBackgroundTexture === $textureKey)
-                                    >
-                                    <span class="texture-swatch account-background-texture-swatch" data-texture="{{ $textureKey }}"></span>
-                                    <span class="account-background-texture-label">{{ $texture['label'] ?? \Illuminate\Support\Str::headline($textureKey) }}</span>
-                                </label>
-                            @endforeach
-                        </div>
-                    </fieldset>
-
-                    <label>Box Radius
-                        <input type="text" name="tokens[box-radius]" value="{{ old('tokens.box-radius', $theme->tokens['box-radius'] ?? '10px') }}" data-theme-radius-input spellcheck="false" autocomplete="off">
-                    </label>
-
-                    <label class="theme-editor-checkbox">
-                        <input type="hidden" name="is_active" value="0">
-                        <input type="checkbox" name="is_active" value="1" @checked(old('is_active', $theme->is_active))>
-                        Active
-                    </label>
                 </section>
 
                 <section class="panel">
