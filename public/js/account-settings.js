@@ -225,11 +225,18 @@
         }
     }
 
-    function applyThemePayload(payload, fallbackTheme) {
-        const appliedTheme = payload && payload.theme_preference ? payload.theme_preference : fallbackTheme;
-        document.documentElement.setAttribute('data-theme', appliedTheme);
-        themeSelect.dataset.currentTheme = appliedTheme;
-        themeSelect.value = appliedTheme;
+    function applyThemePayload(payload, fallbackThemeIdentifier) {
+        const appliedThemeIdentifier = payload && payload.theme_preference
+            ? payload.theme_preference
+            : fallbackThemeIdentifier;
+        const appliedThemeKey = payload && payload.theme_key
+            ? payload.theme_key
+            : (themeSelect.dataset.currentThemeKey || document.documentElement.getAttribute('data-theme') || '');
+
+        document.documentElement.setAttribute('data-theme', appliedThemeKey);
+        themeSelect.dataset.currentTheme = appliedThemeIdentifier;
+        themeSelect.dataset.currentThemeKey = appliedThemeKey;
+        themeSelect.value = appliedThemeIdentifier;
         applyBackgroundPayload(payload);
     }
 
@@ -274,7 +281,8 @@
 
     function autoSaveTheme() {
         const nextTheme = themeSelect.value;
-        const previousTheme = themeSelect.dataset.currentTheme || document.documentElement.getAttribute('data-theme') || '';
+        const previousTheme = themeSelect.dataset.currentTheme || themeSelect.value || '';
+        const previousThemeKey = themeSelect.dataset.currentThemeKey || document.documentElement.getAttribute('data-theme') || '';
 
         themeRequestInFlight = true;
         themeSelect.disabled = true;
@@ -291,7 +299,9 @@
             })
             .catch(function (error) {
                 themeSelect.value = previousTheme;
-                document.documentElement.setAttribute('data-theme', previousTheme);
+                themeSelect.dataset.currentTheme = previousTheme;
+                themeSelect.dataset.currentThemeKey = previousThemeKey;
+                document.documentElement.setAttribute('data-theme', previousThemeKey);
                 setStatus(themeStatus, error.message || 'Could not update theme.');
             })
             .finally(function () {

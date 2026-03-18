@@ -61,6 +61,7 @@ class AccountController extends Controller
             'firstName' => old('first_name', (string) ($user->first_name ?: $nameParts['first_name'])),
             'lastName' => old('last_name', (string) ($user->last_name ?: $nameParts['last_name'])),
             'currentEmail' => (string) $user->email,
+            'selectedThemePreference' => old('theme_preference', $user->preferredThemeIdentifier()),
         ]);
     }
 
@@ -80,7 +81,7 @@ class AccountController extends Controller
             'first_name' => ['required', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
-            'theme_preference' => ['required', Rule::in($this->themeKeys())],
+            'theme_preference' => ['required', Rule::in($this->themePreferenceIdentifiers())],
             'avatar_source' => ['required', Rule::in(['none', 'upload', 'gravatar'])],
             'avatar_upload' => ['nullable', 'file', 'image', 'max:8192'],
             'gravatar_email' => ['nullable', 'email', 'max:255'],
@@ -102,13 +103,17 @@ class AccountController extends Controller
             $displayName = (string) $user->display_name;
         }
 
+        $resolvedThemeKey = $this->themeService->keyForIdentifier($data['theme_preference']);
+        $resolvedThemeUuid = $this->themeService->uuidForKey($resolvedThemeKey);
+
         $update = [
             'title' => $data['title'] ?: null,
             'first_name' => $firstName,
             'last_name' => $lastName,
             'display_name' => $displayName,
             'email' => $normalizedEmail,
-            'theme_preference' => $data['theme_preference'],
+            'theme_preference' => $resolvedThemeKey,
+            'theme_preference_uuid_v7' => $resolvedThemeUuid,
         ];
 
         $avatarSource = $data['avatar_source'];
@@ -224,20 +229,25 @@ class AccountController extends Controller
     public function updateTheme(Request $request): JsonResponse|\Illuminate\Http\RedirectResponse
     {
         $data = $request->validate([
-            'theme_preference' => ['required', Rule::in($this->themeKeys())],
+            'theme_preference' => ['required', Rule::in($this->themePreferenceIdentifiers())],
         ]);
 
         $user = $request->user();
+        $resolvedThemeKey = $this->themeService->keyForIdentifier($data['theme_preference']);
+        $resolvedThemeUuid = $this->themeService->uuidForKey($resolvedThemeKey);
         $user->update([
-            'theme_preference' => $data['theme_preference'],
+            'theme_preference' => $resolvedThemeKey,
+            'theme_preference_uuid_v7' => $resolvedThemeUuid,
         ]);
 
-        $backgroundPayload = $this->resolvedBackgroundPayload($user->fresh(), $data['theme_preference']);
+        $backgroundPayload = $this->resolvedBackgroundPayload($user->fresh(), $resolvedThemeKey);
 
         if ($request->expectsJson()) {
             return response()->json([
                 'saved' => true,
-                'theme_preference' => $data['theme_preference'],
+                'theme_preference' => $resolvedThemeUuid ?? $resolvedThemeKey,
+                'theme_key' => $resolvedThemeKey,
+                'theme_uuid_v7' => $resolvedThemeUuid,
                 'theme_background_texture' => $backgroundPayload['theme_background_texture'],
                 'background_source' => $backgroundPayload['background_source'],
                 'background_image_url' => $backgroundPayload['background_image_url'],
@@ -310,12 +320,15 @@ class AccountController extends Controller
 
     private function themeOptions(): array
     {
-        return $this->themeService->options();
+        return $this->themeService->preferenceOptions();
     }
 
-    private function themeKeys(): array
+    private function themePreferenceIdentifiers(): array
     {
-        return array_keys($this->themeOptions());
+        return array_values(array_unique(array_merge(
+            array_keys($this->themeOptions()),
+            $this->themeService->keys()
+        )));
     }
 
     private function backgroundTextureOptions(): array

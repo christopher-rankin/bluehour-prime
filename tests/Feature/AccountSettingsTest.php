@@ -6,6 +6,7 @@ use App\Models\Gallery;
 use App\Models\GalleryImage;
 use App\Models\Image;
 use App\Models\ImageVariant;
+use App\Models\ThemeDefinition;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -19,6 +20,7 @@ class AccountSettingsTest extends TestCase
 
     public function test_logged_in_user_can_update_theme_from_navbar(): void
     {
+        $darkTheme = ThemeDefinition::query()->where('key', 'dark')->firstOrFail();
         $user = User::factory()->create([
             'theme_preference' => 'light',
         ]);
@@ -34,10 +36,12 @@ class AccountSettingsTest extends TestCase
             'id' => $user->id,
             'theme_preference' => 'dark',
         ]);
+        $this->assertSame($darkTheme->uuid_v7_text, $user->fresh()->preferredThemeUuid());
     }
 
     public function test_logged_in_user_can_update_theme_from_account_page_without_redirect(): void
     {
+        $frontierTheme = ThemeDefinition::query()->where('key', 'the-final-frontier')->firstOrFail();
         $user = User::factory()->create([
             'theme_preference' => 'light',
         ]);
@@ -50,13 +54,16 @@ class AccountSettingsTest extends TestCase
         $response->assertOk();
         $response->assertJson([
             'saved' => true,
-            'theme_preference' => 'the-final-frontier',
+            'theme_key' => 'the-final-frontier',
+            'theme_uuid_v7' => $frontierTheme->uuid_v7_text,
         ]);
+        $response->assertJsonPath('theme_preference', $frontierTheme->uuid_v7_text);
 
         $this->assertDatabaseHas('users', [
             'id' => $user->id,
             'theme_preference' => 'the-final-frontier',
         ]);
+        $this->assertSame($frontierTheme->uuid_v7_text, $user->fresh()->preferredThemeUuid());
     }
 
     public function test_account_settings_page_shows_disabled_apply_button(): void

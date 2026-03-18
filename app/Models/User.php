@@ -6,7 +6,9 @@ use App\Models\Concerns\HasUuidV7Text;
 use App\Models\Concerns\HasBinaryUuidV7PrimaryKey;
 use App\Models\Concerns\ResolvesRouteBindingByUuidV7;
 use App\Models\Concerns\UsesUuidV7AsRouteKey;
+use App\Models\ThemeDefinition;
 use App\Services\ThemeService;
+use App\Support\UuidV7;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -36,6 +38,7 @@ class User extends Authenticatable
         'gravatar_email',
         'gravatar_url',
         'theme_preference',
+        'theme_preference_uuid_v7',
         'homepage_widget_layout',
         'background_image_id',
         'background_image_uuid_v7',
@@ -144,7 +147,27 @@ class User extends Authenticatable
 
     public function preferredTheme(): string
     {
-        return app(ThemeService::class)->normalizeThemeKey((string) $this->theme_preference);
+        return app(ThemeService::class)->keyForIdentifier(
+            $this->preferredThemeUuid() ?: (string) $this->theme_preference
+        );
+    }
+
+    public function preferredThemeIdentifier(): string
+    {
+        return app(ThemeService::class)->normalizeThemePreferenceIdentifier(
+            $this->preferredThemeUuid() ?: (string) $this->theme_preference
+        );
+    }
+
+    public function preferredThemeUuid(): ?string
+    {
+        return UuidV7::binaryToString($this->theme_preference_uuid_v7)
+            ?: app(ThemeService::class)->uuidForKey((string) $this->theme_preference);
+    }
+
+    public function themePreferenceTheme()
+    {
+        return $this->belongsTo(ThemeDefinition::class, 'theme_preference_uuid_v7', 'uuid_v7');
     }
 
     public function backgroundImage()

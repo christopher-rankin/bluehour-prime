@@ -8,6 +8,13 @@ use Illuminate\Support\Facades\Schema;
 
 class ThemeService
 {
+    public function defaultThemeUuid(): ?string
+    {
+        $defaultKey = $this->defaultThemeKey();
+
+        return $this->uuidForKey($defaultKey);
+    }
+
     public function defaultThemeKey(): string
     {
         $configuredDefault = $this->normalizeLegacyAlias((string) config('themes.default', 'bluehour-atlas'));
@@ -36,6 +43,63 @@ class ThemeService
     public function options(): array
     {
         return $this->definitions()->all();
+    }
+
+    public function preferenceOptions(): array
+    {
+        return $this->definitions()
+            ->mapWithKeys(function (array $definition, string $themeKey): array {
+                $identifier = $definition['uuid_v7'] ?? $themeKey;
+
+                return [$identifier => $definition];
+            })
+            ->all();
+    }
+
+    public function preferenceIdentifiers(): array
+    {
+        return array_keys($this->preferenceOptions());
+    }
+
+    public function normalizeThemePreferenceIdentifier(?string $themeIdentifier): string
+    {
+        $normalized = trim((string) $themeIdentifier);
+
+        if ($normalized === '') {
+            return $this->defaultThemeUuid() ?? $this->defaultThemeKey();
+        }
+
+        $keyFromIdentifier = $this->keyForIdentifier($normalized);
+
+        return $this->uuidForKey($keyFromIdentifier)
+            ?? $keyFromIdentifier;
+    }
+
+    public function keyForIdentifier(?string $themeIdentifier): string
+    {
+        $normalized = trim((string) $themeIdentifier);
+
+        if ($normalized === '') {
+            return $this->defaultThemeKey();
+        }
+
+        foreach ($this->definitions() as $themeKey => $theme) {
+            if (($theme['uuid_v7'] ?? null) === $normalized) {
+                return (string) $themeKey;
+            }
+        }
+
+        return $this->normalizeThemeKey($normalized);
+    }
+
+    public function uuidForKey(?string $themeKey): ?string
+    {
+        $definition = $this->definitionFor($themeKey);
+        $uuid = $definition['uuid_v7'] ?? null;
+
+        return is_string($uuid) && $uuid !== ''
+            ? $uuid
+            : null;
     }
 
     public function tokensFor(?string $themeKey): array
@@ -91,6 +155,7 @@ class ThemeService
             ->get()
             ->mapWithKeys(fn (ThemeDefinition $theme): array => [
                 $theme->key => [
+                    'uuid_v7' => $theme->uuid_v7_text,
                     'label' => $theme->label,
                     'background_texture' => $theme->background_texture,
                     'background_asset' => $this->normalizedBackgroundAsset($theme),
@@ -134,6 +199,7 @@ class ThemeService
     {
         return [
             'bluehour-atlas' => [
+                'uuid_v7' => null,
                 'label' => 'Bluehour Atlas',
                 'background_texture' => null,
                 'background_asset' => null,

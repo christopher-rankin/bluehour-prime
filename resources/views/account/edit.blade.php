@@ -99,11 +99,12 @@
                         name="theme_preference"
                         data-theme-preference-select
                         data-theme-update-url="{{ route('account.theme') }}"
-                        data-current-theme="{{ $user->preferredTheme() }}"
+                        data-current-theme="{{ $selectedThemePreference }}"
+                        data-current-theme-key="{{ $user->preferredTheme() }}"
                     >
-                        @foreach ($themeOptions as $themeKey => $theme)
-                            <option value="{{ $themeKey }}" @selected(old('theme_preference', $user->preferredTheme()) === $themeKey)>
-                                {{ $theme['label'] ?? \Illuminate\Support\Str::headline($themeKey) }}
+                        @foreach ($themeOptions as $themeIdentifier => $theme)
+                            <option value="{{ $themeIdentifier }}" @selected($selectedThemePreference === $themeIdentifier)>
+                                {{ $theme['label'] ?? \Illuminate\Support\Str::headline($theme['key'] ?? $themeIdentifier) }}
                             </option>
                         @endforeach
                     </select>
