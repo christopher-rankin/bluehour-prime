@@ -295,12 +295,12 @@ a:hover {
     background-color: transparent;
     background-image: linear-gradient(
         to bottom,
-        color-mix(in srgb, var(--header-bg) 76%, transparent) 0,
-        color-mix(in srgb, var(--header-bg) 74%, transparent) calc(var(--header-gradient-top) * 0.7),
-        color-mix(in srgb, var(--header-bg) 58%, var(--page-bg) 42%) calc(var(--header-gradient-top) + 1.75rem),
-        color-mix(in srgb, var(--page-bg) 46%, transparent) calc(var(--header-gradient-bottom) - 1.75rem),
-        color-mix(in srgb, var(--page-bg) 38%, transparent) var(--header-gradient-bottom),
-        color-mix(in srgb, var(--page-bg) 38%, transparent) 100%
+        color-mix(in srgb, var(--header-bg) 68%, transparent) 0,
+        color-mix(in srgb, var(--header-bg) 64%, transparent) calc(var(--header-gradient-top) * 0.55),
+        color-mix(in srgb, var(--header-bg) 44%, var(--page-bg) 56%) calc(var(--header-gradient-top) + 1.2rem),
+        color-mix(in srgb, var(--page-bg) 32%, transparent) calc(var(--header-gradient-bottom) - 2.25rem),
+        color-mix(in srgb, var(--page-bg) 24%, transparent) var(--header-gradient-bottom),
+        color-mix(in srgb, var(--page-bg) 24%, transparent) 100%
     );
     background-size: auto;
     background-repeat: no-repeat;
@@ -323,8 +323,8 @@ a:hover {
     z-index: 1;
     background: linear-gradient(
         to bottom,
-        color-mix(in srgb, var(--page-bg) 18%, transparent) 0%,
-        color-mix(in srgb, var(--page-bg) 10%, transparent) 52%,
+        color-mix(in srgb, var(--page-bg) 12%, transparent) 0%,
+        color-mix(in srgb, var(--page-bg) 6%, transparent) 52%,
         transparent 100%
     );
 }
