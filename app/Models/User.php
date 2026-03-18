@@ -165,6 +165,26 @@ class User extends Authenticatable
             ?: app(ThemeService::class)->uuidForKey((string) $this->theme_preference);
     }
 
+    public function setThemePreferenceUuidV7Attribute(mixed $value): void
+    {
+        if (! is_string($value)) {
+            $this->attributes['theme_preference_uuid_v7'] = $value;
+
+            return;
+        }
+
+        $normalized = trim($value);
+        if ($normalized === '') {
+            $this->attributes['theme_preference_uuid_v7'] = null;
+
+            return;
+        }
+
+        $this->attributes['theme_preference_uuid_v7'] = strlen($normalized) === 16
+            ? $normalized
+            : UuidV7::stringToBinary($normalized);
+    }
+
     public function themePreferenceTheme()
     {
         return $this->belongsTo(ThemeDefinition::class, 'theme_preference_uuid_v7', 'uuid_v7');
