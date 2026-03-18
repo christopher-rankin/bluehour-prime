@@ -418,6 +418,10 @@
 
                     <fieldset class="theme-token-fieldset">
                         <legend>Selected Background Image Settings</legend>
+                        <label class="theme-editor-checkbox theme-editor-checkbox-inline">
+                            <input type="checkbox" data-theme-background-link-dimensions>
+                            Link width and height
+                        </label>
                         <div class="theme-editor-grid">
                             <label class="theme-background-slider-field">
                                 <span class="theme-background-slider-label">

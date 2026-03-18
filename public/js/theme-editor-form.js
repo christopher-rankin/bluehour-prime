@@ -15,6 +15,7 @@
     const backgroundPositionXInput = document.querySelector('[data-theme-background-attr="position-x"]');
     const backgroundPositionYInput = document.querySelector('[data-theme-background-attr="position-y"]');
     const backgroundOpacityInput = document.querySelector('[data-theme-background-attr="opacity"]');
+    const backgroundLinkDimensionsInput = document.querySelector('[data-theme-background-link-dimensions]');
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
 
     if (!(form instanceof HTMLFormElement) || !(saveButton instanceof HTMLButtonElement)) {
@@ -275,6 +276,23 @@
         });
     }
 
+    function syncLinkedBackgroundDimensions(changedField) {
+        if (
+            !(backgroundLinkDimensionsInput instanceof HTMLInputElement)
+            || !backgroundLinkDimensionsInput.checked
+        ) {
+            return;
+        }
+
+        if (changedField === backgroundWidthInput && backgroundHeightInput instanceof HTMLInputElement) {
+            backgroundHeightInput.value = backgroundWidthInput.value;
+        }
+
+        if (changedField === backgroundHeightInput && backgroundWidthInput instanceof HTMLInputElement) {
+            backgroundWidthInput.value = backgroundHeightInput.value;
+        }
+    }
+
     function syncBackgroundAttributeFieldsFromSelection() {
         const field = selectedBackgroundAssetField();
 
@@ -303,6 +321,14 @@
 
         if (backgroundOpacityInput instanceof HTMLInputElement) {
             backgroundOpacityInput.value = field.dataset.opacity || '100';
+        }
+
+        if (
+            backgroundLinkDimensionsInput instanceof HTMLInputElement
+            && backgroundWidthInput instanceof HTMLInputElement
+            && backgroundHeightInput instanceof HTMLInputElement
+        ) {
+            backgroundLinkDimensionsInput.checked = backgroundWidthInput.value === backgroundHeightInput.value;
         }
 
         syncBackgroundAttributeValueLabels();
@@ -585,17 +611,37 @@
         }
 
         field.addEventListener('input', function () {
+            syncLinkedBackgroundDimensions(field);
             syncSelectedBackgroundAssetDataset();
             syncBackgroundAttributeValueLabels();
             applyBackgroundPreview();
         });
 
         field.addEventListener('change', function () {
+            syncLinkedBackgroundDimensions(field);
             syncSelectedBackgroundAssetDataset();
             syncBackgroundAttributeValueLabels();
             applyBackgroundPreview();
         });
     });
+
+    if (backgroundLinkDimensionsInput instanceof HTMLInputElement) {
+        backgroundLinkDimensionsInput.addEventListener('change', function () {
+            if (
+                !backgroundLinkDimensionsInput.checked
+                || !(backgroundWidthInput instanceof HTMLInputElement)
+                || !(backgroundHeightInput instanceof HTMLInputElement)
+            ) {
+                return;
+            }
+
+            backgroundHeightInput.value = backgroundWidthInput.value;
+            syncSelectedBackgroundAssetDataset();
+            syncBackgroundAttributeValueLabels();
+            applyBackgroundPreview();
+            syncActionState();
+        });
+    }
 
     if (backgroundAssetGrid instanceof HTMLElement) {
         backgroundAssetGrid.addEventListener('click', function (event) {
