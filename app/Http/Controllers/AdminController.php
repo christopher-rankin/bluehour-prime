@@ -159,6 +159,7 @@ class AdminController extends Controller
             'backgroundTextures' => $this->backgroundTextureOptions(),
             'backgroundAssets' => ThemeBackgroundAsset::query()
                 ->with('image')
+                ->where('theme_definition_uuid_v7', $theme->uuid_v7)
                 ->orderBy('label')
                 ->get(),
         ]);
@@ -182,6 +183,7 @@ class AdminController extends Controller
         $assetUuid = (string) ($data['theme_background_asset_uuid_v7'] ?? '');
         if ($assetUuid !== '') {
             $asset = ThemeBackgroundAsset::query()
+                ->where('theme_definition_uuid_v7', $theme->uuid_v7)
                 ->get()
                 ->first(fn (ThemeBackgroundAsset $candidate): bool => $candidate->uuid_v7_text === strtolower($assetUuid));
         }
@@ -234,6 +236,7 @@ class AdminController extends Controller
             'asset_key' => $assetKey,
             'label' => $data['asset_label'],
             'image_id' => $image->id,
+            'theme_definition_uuid_v7' => $theme->uuid_v7,
             'fit' => 'cover',
             'position_x_percent' => 50,
             'position_y_percent' => 50,

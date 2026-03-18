@@ -153,6 +153,12 @@
                                     <span class="theme-editor-live-preview-photo-card theme-editor-live-preview-photo-card--three">
                                         <span class="theme-editor-live-preview-photo-pixels"></span>
                                     </span>
+                                    <span class="theme-editor-live-preview-photo-card theme-editor-live-preview-photo-card--four">
+                                        <span class="theme-editor-live-preview-photo-pixels"></span>
+                                    </span>
+                                    <span class="theme-editor-live-preview-photo-card theme-editor-live-preview-photo-card--five">
+                                        <span class="theme-editor-live-preview-photo-pixels"></span>
+                                    </span>
                                 </div>
                                 <div class="theme-editor-live-preview-overlay">
                                     <span class="theme-editor-live-preview-overlay-line"></span>
@@ -192,58 +198,19 @@
                             @php
                                 $currentValue = old('tokens.'.$tokenKey, $theme->tokens[$tokenKey] ?? '');
                                 $pickerValue = $toHex($currentValue, '#888888');
-                                $pickerId = 'theme-color-picker-'.\Illuminate\Support\Str::slug($tokenKey);
                             @endphp
                             <div class="theme-color-field">
                                 <span class="theme-color-label" title="{{ $description['description'] }}">{{ $description['label'] }}</span>
+                                <span class="theme-color-description">{{ $description['description'] }}</span>
                                 <div class="theme-color-inputs">
-                                    <div class="theme-color-picker-shell" data-theme-color-picker-shell>
-                                        <button
-                                            type="button"
-                                            class="theme-color-swatch"
-                                            data-theme-token-swatch
-                                            data-token-key="{{ $tokenKey }}"
-                                            aria-label="Toggle {{ $tokenKey }} color picker"
-                                            aria-haspopup="dialog"
-                                            aria-expanded="false"
-                                            aria-controls="{{ $pickerId }}"
-                                            style="--theme-color-swatch: {{ $pickerValue }};"
-                                        ></button>
-                                        <div
-                                            class="theme-color-popover"
-                                            id="{{ $pickerId }}"
-                                            data-theme-token-popover
-                                            data-token-key="{{ $tokenKey }}"
-                                            role="dialog"
-                                            aria-label="{{ $tokenKey }} color picker"
-                                            hidden
-                                        >
-                                            <p class="theme-color-popover-description">{{ $description['description'] }}</p>
-                                            <label class="theme-color-popover-field">
-                                                <span>Picker</span>
-                                                <input
-                                                    type="color"
-                                                    value="{{ $pickerValue }}"
-                                                    class="theme-color-popover-swatch-input"
-                                                    data-theme-token-picker
-                                                    data-token-key="{{ $tokenKey }}"
-                                                    aria-label="{{ $description['label'] }} color picker"
-                                                >
-                                            </label>
-                                            <label class="theme-color-popover-field">
-                                                <span>Hex value</span>
-                                                <input
-                                                    type="text"
-                                                    value="{{ $pickerValue }}"
-                                                    data-theme-token-hex
-                                                    data-token-key="{{ $tokenKey }}"
-                                                    aria-label="{{ $description['label'] }} hex value"
-                                                    spellcheck="false"
-                                                    autocomplete="off"
-                                                >
-                                            </label>
-                                        </div>
-                                    </div>
+                                    <input
+                                        type="color"
+                                        value="{{ $pickerValue }}"
+                                        class="theme-color-picker"
+                                        data-theme-token-picker
+                                        data-token-key="{{ $tokenKey }}"
+                                        aria-label="{{ $description['label'] }} color picker"
+                                    >
                                     <input
                                         type="text"
                                         name="tokens[{{ $tokenKey }}]"
@@ -259,6 +226,22 @@
                         @endforeach
                     </div>
                 </section>
+
+                @if (count($advancedTokenKeys) > 0)
+                    <section class="panel">
+                        <fieldset class="theme-token-fieldset">
+                            <legend>Advanced Tokens</legend>
+                            <div class="theme-token-grid">
+                                @foreach ($advancedTokenKeys as $tokenKey)
+                                    <label>
+                                        <span>{{ $tokenKey }}</span>
+                                        <input type="text" name="tokens[{{ $tokenKey }}]" value="{{ old('tokens.'.$tokenKey, $theme->tokens[$tokenKey] ?? '') }}" spellcheck="false" autocomplete="off">
+                                    </label>
+                                @endforeach
+                            </div>
+                        </fieldset>
+                    </section>
+                @endif
             </div>
 
             <div class="account-settings-column theme-editor-column">
@@ -281,12 +264,12 @@
 
                     <fieldset class="theme-token-fieldset">
                         <legend>Background Texture</legend>
-                        <label class="theme-background-texture-option theme-background-texture-option--none">
-                            <input type="radio" name="background_texture" value="" @checked($selectedBackgroundTexture === null || $selectedBackgroundTexture === '')>
-                            <span class="theme-background-texture-empty">None</span>
-                            <span class="account-background-texture-label">No texture</span>
-                        </label>
                         <div class="account-background-texture-grid theme-background-texture-grid">
+                            <label class="account-background-texture-option theme-background-texture-option--none">
+                                <input type="radio" name="background_texture" value="" @checked($selectedBackgroundTexture === null || $selectedBackgroundTexture === '')>
+                                <span class="theme-background-texture-empty">None</span>
+                                <span class="account-background-texture-label">No texture</span>
+                            </label>
                             @foreach ($backgroundTextures as $textureKey => $texture)
                                 <label class="account-background-texture-option">
                                     <input
@@ -373,22 +356,6 @@
                         <button type="submit" form="theme-background-upload-form">Upload Background Image</button>
                     </fieldset>
                 </section>
-
-                @if (count($advancedTokenKeys) > 0)
-                    <section class="panel">
-                        <fieldset class="theme-token-fieldset">
-                            <legend>Advanced Tokens</legend>
-                            <div class="theme-token-grid">
-                                @foreach ($advancedTokenKeys as $tokenKey)
-                                    <label>
-                                        <span>{{ $tokenKey }}</span>
-                                        <input type="text" name="tokens[{{ $tokenKey }}]" value="{{ old('tokens.'.$tokenKey, $theme->tokens[$tokenKey] ?? '') }}" spellcheck="false" autocomplete="off">
-                                    </label>
-                                @endforeach
-                            </div>
-                        </fieldset>
-                    </section>
-                @endif
             </div>
         </div>
 

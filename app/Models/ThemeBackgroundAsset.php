@@ -20,6 +20,7 @@ class ThemeBackgroundAsset extends Model
         'label',
         'image_id',
         'image_uuid_v7',
+        'theme_definition_uuid_v7',
         'fit',
         'scale_percent',
         'position_x_percent',
@@ -52,5 +53,10 @@ class ThemeBackgroundAsset extends Model
     public function image()
     {
         return $this->belongsTo(Image::class, 'image_uuid_v7', 'uuid_v7');
+    }
+
+    public function theme()
+    {
+        return $this->belongsTo(ThemeDefinition::class, 'theme_definition_uuid_v7', 'uuid_v7');
     }
 }

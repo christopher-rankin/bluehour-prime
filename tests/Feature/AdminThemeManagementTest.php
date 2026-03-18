@@ -33,13 +33,11 @@ class AdminThemeManagementTest extends TestCase
             ->assertSee('Preview')
             ->assertSee('Theme Name')
             ->assertSee('Used for primary buttons and highlighted actions.')
-            ->assertSee('Hex value')
             ->assertSee('Primary Action')
             ->assertSee('Background Texture')
             ->assertSee('theme-editor-live-preview-logo', false)
+            ->assertSee('data-theme-token-picker', false)
             ->assertSee('box-radius')
-            ->assertSee('data-theme-token-swatch', false)
-            ->assertSee('data-theme-token-popover', false)
             ->assertSee('data-theme-reset-button', false)
             ->assertSee('data-theme-save-button', false)
             ->assertSee('data-theme-cancel-button', false)
@@ -53,6 +51,7 @@ class AdminThemeManagementTest extends TestCase
         $asset = ThemeBackgroundAsset::create([
             'asset_key' => 'test-theme-asset',
             'label' => 'Test Theme Asset',
+            'theme_definition_uuid_v7' => $theme->uuid_v7,
             'fit' => 'cover',
             'position_x_percent' => 50,
             'position_y_percent' => 50,

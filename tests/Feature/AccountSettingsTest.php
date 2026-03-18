@@ -44,18 +44,18 @@ class AccountSettingsTest extends TestCase
 
         $response = $this->actingAs($user)
             ->putJson(route('account.theme'), [
-                'theme_preference' => 'the-federation-blue',
+                'theme_preference' => 'the-final-frontier',
             ]);
 
         $response->assertOk();
         $response->assertJson([
             'saved' => true,
-            'theme_preference' => 'the-federation-blue',
+            'theme_preference' => 'the-final-frontier',
         ]);
 
         $this->assertDatabaseHas('users', [
             'id' => $user->id,
-            'theme_preference' => 'the-federation-blue',
+            'theme_preference' => 'the-final-frontier',
         ]);
     }
 
@@ -312,7 +312,7 @@ class AccountSettingsTest extends TestCase
     public function test_background_texture_can_be_updated_live_without_full_form_submit(): void
     {
         $user = User::factory()->create([
-            'theme_preference' => 'the-federation-blue',
+            'theme_preference' => 'the-final-frontier',
             'background_image_id' => null,
             'background_image_path' => null,
             'background_texture_slug' => null,

@@ -315,7 +315,7 @@ p {
 .theme-editor-live-preview-logo {
     position: absolute;
     top: 10px;
-    left: 1.25rem;
+    left: 1.4rem;
     width: 66px;
     height: 66px;
     object-fit: contain;
@@ -571,27 +571,38 @@ p {
 }
 
 .theme-editor-live-preview-photo-card--one {
-    top: 14px;
+    top: 12px;
     left: 14px;
     width: 88px;
     height: 68px;
-    transform: rotate(-5deg);
 }
 
 .theme-editor-live-preview-photo-card--two {
-    top: 74px;
-    right: 16px;
+    top: 34px;
+    right: 18px;
     width: 72px;
     height: 56px;
-    transform: rotate(4deg);
 }
 
 .theme-editor-live-preview-photo-card--three {
-    top: 114px;
-    left: 52px;
+    top: 98px;
+    left: 40px;
     width: 94px;
     height: 60px;
-    transform: rotate(-2deg);
+}
+
+.theme-editor-live-preview-photo-card--four {
+    top: 106px;
+    right: 18px;
+    width: 64px;
+    height: 48px;
+}
+
+.theme-editor-live-preview-photo-card--five {
+    top: 162px;
+    left: 18px;
+    width: 78px;
+    height: 44px;
 }
 
 .theme-editor-live-preview-photo-pixels {
@@ -670,7 +681,7 @@ p {
 
 .theme-color-field {
     display: grid;
-    gap: 0.3rem;
+    gap: 0.22rem;
     cursor: default;
     min-width: 0;
 }
@@ -685,92 +696,40 @@ p {
     display: grid;
     grid-template-columns: 54px minmax(0, 1fr);
     gap: 0.55rem;
-    align-items: start;
+    align-items: center;
 }
 
-.theme-color-picker-shell {
-    position: relative;
+.theme-color-description {
+    color: var(--muted);
+    font-size: 0.81rem;
+    line-height: 1.35;
 }
 
-.theme-color-swatch {
+.theme-color-picker {
     width: 54px;
     min-width: 54px;
     height: 40px;
     padding: 0.15rem;
     border-radius: var(--box-radius-sm);
     border: 1px solid var(--border);
-    background: var(--theme-color-swatch, #888888);
+    background: transparent;
     cursor: pointer;
     box-shadow:
         inset 0 1px 0 rgb(255 255 255 / 0.18),
         0 1px 4px rgb(0 0 0 / 0.08);
 }
 
-.theme-color-swatch:hover {
+.theme-color-picker:hover {
     filter: brightness(1.04);
 }
 
-.theme-color-swatch:focus-visible {
+.theme-color-picker:focus-visible {
     outline: 2px solid color-mix(in srgb, var(--accent) 76%, white 24%);
     outline-offset: 2px;
 }
 
-.theme-color-popover {
-    position: absolute;
-    left: 0;
-    top: calc(100% + 0.45rem);
-    z-index: 30;
-    width: min(240px, calc(100vw - 3rem));
-    padding: 0.75rem;
-    border: 1px solid var(--border);
-    border-radius: var(--box-radius-md);
-    background: color-mix(in srgb, var(--card) 94%, black 6%);
-    box-shadow: 0 12px 30px rgb(var(--shadow-rgb, 5 4 16) / 0.28);
-}
-
-.theme-color-popover[hidden] {
-    display: none !important;
-}
-
-.theme-color-popover-description {
-    margin: 0 0 0.65rem;
-    color: var(--muted);
-    font-size: 0.84rem;
-    line-height: 1.45;
-}
-
-.theme-color-popover-field {
-    display: grid;
-    gap: 0.28rem;
-    margin: 0;
-    color: var(--ink);
-    font-size: 0.85rem;
-}
-
-.theme-color-popover-field + .theme-color-popover-field {
-    margin-top: 0.65rem;
-}
-
-.theme-color-popover-field span {
-    font-weight: 600;
-}
-
-.theme-color-inputs input[type="text"],
-.theme-color-popover-field input[type="text"] {
+.theme-color-inputs input[type="text"] {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, monospace;
-}
-
-.theme-color-popover-swatch-input {
-    width: 100%;
-    min-width: 0;
-    height: 54px;
-    padding: 0.15rem;
-    border-radius: var(--box-radius-sm);
-    cursor: pointer;
-}
-
-.theme-color-popover-field input[type="text"][aria-invalid="true"] {
-    border-color: #c47a7a;
 }
 
 .theme-editor-grid {
@@ -816,12 +775,7 @@ p {
 }
 
 .theme-background-texture-grid {
-    margin-top: 0.6rem;
-}
-
-.theme-background-texture-option--none {
-    width: min(200px, 100%);
-    margin-bottom: 0.6rem;
+    margin-top: 0.2rem;
 }
 
 .theme-background-texture-empty {
@@ -916,10 +870,6 @@ p {
 @media (max-width: 1080px) {
     .theme-editor-columns {
         grid-template-columns: minmax(0, 1fr);
-    }
-
-    .theme-color-popover {
-        width: min(240px, calc(100vw - 4rem));
     }
 
     .theme-editor-live-preview-logo {

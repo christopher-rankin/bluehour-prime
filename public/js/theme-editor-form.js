@@ -26,13 +26,9 @@
     });
 
     let isSubmitting = false;
-    let openPopoverToken = '';
     const initialState = serializeForm();
     const pickerByToken = new Map();
     const textByToken = new Map();
-    const hexByToken = new Map();
-    const swatchByToken = new Map();
-    const popoverByToken = new Map();
 
     form.querySelectorAll('[data-theme-token-picker]').forEach(function (field) {
         if (field instanceof HTMLInputElement) {
@@ -43,24 +39,6 @@
     form.querySelectorAll('[data-theme-token-text]').forEach(function (field) {
         if (field instanceof HTMLInputElement) {
             textByToken.set(field.dataset.tokenKey || '', field);
-        }
-    });
-
-    form.querySelectorAll('[data-theme-token-hex]').forEach(function (field) {
-        if (field instanceof HTMLInputElement) {
-            hexByToken.set(field.dataset.tokenKey || '', field);
-        }
-    });
-
-    form.querySelectorAll('[data-theme-token-swatch]').forEach(function (field) {
-        if (field instanceof HTMLButtonElement) {
-            swatchByToken.set(field.dataset.tokenKey || '', field);
-        }
-    });
-
-    form.querySelectorAll('[data-theme-token-popover]').forEach(function (field) {
-        if (field instanceof HTMLElement) {
-            popoverByToken.set(field.dataset.tokenKey || '', field);
         }
     });
 
@@ -133,99 +111,19 @@
         preview.style.setProperty(previewVariableName(tokenKey), value);
     }
 
-    function syncSwatch(tokenKey, value) {
-        const swatchField = swatchByToken.get(tokenKey);
-        const pickerField = pickerByToken.get(tokenKey);
-
-        if (!isHexColor(value)) {
-            return;
-        }
-
-        if (swatchField instanceof HTMLButtonElement) {
-            swatchField.style.setProperty('--theme-color-swatch', value.trim());
-        }
-
-        if (pickerField instanceof HTMLInputElement) {
-            pickerField.value = value.trim();
-        }
-    }
-
     function syncPickerFromText(tokenKey) {
         const textField = textByToken.get(tokenKey);
-        const hexField = hexByToken.get(tokenKey);
+        const pickerField = pickerByToken.get(tokenKey);
 
-        if (!(textField instanceof HTMLInputElement)) {
+        if (!(textField instanceof HTMLInputElement) || !(pickerField instanceof HTMLInputElement)) {
             return;
         }
 
         const normalizedValue = normalizeHexValue(textField.value);
 
         if (isHexColor(normalizedValue)) {
-            syncSwatch(tokenKey, normalizedValue);
-            if (hexField instanceof HTMLInputElement) {
-                hexField.value = normalizedValue;
-                hexField.removeAttribute('aria-invalid');
-            }
+            pickerField.value = normalizedValue;
         }
-    }
-
-    function closePopover(tokenKey) {
-        const popover = popoverByToken.get(tokenKey);
-        const swatch = swatchByToken.get(tokenKey);
-
-        if (popover instanceof HTMLElement) {
-            popover.hidden = true;
-        }
-
-        if (swatch instanceof HTMLButtonElement) {
-            swatch.setAttribute('aria-expanded', 'false');
-        }
-
-        if (openPopoverToken === tokenKey) {
-            openPopoverToken = '';
-        }
-    }
-
-    function closeAllPopovers(exceptToken) {
-        popoverByToken.forEach(function (_popover, tokenKey) {
-            if (tokenKey !== exceptToken) {
-                closePopover(tokenKey);
-            }
-        });
-    }
-
-    function openPopover(tokenKey) {
-        const popover = popoverByToken.get(tokenKey);
-        const swatch = swatchByToken.get(tokenKey);
-        const pickerField = pickerByToken.get(tokenKey);
-
-        if (!(popover instanceof HTMLElement) || !(swatch instanceof HTMLButtonElement)) {
-            return;
-        }
-
-        closeAllPopovers(tokenKey);
-        popover.hidden = false;
-        swatch.setAttribute('aria-expanded', 'true');
-        openPopoverToken = tokenKey;
-
-        if (pickerField instanceof HTMLInputElement) {
-            pickerField.focus();
-        }
-    }
-
-    function togglePopover(tokenKey) {
-        const popover = popoverByToken.get(tokenKey);
-
-        if (!(popover instanceof HTMLElement)) {
-            return;
-        }
-
-        if (!popover.hidden) {
-            closePopover(tokenKey);
-            return;
-        }
-
-        openPopover(tokenKey);
     }
 
     function syncPreviewName() {
@@ -247,6 +145,7 @@
     function syncAllPreview() {
         syncPreviewName();
         syncPreviewRadius();
+
         textByToken.forEach(function (textField, tokenKey) {
             syncPreviewToken(tokenKey, textField.value);
             syncPickerFromText(tokenKey);
@@ -261,16 +160,10 @@
     pickerByToken.forEach(function (pickerField, tokenKey) {
         pickerField.addEventListener('input', function () {
             const textField = textByToken.get(tokenKey);
-            const hexField = hexByToken.get(tokenKey);
 
             if (textField instanceof HTMLInputElement) {
                 textField.value = pickerField.value;
                 syncPreviewToken(tokenKey, pickerField.value);
-                syncSwatch(tokenKey, pickerField.value);
-                if (hexField instanceof HTMLInputElement) {
-                    hexField.value = pickerField.value;
-                    hexField.removeAttribute('aria-invalid');
-                }
                 syncActionState();
             }
         });
@@ -285,37 +178,6 @@
         textField.addEventListener('change', function () {
             syncPreviewToken(tokenKey, textField.value);
             syncPickerFromText(tokenKey);
-        });
-    });
-
-    hexByToken.forEach(function (hexField, tokenKey) {
-        hexField.addEventListener('input', function () {
-            const normalizedValue = normalizeHexValue(hexField.value);
-            const textField = textByToken.get(tokenKey);
-
-            if (isHexColor(normalizedValue) && textField instanceof HTMLInputElement) {
-                hexField.value = normalizedValue;
-                hexField.removeAttribute('aria-invalid');
-                textField.value = normalizedValue;
-                syncPreviewToken(tokenKey, normalizedValue);
-                syncSwatch(tokenKey, normalizedValue);
-                syncActionState();
-                return;
-            }
-
-            hexField.setAttribute('aria-invalid', 'true');
-        });
-
-        hexField.addEventListener('blur', function () {
-            syncPickerFromText(tokenKey);
-        });
-    });
-
-    swatchByToken.forEach(function (swatchField, tokenKey) {
-        swatchField.addEventListener('click', function (event) {
-            event.preventDefault();
-            event.stopPropagation();
-            togglePopover(tokenKey);
         });
     });
 
@@ -337,7 +199,6 @@
             }
 
             form.reset();
-            closeAllPopovers('');
             syncAllPreview();
             syncActionState();
         });
@@ -352,24 +213,6 @@
 
         isSubmitting = true;
         syncActionState();
-    });
-
-    document.addEventListener('click', function (event) {
-        if (!(event.target instanceof Element)) {
-            return;
-        }
-
-        if (event.target.closest('[data-theme-color-picker-shell]')) {
-            return;
-        }
-
-        closeAllPopovers('');
-    });
-
-    document.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape' && openPopoverToken) {
-            closePopover(openPopoverToken);
-        }
     });
 
     syncAllPreview();

@@ -43,4 +43,9 @@ class ThemeDefinition extends Model
     {
         return $this->belongsTo(ThemeBackgroundAsset::class, 'theme_background_asset_uuid_v7', 'uuid_v7');
     }
+
+    public function backgroundAssets()
+    {
+        return $this->hasMany(ThemeBackgroundAsset::class, 'theme_definition_uuid_v7', 'uuid_v7');
+    }
 }
