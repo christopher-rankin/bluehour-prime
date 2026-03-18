@@ -17,26 +17,26 @@
 @section('content')
 @php
     $previewTokens = [
-        'accent' => 'Used for primary buttons and highlighted actions.',
-        'bg' => 'The deep site backdrop behind the main page surfaces.',
-        'bg-glow' => 'The ambient glow tone used in textured and atmospheric surfaces.',
-        'border' => 'The edge color for panels, cards, widgets, and separators.',
-        'button-ink' => 'The text color used on accent-colored buttons.',
-        'card' => 'The main panel and widget body background color.',
-        'header-bg' => 'The background color for the page header region.',
-        'header-line-bottom' => 'The deepest tone in the 3D divider lines under the header.',
-        'header-line-mid' => 'The midtone in the 3D divider lines under the header.',
-        'header-line-top' => 'The highlight tone in the 3D divider lines under the header.',
-        'ink' => 'The primary text color for navigation and body copy.',
-        'link' => 'The standard link color.',
-        'link-visited' => 'The visited or alternate link accent color.',
-        'muted' => 'The subdued text color for labels, metadata, and helper copy.',
-        'overlay-ink' => 'The text color used on image or overlay banners.',
-        'page-bg' => 'The main page content background color.',
+        'accent' => ['label' => 'Primary Action', 'description' => 'Used for primary buttons and highlighted actions.'],
+        'bg' => ['label' => 'Site Backdrop', 'description' => 'The deep site backdrop behind the main page surfaces.'],
+        'bg-glow' => ['label' => 'Ambient Glow', 'description' => 'The ambient glow tone used in textured and atmospheric surfaces.'],
+        'border' => ['label' => 'Frame / Border', 'description' => 'The edge color for panels, cards, widgets, and separators.'],
+        'button-ink' => ['label' => 'Button Text', 'description' => 'The text color used on accent-colored buttons.'],
+        'card' => ['label' => 'Panel Surface', 'description' => 'The main panel and widget body background color.'],
+        'header-bg' => ['label' => 'Header Surface', 'description' => 'The background color for the page header region.'],
+        'header-line-bottom' => ['label' => 'Header Divider Shadow', 'description' => 'The deepest tone in the 3D divider lines under the header.'],
+        'header-line-mid' => ['label' => 'Header Divider Midtone', 'description' => 'The midtone in the 3D divider lines under the header.'],
+        'header-line-top' => ['label' => 'Header Divider Highlight', 'description' => 'The highlight tone in the 3D divider lines under the header.'],
+        'ink' => ['label' => 'Primary Text', 'description' => 'The primary text color for navigation and body copy.'],
+        'link' => ['label' => 'Link', 'description' => 'The standard link color.'],
+        'link-visited' => ['label' => 'Visited Link', 'description' => 'The visited or alternate link accent color.'],
+        'muted' => ['label' => 'Secondary Text', 'description' => 'The subdued text color for labels, metadata, and helper copy.'],
+        'overlay-ink' => ['label' => 'Overlay Text', 'description' => 'The text color used on image or overlay banners.'],
+        'page-bg' => ['label' => 'Page Surface', 'description' => 'The main page content background color.'],
     ];
 
     $allTokenKeys = $tokenKeys;
-    $advancedTokenKeys = array_values(array_diff($allTokenKeys, array_keys($previewTokens)));
+    $advancedTokenKeys = array_values(array_diff($allTokenKeys, array_merge(array_keys($previewTokens), ['box-radius'])));
 
     $toHex = static function (?string $value, string $fallback = '#888888'): string {
         if (! is_string($value) || trim($value) === '') {
@@ -57,6 +57,8 @@
 
     $themeName = old('label', $theme->label);
     $previewLogoUrl = asset('images/bluehour_atlas_icon/bluehour_atlas_256.png');
+    $selectedBackgroundTexture = old('background_texture', $theme->background_texture);
+    $selectedBackgroundAsset = old('theme_background_asset_uuid_v7', $theme->backgroundAsset?->uuid_v7_text);
 @endphp
 <section class="form-shell account-settings-shell theme-editor-shell">
     <div class="section-head">
@@ -141,7 +143,17 @@
                                 </div>
                             </article>
                             <article class="theme-editor-live-preview-widget theme-editor-live-preview-widget--media">
-                                <div class="theme-editor-live-preview-media"></div>
+                                <div class="theme-editor-live-preview-media">
+                                    <span class="theme-editor-live-preview-photo-card theme-editor-live-preview-photo-card--one">
+                                        <span class="theme-editor-live-preview-photo-pixels"></span>
+                                    </span>
+                                    <span class="theme-editor-live-preview-photo-card theme-editor-live-preview-photo-card--two">
+                                        <span class="theme-editor-live-preview-photo-pixels"></span>
+                                    </span>
+                                    <span class="theme-editor-live-preview-photo-card theme-editor-live-preview-photo-card--three">
+                                        <span class="theme-editor-live-preview-photo-pixels"></span>
+                                    </span>
+                                </div>
                                 <div class="theme-editor-live-preview-overlay">
                                     <span class="theme-editor-live-preview-overlay-line"></span>
                                 </div>
@@ -181,12 +193,9 @@
                                 $currentValue = old('tokens.'.$tokenKey, $theme->tokens[$tokenKey] ?? '');
                                 $pickerValue = $toHex($currentValue, '#888888');
                                 $pickerId = 'theme-color-picker-'.\Illuminate\Support\Str::slug($tokenKey);
-                                $pickerRed = hexdec(substr($pickerValue, 1, 2));
-                                $pickerGreen = hexdec(substr($pickerValue, 3, 2));
-                                $pickerBlue = hexdec(substr($pickerValue, 5, 2));
                             @endphp
                             <div class="theme-color-field">
-                                <span class="theme-color-label" title="{{ $description }}">{{ $tokenKey }}</span>
+                                <span class="theme-color-label" title="{{ $description['description'] }}">{{ $description['label'] }}</span>
                                 <div class="theme-color-inputs">
                                     <div class="theme-color-picker-shell" data-theme-color-picker-shell>
                                         <button
@@ -209,13 +218,18 @@
                                             aria-label="{{ $tokenKey }} color picker"
                                             hidden
                                         >
-                                            <p class="theme-color-popover-description">{{ $description }}</p>
-                                            <div
-                                                class="theme-color-popover-preview"
-                                                data-theme-token-preview
-                                                data-token-key="{{ $tokenKey }}"
-                                                style="--theme-color-swatch: {{ $pickerValue }};"
-                                            ></div>
+                                            <p class="theme-color-popover-description">{{ $description['description'] }}</p>
+                                            <label class="theme-color-popover-field">
+                                                <span>Picker</span>
+                                                <input
+                                                    type="color"
+                                                    value="{{ $pickerValue }}"
+                                                    class="theme-color-popover-swatch-input"
+                                                    data-theme-token-picker
+                                                    data-token-key="{{ $tokenKey }}"
+                                                    aria-label="{{ $description['label'] }} color picker"
+                                                >
+                                            </label>
                                             <label class="theme-color-popover-field">
                                                 <span>Hex value</span>
                                                 <input
@@ -223,25 +237,11 @@
                                                     value="{{ $pickerValue }}"
                                                     data-theme-token-hex
                                                     data-token-key="{{ $tokenKey }}"
-                                                    aria-label="{{ $tokenKey }} hex value"
+                                                    aria-label="{{ $description['label'] }} hex value"
                                                     spellcheck="false"
                                                     autocomplete="off"
                                                 >
                                             </label>
-                                            <div class="theme-color-popover-channels">
-                                                <label class="theme-color-channel-field">
-                                                    <span class="theme-color-channel-label">Red <output data-theme-token-channel-value data-token-key="{{ $tokenKey }}" data-channel="red">{{ $pickerRed }}</output></span>
-                                                    <input type="range" min="0" max="255" value="{{ $pickerRed }}" data-theme-token-channel data-token-key="{{ $tokenKey }}" data-channel="red" aria-label="{{ $tokenKey }} red channel">
-                                                </label>
-                                                <label class="theme-color-channel-field">
-                                                    <span class="theme-color-channel-label">Green <output data-theme-token-channel-value data-token-key="{{ $tokenKey }}" data-channel="green">{{ $pickerGreen }}</output></span>
-                                                    <input type="range" min="0" max="255" value="{{ $pickerGreen }}" data-theme-token-channel data-token-key="{{ $tokenKey }}" data-channel="green" aria-label="{{ $tokenKey }} green channel">
-                                                </label>
-                                                <label class="theme-color-channel-field">
-                                                    <span class="theme-color-channel-label">Blue <output data-theme-token-channel-value data-token-key="{{ $tokenKey }}" data-channel="blue">{{ $pickerBlue }}</output></span>
-                                                    <input type="range" min="0" max="255" value="{{ $pickerBlue }}" data-theme-token-channel data-token-key="{{ $tokenKey }}" data-channel="blue" aria-label="{{ $tokenKey }} blue channel">
-                                                </label>
-                                            </div>
                                         </div>
                                     </div>
                                     <input
@@ -263,17 +263,85 @@
 
             <div class="account-settings-column theme-editor-column">
                 <section class="panel">
-                    <h2>Background Asset</h2>
-                    <label>Background Asset
-                        <select name="theme_background_asset_uuid_v7">
-                            <option value="">None</option>
-                            @foreach ($backgroundAssets as $asset)
-                                <option value="{{ $asset->uuid_v7_text }}" @selected(old('theme_background_asset_uuid_v7', $theme->backgroundAsset?->uuid_v7_text) === $asset->uuid_v7_text)>
-                                    {{ $asset->label }} ({{ $asset->asset_key }})
-                                </option>
-                            @endforeach
-                        </select>
+                    <h2>Theme Settings</h2>
+
+                    <label>Theme Key
+                        <input type="text" value="{{ $theme->key }}" readonly>
                     </label>
+
+                    <div class="theme-editor-grid">
+                        <label>Theme Name
+                            <input type="text" name="label" value="{{ $themeName }}" data-theme-name-input required>
+                        </label>
+
+                        <label>Sort Order
+                            <input type="number" name="sort_order" min="0" max="9999" value="{{ old('sort_order', $theme->sort_order) }}" required>
+                        </label>
+                    </div>
+
+                    <fieldset class="theme-token-fieldset">
+                        <legend>Background Texture</legend>
+                        <label class="theme-background-texture-option theme-background-texture-option--none">
+                            <input type="radio" name="background_texture" value="" @checked($selectedBackgroundTexture === null || $selectedBackgroundTexture === '')>
+                            <span class="theme-background-texture-empty">None</span>
+                            <span class="account-background-texture-label">No texture</span>
+                        </label>
+                        <div class="account-background-texture-grid theme-background-texture-grid">
+                            @foreach ($backgroundTextures as $textureKey => $texture)
+                                <label class="account-background-texture-option">
+                                    <input
+                                        type="radio"
+                                        name="background_texture"
+                                        value="{{ $textureKey }}"
+                                        @checked($selectedBackgroundTexture === $textureKey)
+                                    >
+                                    <span class="texture-swatch account-background-texture-swatch" data-texture="{{ $textureKey }}"></span>
+                                    <span class="account-background-texture-label">{{ $texture['label'] ?? \Illuminate\Support\Str::headline($textureKey) }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </fieldset>
+
+                    <label>Box Radius
+                        <input type="text" name="tokens[box-radius]" value="{{ old('tokens.box-radius', $theme->tokens['box-radius'] ?? '10px') }}" data-theme-radius-input spellcheck="false" autocomplete="off">
+                    </label>
+
+                    <label class="theme-editor-checkbox">
+                        <input type="hidden" name="is_active" value="0">
+                        <input type="checkbox" name="is_active" value="1" @checked(old('is_active', $theme->is_active))>
+                        Active
+                    </label>
+                </section>
+
+                <section class="panel">
+                    <h2>Background Asset</h2>
+                    <div class="theme-background-asset-grid">
+                        <label class="theme-background-asset-option theme-background-asset-option--none">
+                            <input type="radio" name="theme_background_asset_uuid_v7" value="" @checked($selectedBackgroundAsset === null || $selectedBackgroundAsset === '')>
+                            <span class="theme-background-asset-thumb theme-background-asset-thumb--empty">No image</span>
+                            <span class="theme-background-asset-meta">
+                                <strong>None</strong>
+                                <span>Use only the selected texture and theme colors.</span>
+                            </span>
+                        </label>
+                        @foreach ($backgroundAssets as $asset)
+                            @php
+                                $thumbUrl = $asset->image ? route('library.images.thumb', $asset->image) : null;
+                            @endphp
+                            <label class="theme-background-asset-option">
+                                <input type="radio" name="theme_background_asset_uuid_v7" value="{{ $asset->uuid_v7_text }}" @checked($selectedBackgroundAsset === $asset->uuid_v7_text)>
+                                @if ($thumbUrl)
+                                    <img class="theme-background-asset-thumb" src="{{ $thumbUrl }}" alt="{{ $asset->label }} thumbnail">
+                                @else
+                                    <span class="theme-background-asset-thumb theme-background-asset-thumb--empty">No preview</span>
+                                @endif
+                                <span class="theme-background-asset-meta">
+                                    <strong>{{ $asset->label }}</strong>
+                                    <span>{{ $asset->asset_key }}</span>
+                                </span>
+                            </label>
+                        @endforeach
+                    </div>
 
                     <fieldset class="theme-token-fieldset">
                         <legend>Upload Background Asset</legend>
@@ -304,47 +372,6 @@
 
                         <button type="submit" form="theme-background-upload-form">Upload Background Image</button>
                     </fieldset>
-                </section>
-
-                <section class="panel">
-                    <h2>Theme Settings</h2>
-
-                    <label>Theme Key
-                        <input type="text" value="{{ $theme->key }}" readonly>
-                    </label>
-
-                    <div class="theme-editor-grid">
-                        <label>Theme Name
-                            <input type="text" name="label" value="{{ $themeName }}" data-theme-name-input required>
-                        </label>
-
-                        <label>Sort Order
-                            <input type="number" name="sort_order" min="0" max="9999" value="{{ old('sort_order', $theme->sort_order) }}" required>
-                        </label>
-                    </div>
-
-                    <div class="theme-editor-grid">
-                        <label>Background Texture
-                            <select name="background_texture">
-                                <option value="">None</option>
-                                @foreach ($backgroundTextures as $textureKey => $texture)
-                                    <option value="{{ $textureKey }}" @selected(old('background_texture', $theme->background_texture) === $textureKey)>
-                                        {{ $texture['label'] ?? \Illuminate\Support\Str::headline($textureKey) }}
-                                    </option>
-                                @endforeach
-                            </select>
-                        </label>
-
-                        <label>Box Radius
-                            <input type="text" name="tokens[box-radius]" value="{{ old('tokens.box-radius', $theme->tokens['box-radius'] ?? '10px') }}" data-theme-radius-input spellcheck="false" autocomplete="off">
-                        </label>
-                    </div>
-
-                    <label class="theme-editor-checkbox">
-                        <input type="hidden" name="is_active" value="0">
-                        <input type="checkbox" name="is_active" value="1" @checked(old('is_active', $theme->is_active))>
-                        Active
-                    </label>
                 </section>
 
                 @if (count($advancedTokenKeys) > 0)
