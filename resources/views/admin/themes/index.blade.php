@@ -18,6 +18,7 @@
                         class="theme-editor-card-preview"
                         style="--theme-preview-page-bg: {{ $theme->tokens['page-bg'] ?? '#111111' }}; --theme-preview-header-bg: {{ $theme->tokens['header-bg'] ?? ($theme->tokens['page-bg'] ?? '#111111') }}; --theme-preview-card: {{ $theme->tokens['card'] ?? '#222222' }}; --theme-preview-border: {{ $theme->tokens['border'] ?? '#444444' }}; --theme-preview-link: {{ $theme->tokens['link'] ?? '#88aaff' }}; --theme-preview-ink: {{ $theme->tokens['ink'] ?? '#f3f3f3' }}; --theme-preview-muted: {{ $theme->tokens['muted'] ?? '#b9bdd0' }}; --theme-preview-accent: {{ $theme->tokens['accent'] ?? '#d6b18c' }}; --theme-preview-radius: {{ $theme->tokens['box-radius'] ?? '10px' }};"
                     >
+                        <img class="theme-editor-card-preview-logo" src="{{ asset('images/bluehour_atlas_icon/bluehour_atlas_256.png') }}" alt="">
                         <div class="theme-editor-card-preview-header">
                             <div class="theme-editor-card-preview-stripe">
                                 <span class="theme-editor-card-preview-menu-line"></span>

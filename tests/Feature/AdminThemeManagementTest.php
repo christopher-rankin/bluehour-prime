@@ -22,7 +22,8 @@ class AdminThemeManagementTest extends TestCase
             ->get(route('admin.themes'))
             ->assertOk()
             ->assertSee('Theme Editor')
-            ->assertSee($theme->label);
+            ->assertSee($theme->label)
+            ->assertSee('theme-editor-card-preview-logo', false);
 
         $this->actingAs($admin)
             ->get(route('admin.themes.edit', $theme))
@@ -33,6 +34,8 @@ class AdminThemeManagementTest extends TestCase
             ->assertSee('Theme Name')
             ->assertSee('Used for primary buttons and highlighted actions.')
             ->assertSee('Hex value')
+            ->assertSee('Red')
+            ->assertSee('theme-editor-live-preview-logo', false)
             ->assertSee('box-radius')
             ->assertSee('data-theme-token-swatch', false)
             ->assertSee('data-theme-token-popover', false)

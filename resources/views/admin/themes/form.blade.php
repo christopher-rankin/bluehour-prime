@@ -56,6 +56,7 @@
     };
 
     $themeName = old('label', $theme->label);
+    $previewLogoUrl = asset('images/bluehour_atlas_icon/bluehour_atlas_256.png');
 @endphp
 <section class="form-shell account-settings-shell theme-editor-shell">
     <div class="section-head">
@@ -90,9 +91,10 @@
                         --theme-preview-page-bg: {{ old('tokens.page-bg', $theme->tokens['page-bg'] ?? '#111111') }};
                         --theme-preview-radius: {{ old('tokens.box-radius', $theme->tokens['box-radius'] ?? '10px') }};
                     "
-                >
+                    >
                     <h2 class="theme-editor-preview-heading">Preview</h2>
                     <div class="theme-editor-live-preview">
+                        <img class="theme-editor-live-preview-logo" src="{{ $previewLogoUrl }}" alt="">
                         <div class="theme-editor-live-preview-header">
                             <div class="theme-editor-live-preview-stripe">
                                 <div class="theme-editor-live-preview-line-row theme-editor-live-preview-line-row--menu">
@@ -179,6 +181,9 @@
                                 $currentValue = old('tokens.'.$tokenKey, $theme->tokens[$tokenKey] ?? '');
                                 $pickerValue = $toHex($currentValue, '#888888');
                                 $pickerId = 'theme-color-picker-'.\Illuminate\Support\Str::slug($tokenKey);
+                                $pickerRed = hexdec(substr($pickerValue, 1, 2));
+                                $pickerGreen = hexdec(substr($pickerValue, 3, 2));
+                                $pickerBlue = hexdec(substr($pickerValue, 5, 2));
                             @endphp
                             <div class="theme-color-field">
                                 <span class="theme-color-label" title="{{ $description }}">{{ $tokenKey }}</span>
@@ -205,16 +210,12 @@
                                             hidden
                                         >
                                             <p class="theme-color-popover-description">{{ $description }}</p>
-                                            <label class="theme-color-popover-field">
-                                                <span>Color</span>
-                                                <input
-                                                    type="color"
-                                                    value="{{ $pickerValue }}"
-                                                    data-theme-token-picker
-                                                    data-token-key="{{ $tokenKey }}"
-                                                    aria-label="{{ $tokenKey }} color picker"
-                                                >
-                                            </label>
+                                            <div
+                                                class="theme-color-popover-preview"
+                                                data-theme-token-preview
+                                                data-token-key="{{ $tokenKey }}"
+                                                style="--theme-color-swatch: {{ $pickerValue }};"
+                                            ></div>
                                             <label class="theme-color-popover-field">
                                                 <span>Hex value</span>
                                                 <input
@@ -227,6 +228,20 @@
                                                     autocomplete="off"
                                                 >
                                             </label>
+                                            <div class="theme-color-popover-channels">
+                                                <label class="theme-color-channel-field">
+                                                    <span class="theme-color-channel-label">Red <output data-theme-token-channel-value data-token-key="{{ $tokenKey }}" data-channel="red">{{ $pickerRed }}</output></span>
+                                                    <input type="range" min="0" max="255" value="{{ $pickerRed }}" data-theme-token-channel data-token-key="{{ $tokenKey }}" data-channel="red" aria-label="{{ $tokenKey }} red channel">
+                                                </label>
+                                                <label class="theme-color-channel-field">
+                                                    <span class="theme-color-channel-label">Green <output data-theme-token-channel-value data-token-key="{{ $tokenKey }}" data-channel="green">{{ $pickerGreen }}</output></span>
+                                                    <input type="range" min="0" max="255" value="{{ $pickerGreen }}" data-theme-token-channel data-token-key="{{ $tokenKey }}" data-channel="green" aria-label="{{ $tokenKey }} green channel">
+                                                </label>
+                                                <label class="theme-color-channel-field">
+                                                    <span class="theme-color-channel-label">Blue <output data-theme-token-channel-value data-token-key="{{ $tokenKey }}" data-channel="blue">{{ $pickerBlue }}</output></span>
+                                                    <input type="range" min="0" max="255" value="{{ $pickerBlue }}" data-theme-token-channel data-token-key="{{ $tokenKey }}" data-channel="blue" aria-label="{{ $tokenKey }} blue channel">
+                                                </label>
+                                            </div>
                                         </div>
                                     </div>
                                     <input
@@ -276,13 +291,16 @@
                             <label>Background Image
                                 <input type="file" name="background_upload" form="theme-background-upload-form" accept="image/*" required>
                             </label>
-
-                            <label class="theme-editor-checkbox theme-editor-checkbox-inline">
-                                <input type="hidden" name="assign_uploaded_asset" form="theme-background-upload-form" value="0">
-                                <input type="checkbox" name="assign_uploaded_asset" form="theme-background-upload-form" value="1" checked>
-                                Assign uploaded asset to this theme
-                            </label>
                         </div>
+
+                        <label class="theme-editor-checkbox theme-editor-checkbox-stack">
+                            <input type="hidden" name="assign_uploaded_asset" form="theme-background-upload-form" value="0">
+                            <input type="checkbox" name="assign_uploaded_asset" form="theme-background-upload-form" value="1" checked>
+                            <span>
+                                <strong>Assign uploaded asset to this theme</strong><br>
+                                Use the new upload as this theme's selected background asset right away.
+                            </span>
+                        </label>
 
                         <button type="submit" form="theme-background-upload-form">Upload Background Image</button>
                     </fieldset>
