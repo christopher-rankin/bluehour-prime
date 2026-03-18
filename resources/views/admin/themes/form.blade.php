@@ -97,86 +97,92 @@
                     <h2 class="theme-editor-preview-heading">Preview</h2>
                     <div class="theme-editor-live-preview">
                         <img class="theme-editor-live-preview-logo" src="{{ $previewLogoUrl }}" alt="">
-                        <div class="theme-editor-live-preview-header">
-                            <div class="theme-editor-live-preview-stripe">
+                        <div class="theme-editor-live-preview-header" data-theme-preview-tooltip data-token-key="header-bg" data-token-label="Header Surface">
+                            <div class="theme-editor-live-preview-stripe" data-theme-preview-tooltip data-token-key="header-bg" data-token-label="Header Surface">
                                 <div class="theme-editor-live-preview-line-row theme-editor-live-preview-line-row--menu">
-                                    <span class="theme-editor-live-preview-menu-line" style="--line-width: 31%; --line-height: 6px;"></span>
-                                    <span class="theme-editor-live-preview-menu-line" style="--line-width: 12%; --line-height: 4px;"></span>
-                                    <span class="theme-editor-live-preview-menu-line theme-editor-live-preview-menu-line--visited" style="--line-width: 19%; --line-height: 5px;"></span>
+                                    <span class="theme-editor-live-preview-menu-line" data-theme-preview-tooltip data-token-key="ink" data-token-label="Primary Text" style="--line-width: 31%; --line-height: 6px;"></span>
+                                    <span class="theme-editor-live-preview-menu-line" data-theme-preview-tooltip data-token-key="ink" data-token-label="Primary Text" style="--line-width: 12%; --line-height: 4px;"></span>
+                                    <span class="theme-editor-live-preview-menu-line theme-editor-live-preview-menu-line--visited" data-theme-preview-tooltip data-token-key="link-visited" data-token-label="Visited Link" style="--line-width: 19%; --line-height: 5px;"></span>
                                 </div>
                                 <div class="theme-editor-live-preview-line-row theme-editor-live-preview-line-row--menu theme-editor-live-preview-line-row--menu-secondary">
-                                    <span class="theme-editor-live-preview-menu-line" style="--line-width: 14%; --line-height: 4px;"></span>
-                                    <span class="theme-editor-live-preview-menu-line" style="--line-width: 17%; --line-height: 5px;"></span>
+                                    <span class="theme-editor-live-preview-menu-line" data-theme-preview-tooltip data-token-key="ink" data-token-label="Primary Text" style="--line-width: 14%; --line-height: 4px;"></span>
+                                    <span class="theme-editor-live-preview-menu-line" data-theme-preview-tooltip data-token-key="ink" data-token-label="Primary Text" style="--line-width: 17%; --line-height: 5px;"></span>
                                 </div>
                             </div>
                             <div class="theme-editor-live-preview-divider">
-                                <span class="theme-editor-live-preview-divider-line theme-editor-live-preview-divider-line--top"></span>
-                                <span class="theme-editor-live-preview-divider-line theme-editor-live-preview-divider-line--mid"></span>
-                                <span class="theme-editor-live-preview-divider-line theme-editor-live-preview-divider-line--bottom"></span>
+                                <span class="theme-editor-live-preview-divider-line theme-editor-live-preview-divider-line--top" data-theme-preview-tooltip data-token-key="header-line-top" data-token-label="Header Divider Highlight"></span>
+                                <span class="theme-editor-live-preview-divider-line theme-editor-live-preview-divider-line--mid" data-theme-preview-tooltip data-token-key="header-line-mid" data-token-label="Header Divider Midtone"></span>
+                                <span class="theme-editor-live-preview-divider-line theme-editor-live-preview-divider-line--bottom" data-theme-preview-tooltip data-token-key="header-line-bottom" data-token-label="Header Divider Shadow"></span>
                             </div>
                         </div>
-                        <div class="theme-editor-live-preview-content">
-                            <article class="theme-editor-live-preview-widget">
+                        <div class="theme-editor-live-preview-content" data-theme-preview-tooltip data-token-key="page-bg" data-token-label="Page Surface">
+                            <article class="theme-editor-live-preview-widget" data-theme-preview-tooltip data-token-key="card" data-token-label="Panel Surface">
                                 <div class="theme-editor-live-preview-widget-header">
-                                    <span class="theme-editor-live-preview-widget-title" data-theme-preview-name>{{ $themeName }}</span>
-                                    <span class="theme-editor-live-preview-widget-badge"></span>
+                                    <span class="theme-editor-live-preview-widget-title" data-theme-preview-name data-theme-preview-tooltip data-token-key="ink" data-token-label="Primary Text">{{ $themeName }}</span>
+                                    <span class="theme-editor-live-preview-widget-badge" data-theme-preview-tooltip data-token-key="accent" data-token-label="Primary Action"></span>
                                 </div>
                                 <div class="theme-editor-live-preview-widget-body">
                                     <div class="theme-editor-live-preview-line-row">
-                                        <span class="theme-editor-live-preview-text theme-editor-live-preview-text--ink" style="--line-width: 74%; --line-height: 6px;"></span>
+                                        <span class="theme-editor-live-preview-text theme-editor-live-preview-text--ink" data-theme-preview-tooltip data-token-key="ink" data-token-label="Primary Text" style="--line-width: 74%; --line-height: 6px;"></span>
                                     </div>
                                     <div class="theme-editor-live-preview-line-row">
-                                        <span class="theme-editor-live-preview-text theme-editor-live-preview-text--muted" style="--line-width: 42%; --line-height: 4px;"></span>
-                                        <span class="theme-editor-live-preview-text theme-editor-live-preview-text--muted" style="--line-width: 18%; --line-height: 3px;"></span>
+                                        <span class="theme-editor-live-preview-text theme-editor-live-preview-text--muted" data-theme-preview-tooltip data-token-key="muted" data-token-label="Secondary Text" style="--line-width: 42%; --line-height: 4px;"></span>
+                                        <span class="theme-editor-live-preview-text theme-editor-live-preview-text--muted" data-theme-preview-tooltip data-token-key="muted" data-token-label="Secondary Text" style="--line-width: 18%; --line-height: 3px;"></span>
                                     </div>
                                     <div class="theme-editor-live-preview-line-row">
-                                        <span class="theme-editor-live-preview-text theme-editor-live-preview-text--link" style="--line-width: 32%; --line-height: 4px;"></span>
-                                        <span class="theme-editor-live-preview-text theme-editor-live-preview-text--visited" style="--line-width: 24%; --line-height: 5px;"></span>
+                                        <span class="theme-editor-live-preview-text theme-editor-live-preview-text--link" data-theme-preview-tooltip data-token-key="link" data-token-label="Link" style="--line-width: 32%; --line-height: 4px;"></span>
+                                        <span class="theme-editor-live-preview-text theme-editor-live-preview-text--visited" data-theme-preview-tooltip data-token-key="link-visited" data-token-label="Visited Link" style="--line-width: 24%; --line-height: 5px;"></span>
                                     </div>
                                     <div class="theme-editor-live-preview-photo-row">
-                                        <span class="theme-editor-live-preview-photo-frame"></span>
-                                        <span class="theme-editor-live-preview-photo-frame"></span>
+                                        <span class="theme-editor-live-preview-photo-frame" data-theme-preview-tooltip data-token-key="border" data-token-label="Frame / Border"></span>
+                                        <span class="theme-editor-live-preview-photo-frame" data-theme-preview-tooltip data-token-key="border" data-token-label="Frame / Border"></span>
                                     </div>
-                                    <span class="theme-editor-live-preview-button">
-                                        <span class="theme-editor-live-preview-button-text"></span>
+                                    <span class="theme-editor-live-preview-button" data-theme-preview-tooltip data-token-key="accent" data-token-label="Primary Action">
+                                        <span class="theme-editor-live-preview-button-text" data-theme-preview-tooltip data-token-key="button-ink" data-token-label="Button Text"></span>
                                     </span>
                                 </div>
                             </article>
-                            <article class="theme-editor-live-preview-widget theme-editor-live-preview-widget--media">
+                            <article class="theme-editor-live-preview-widget theme-editor-live-preview-widget--media" data-theme-preview-tooltip data-token-key="card" data-token-label="Panel Surface">
                                 <div class="theme-editor-live-preview-media">
-                                    <span class="theme-editor-live-preview-photo-card theme-editor-live-preview-photo-card--one">
+                                    <span class="theme-editor-live-preview-photo-card theme-editor-live-preview-photo-card--one" data-theme-preview-tooltip data-token-key="border" data-token-label="Frame / Border">
                                         <span class="theme-editor-live-preview-photo-pixels"></span>
                                     </span>
-                                    <span class="theme-editor-live-preview-photo-card theme-editor-live-preview-photo-card--two">
+                                    <span class="theme-editor-live-preview-photo-card theme-editor-live-preview-photo-card--two" data-theme-preview-tooltip data-token-key="border" data-token-label="Frame / Border">
                                         <span class="theme-editor-live-preview-photo-pixels"></span>
                                     </span>
-                                    <span class="theme-editor-live-preview-photo-card theme-editor-live-preview-photo-card--three">
+                                    <span class="theme-editor-live-preview-photo-card theme-editor-live-preview-photo-card--three" data-theme-preview-tooltip data-token-key="border" data-token-label="Frame / Border">
                                         <span class="theme-editor-live-preview-photo-pixels"></span>
                                     </span>
-                                    <span class="theme-editor-live-preview-photo-card theme-editor-live-preview-photo-card--four">
+                                    <span class="theme-editor-live-preview-photo-card theme-editor-live-preview-photo-card--four" data-theme-preview-tooltip data-token-key="border" data-token-label="Frame / Border">
                                         <span class="theme-editor-live-preview-photo-pixels"></span>
                                     </span>
-                                    <span class="theme-editor-live-preview-photo-card theme-editor-live-preview-photo-card--five">
+                                    <span class="theme-editor-live-preview-photo-card theme-editor-live-preview-photo-card--five" data-theme-preview-tooltip data-token-key="border" data-token-label="Frame / Border">
+                                        <span class="theme-editor-live-preview-photo-pixels"></span>
+                                    </span>
+                                    <span class="theme-editor-live-preview-photo-card theme-editor-live-preview-photo-card--six" data-theme-preview-tooltip data-token-key="border" data-token-label="Frame / Border">
+                                        <span class="theme-editor-live-preview-photo-pixels"></span>
+                                    </span>
+                                    <span class="theme-editor-live-preview-photo-card theme-editor-live-preview-photo-card--seven" data-theme-preview-tooltip data-token-key="border" data-token-label="Frame / Border">
                                         <span class="theme-editor-live-preview-photo-pixels"></span>
                                     </span>
                                 </div>
                                 <div class="theme-editor-live-preview-overlay">
-                                    <span class="theme-editor-live-preview-overlay-line"></span>
+                                    <span class="theme-editor-live-preview-overlay-line" data-theme-preview-tooltip data-token-key="overlay-ink" data-token-label="Overlay Text"></span>
                                 </div>
                             </article>
-                            <article class="theme-editor-live-preview-widget theme-editor-live-preview-widget--secondary">
+                            <article class="theme-editor-live-preview-widget theme-editor-live-preview-widget--secondary" data-theme-preview-tooltip data-token-key="card" data-token-label="Panel Surface">
                                 <div class="theme-editor-live-preview-widget-header"></div>
                                 <div class="theme-editor-live-preview-widget-body">
                                     <div class="theme-editor-live-preview-line-row">
-                                        <span class="theme-editor-live-preview-text theme-editor-live-preview-text--link" style="--line-width: 68%; --line-height: 6px;"></span>
+                                        <span class="theme-editor-live-preview-text theme-editor-live-preview-text--link" data-theme-preview-tooltip data-token-key="link" data-token-label="Link" style="--line-width: 68%; --line-height: 6px;"></span>
                                     </div>
                                     <div class="theme-editor-live-preview-line-row">
-                                        <span class="theme-editor-live-preview-text theme-editor-live-preview-text--visited" style="--line-width: 29%; --line-height: 4px;"></span>
-                                        <span class="theme-editor-live-preview-text theme-editor-live-preview-text--ink" style="--line-width: 35%; --line-height: 5px;"></span>
+                                        <span class="theme-editor-live-preview-text theme-editor-live-preview-text--visited" data-theme-preview-tooltip data-token-key="link-visited" data-token-label="Visited Link" style="--line-width: 29%; --line-height: 4px;"></span>
+                                        <span class="theme-editor-live-preview-text theme-editor-live-preview-text--ink" data-theme-preview-tooltip data-token-key="ink" data-token-label="Primary Text" style="--line-width: 35%; --line-height: 5px;"></span>
                                     </div>
                                     <div class="theme-editor-live-preview-line-row">
-                                        <span class="theme-editor-live-preview-text theme-editor-live-preview-text--muted theme-editor-live-preview-text--short" style="--line-width: 40%; --line-height: 3px;"></span>
-                                        <span class="theme-editor-live-preview-text theme-editor-live-preview-text--muted" style="--line-width: 16%; --line-height: 4px;"></span>
+                                        <span class="theme-editor-live-preview-text theme-editor-live-preview-text--muted theme-editor-live-preview-text--short" data-theme-preview-tooltip data-token-key="muted" data-token-label="Secondary Text" style="--line-width: 40%; --line-height: 3px;"></span>
+                                        <span class="theme-editor-live-preview-text theme-editor-live-preview-text--muted" data-theme-preview-tooltip data-token-key="muted" data-token-label="Secondary Text" style="--line-width: 16%; --line-height: 4px;"></span>
                                     </div>
                                 </div>
                             </article>
@@ -187,6 +193,7 @@
                                 <span class="theme-editor-live-preview-footer-line" style="--line-width: 11%; --line-height: 2px;"></span>
                             </div>
                         </div>
+                        <div class="theme-editor-preview-tooltip-popover" id="theme-editor-preview-tooltip" data-theme-preview-tooltip-box hidden></div>
                     </div>
                 </section>
 
