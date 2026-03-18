@@ -197,6 +197,24 @@
                     </div>
                 </section>
 
+                @if (count($advancedTokenKeys) > 0)
+                    <section class="panel">
+                        <fieldset class="theme-token-fieldset">
+                            <legend>Advanced Tokens</legend>
+                            <div class="theme-token-grid">
+                                @foreach ($advancedTokenKeys as $tokenKey)
+                                    <label>
+                                        <span>{{ $tokenKey }}</span>
+                                        <input type="text" name="tokens[{{ $tokenKey }}]" value="{{ old('tokens.'.$tokenKey, $theme->tokens[$tokenKey] ?? '') }}" spellcheck="false" autocomplete="off">
+                                    </label>
+                                @endforeach
+                            </div>
+                        </fieldset>
+                    </section>
+                @endif
+            </div>
+
+            <div class="account-settings-column theme-editor-column">
                 <section class="panel">
                     <h2>Theme Colors</h2>
                     <p class="meta">These controls drive the live preview above as you edit them.</p>
@@ -234,24 +252,6 @@
                     </div>
                 </section>
 
-                @if (count($advancedTokenKeys) > 0)
-                    <section class="panel">
-                        <fieldset class="theme-token-fieldset">
-                            <legend>Advanced Tokens</legend>
-                            <div class="theme-token-grid">
-                                @foreach ($advancedTokenKeys as $tokenKey)
-                                    <label>
-                                        <span>{{ $tokenKey }}</span>
-                                        <input type="text" name="tokens[{{ $tokenKey }}]" value="{{ old('tokens.'.$tokenKey, $theme->tokens[$tokenKey] ?? '') }}" spellcheck="false" autocomplete="off">
-                                    </label>
-                                @endforeach
-                            </div>
-                        </fieldset>
-                    </section>
-                @endif
-            </div>
-
-            <div class="account-settings-column theme-editor-column">
                 <section class="panel">
                     <h2>Theme Settings</h2>
 
