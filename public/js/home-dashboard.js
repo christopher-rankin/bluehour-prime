@@ -2817,7 +2817,7 @@
         shadowInput.dataset.widgetSettingsShadow = '';
 
         const shadowText = document.createElement('span');
-        shadowText.textContent = 'Show drop shadow';
+        shadowText.textContent = 'Drop shadow';
 
         shadowLabel.append(shadowInput, shadowText);
 

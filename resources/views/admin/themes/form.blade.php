@@ -62,11 +62,11 @@
     $selectedBackgroundAssetRecord = $backgroundAssets->first(
         fn ($asset) => $asset->uuid_v7_text === $selectedBackgroundAsset
     );
-    $selectedBackgroundAssetWidth = old('background_asset_width_percent', $selectedBackgroundAssetRecord?->width_percent ?? 100);
-    $selectedBackgroundAssetHeight = old('background_asset_height_percent', $selectedBackgroundAssetRecord?->height_percent ?? 100);
-    $selectedBackgroundAssetPositionX = old('background_asset_position_x_percent', $selectedBackgroundAssetRecord?->position_x_percent ?? 50);
-    $selectedBackgroundAssetPositionY = old('background_asset_position_y_percent', $selectedBackgroundAssetRecord?->position_y_percent ?? 50);
-    $selectedBackgroundAssetOpacity = old('background_asset_opacity', $selectedBackgroundAssetRecord?->opacity ?? 1);
+    $selectedBackgroundAssetWidth = old('background_asset_width_percent', (string) min(100, max(0, (float) ($selectedBackgroundAssetRecord?->width_percent ?? 100))));
+    $selectedBackgroundAssetHeight = old('background_asset_height_percent', (string) min(100, max(0, (float) ($selectedBackgroundAssetRecord?->height_percent ?? 100))));
+    $selectedBackgroundAssetPositionX = old('background_asset_position_x_percent', (string) min(100, max(0, (float) ($selectedBackgroundAssetRecord?->position_x_percent ?? 50))));
+    $selectedBackgroundAssetPositionY = old('background_asset_position_y_percent', (string) min(100, max(0, (float) ($selectedBackgroundAssetRecord?->position_y_percent ?? 50))));
+    $selectedBackgroundAssetOpacity = old('background_asset_opacity', (string) min(100, max(0, round(((float) ($selectedBackgroundAssetRecord?->opacity ?? 1)) * 100))));
 @endphp
 <section class="form-shell account-settings-shell theme-editor-shell">
     <div class="section-head">
@@ -358,17 +358,6 @@
                                 $previewUrl = $asset->image ? route('theme.background-image', $asset) : null;
                             @endphp
                             <div class="theme-background-asset-card" data-theme-background-asset-card>
-                                <button
-                                    type="button"
-                                    class="quick-upload-thumb-discard recent-upload-delete theme-background-asset-delete"
-                                    data-theme-background-asset-delete
-                                    data-delete-url="{{ route('admin.themes.background-assets.destroy', [$theme, $asset]) }}"
-                                    data-asset-label="{{ $asset->label }}"
-                                    aria-label="Delete {{ $asset->label }}"
-                                    title="Delete {{ $asset->label }}"
-                                >
-                                    &times;
-                                </button>
                                 <label class="theme-background-asset-option">
                                     <input
                                         type="radio"
@@ -376,18 +365,31 @@
                                         value="{{ $asset->uuid_v7_text }}"
                                         data-theme-background-asset-option="asset"
                                         data-preview-url="{{ $previewUrl }}"
-                                        data-width-percent="{{ $asset->width_percent ?? 100 }}"
-                                        data-height-percent="{{ $asset->height_percent ?? 100 }}"
-                                        data-position-x-percent="{{ $asset->position_x_percent ?? 50 }}"
-                                        data-position-y-percent="{{ $asset->position_y_percent ?? 50 }}"
-                                        data-opacity="{{ $asset->opacity ?? 1 }}"
+                                        data-width-percent="{{ min(100, max(0, (float) ($asset->width_percent ?? 100))) }}"
+                                        data-height-percent="{{ min(100, max(0, (float) ($asset->height_percent ?? 100))) }}"
+                                        data-position-x-percent="{{ min(100, max(0, (float) ($asset->position_x_percent ?? 50))) }}"
+                                        data-position-y-percent="{{ min(100, max(0, (float) ($asset->position_y_percent ?? 50))) }}"
+                                        data-opacity="{{ min(100, max(0, round(((float) ($asset->opacity ?? 1)) * 100))) }}"
                                         @checked($selectedBackgroundAsset === $asset->uuid_v7_text)
                                     >
-                                    @if ($thumbUrl)
-                                        <img class="theme-background-asset-thumb" src="{{ $thumbUrl }}" alt="{{ $asset->label }} thumbnail">
-                                    @else
-                                        <span class="theme-background-asset-thumb theme-background-asset-thumb--empty">No preview</span>
-                                    @endif
+                                    <span class="theme-background-asset-thumb-shell">
+                                        @if ($thumbUrl)
+                                            <img class="theme-background-asset-thumb" src="{{ $thumbUrl }}" alt="{{ $asset->label }} thumbnail">
+                                        @else
+                                            <span class="theme-background-asset-thumb theme-background-asset-thumb--empty">No preview</span>
+                                        @endif
+                                        <button
+                                            type="button"
+                                            class="quick-upload-thumb-discard recent-upload-delete theme-background-asset-delete"
+                                            data-theme-background-asset-delete
+                                            data-delete-url="{{ route('admin.themes.background-assets.destroy', [$theme, $asset]) }}"
+                                            data-asset-label="{{ $asset->label }}"
+                                            aria-label="Delete {{ $asset->label }}"
+                                            title="Delete {{ $asset->label }}"
+                                        >
+                                            &times;
+                                        </button>
+                                    </span>
                                     <span class="theme-background-asset-meta">
                                         <strong>{{ $asset->label }}</strong>
                                         <span>{{ $asset->asset_key }}</span>
@@ -400,12 +402,16 @@
                     <fieldset class="theme-token-fieldset">
                         <legend>Selected Background Image Settings</legend>
                         <div class="theme-editor-grid">
-                            <label>Width (%)
+                            <label class="theme-background-slider-field">
+                                <span class="theme-background-slider-label">
+                                    <span>Width</span>
+                                    <output data-theme-background-attr-value="width">{{ $selectedBackgroundAssetWidth }}%</output>
+                                </span>
                                 <input
-                                    type="number"
+                                    type="range"
                                     name="background_asset_width_percent"
-                                    min="1"
-                                    max="400"
+                                    min="0"
+                                    max="100"
                                     step="1"
                                     value="{{ $selectedBackgroundAssetWidth }}"
                                     data-theme-background-attr="width"
@@ -413,12 +419,16 @@
                                 >
                             </label>
 
-                            <label>Height (%)
+                            <label class="theme-background-slider-field">
+                                <span class="theme-background-slider-label">
+                                    <span>Height</span>
+                                    <output data-theme-background-attr-value="height">{{ $selectedBackgroundAssetHeight }}%</output>
+                                </span>
                                 <input
-                                    type="number"
+                                    type="range"
                                     name="background_asset_height_percent"
-                                    min="1"
-                                    max="400"
+                                    min="0"
+                                    max="100"
                                     step="1"
                                     value="{{ $selectedBackgroundAssetHeight }}"
                                     data-theme-background-attr="height"
@@ -426,9 +436,13 @@
                                 >
                             </label>
 
-                            <label>Start X (%)
+                            <label class="theme-background-slider-field">
+                                <span class="theme-background-slider-label">
+                                    <span>Start X</span>
+                                    <output data-theme-background-attr-value="position-x">{{ $selectedBackgroundAssetPositionX }}%</output>
+                                </span>
                                 <input
-                                    type="number"
+                                    type="range"
                                     name="background_asset_position_x_percent"
                                     min="0"
                                     max="100"
@@ -439,9 +453,13 @@
                                 >
                             </label>
 
-                            <label>Start Y (%)
+                            <label class="theme-background-slider-field">
+                                <span class="theme-background-slider-label">
+                                    <span>Start Y</span>
+                                    <output data-theme-background-attr-value="position-y">{{ $selectedBackgroundAssetPositionY }}%</output>
+                                </span>
                                 <input
-                                    type="number"
+                                    type="range"
                                     name="background_asset_position_y_percent"
                                     min="0"
                                     max="100"
@@ -452,13 +470,17 @@
                                 >
                             </label>
 
-                            <label>Opacity
+                            <label class="theme-background-slider-field">
+                                <span class="theme-background-slider-label">
+                                    <span>Opacity</span>
+                                    <output data-theme-background-attr-value="opacity">{{ $selectedBackgroundAssetOpacity }}%</output>
+                                </span>
                                 <input
-                                    type="number"
+                                    type="range"
                                     name="background_asset_opacity"
                                     min="0"
-                                    max="1"
-                                    step="0.05"
+                                    max="100"
+                                    step="1"
                                     value="{{ $selectedBackgroundAssetOpacity }}"
                                     data-theme-background-attr="opacity"
                                     @disabled(! $selectedBackgroundAssetRecord)

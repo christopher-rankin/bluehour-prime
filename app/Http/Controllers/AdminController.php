@@ -174,11 +174,11 @@ class AdminController extends Controller
             'sort_order' => ['required', 'integer', 'min:0', 'max:9999'],
             'background_texture' => ['nullable', Rule::in($textureKeys)],
             'theme_background_asset_uuid_v7' => ['nullable', 'uuid'],
-            'background_asset_width_percent' => ['nullable', 'numeric', 'min:1', 'max:400'],
-            'background_asset_height_percent' => ['nullable', 'numeric', 'min:1', 'max:400'],
+            'background_asset_width_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'background_asset_height_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'background_asset_position_x_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'background_asset_position_y_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'background_asset_opacity' => ['nullable', 'numeric', 'min:0', 'max:1'],
+            'background_asset_opacity' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'is_active' => ['nullable', 'boolean'],
             'tokens' => ['required', 'array', 'min:1'],
             'tokens.*' => ['nullable', 'string', 'max:255'],
@@ -217,7 +217,7 @@ class AdminController extends Controller
                 'height_percent' => (float) ($data['background_asset_height_percent'] ?? ($asset->height_percent ?? 100)),
                 'position_x_percent' => (float) ($data['background_asset_position_x_percent'] ?? ($asset->position_x_percent ?? 50)),
                 'position_y_percent' => (float) ($data['background_asset_position_y_percent'] ?? ($asset->position_y_percent ?? 50)),
-                'opacity' => (float) ($data['background_asset_opacity'] ?? ($asset->opacity ?? 1)),
+                'opacity' => ((float) ($data['background_asset_opacity'] ?? (($asset->opacity ?? 1) * 100))) / 100,
             ]);
         }
 

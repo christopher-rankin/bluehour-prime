@@ -267,8 +267,43 @@ p {
 }
 
 .theme-editor-shell {
+    position: relative;
+    isolation: isolate;
     width: 100%;
     max-width: none;
+}
+
+.content-shell:has(.theme-editor-shell) {
+    background-color: transparent;
+    background-image: none;
+}
+
+.theme-editor-shell::before,
+.theme-editor-shell::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--box-radius-lg);
+    pointer-events: none;
+}
+
+.theme-editor-shell::before {
+    z-index: -2;
+    background-image: var(--site-background-image, none);
+    background-size: var(--site-background-image-size, cover);
+    background-repeat: no-repeat;
+    background-position: var(--site-background-image-position, center center);
+    opacity: var(--site-background-image-opacity, 1);
+}
+
+.theme-editor-shell::after {
+    z-index: -1;
+    background-image:
+        linear-gradient(180deg, rgb(255 255 255 / 0.06), rgb(0 0 0 / 0.08)),
+        var(--site-background-layer, none);
+    background-size: auto, var(--site-background-size, cover);
+    background-repeat: no-repeat, var(--site-background-repeat, no-repeat);
+    background-position: center top, center center;
 }
 
 .theme-editor-shell .stack-form {
@@ -835,7 +870,7 @@ p {
 .theme-background-asset-grid {
     display: grid;
     gap: 0.75rem;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
     margin: 0.2rem 0 1rem;
 }
 
@@ -860,13 +895,22 @@ p {
     margin: 0;
 }
 
+.theme-background-asset-thumb-shell {
+    position: relative;
+    width: 100%;
+    max-width: 138px;
+    justify-self: center;
+}
+
 .theme-background-asset-delete {
-    top: 6px;
-    right: 6px;
+    top: 4px;
+    right: 4px;
 }
 
 .theme-background-asset-card:hover .theme-background-asset-delete,
-.theme-background-asset-card:focus-within .theme-background-asset-delete {
+.theme-background-asset-card:focus-within .theme-background-asset-delete,
+.theme-background-asset-thumb-shell:hover .theme-background-asset-delete,
+.theme-background-asset-thumb-shell:focus-within .theme-background-asset-delete {
     opacity: 1;
     pointer-events: auto;
 }
@@ -905,6 +949,24 @@ p {
 .theme-background-asset-meta span {
     color: var(--muted);
     word-break: break-word;
+}
+
+.theme-background-slider-field {
+    display: grid;
+    gap: 0.45rem;
+}
+
+.theme-background-slider-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    font-size: 0.92rem;
+}
+
+.theme-background-slider-label output {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
 }
 
 .theme-token-fieldset {

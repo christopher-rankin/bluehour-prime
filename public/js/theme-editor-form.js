@@ -41,8 +41,13 @@
     const textByToken = new Map();
     const initialTokenValues = new Map();
     const initialBackgroundAssetValues = new Map();
+    const backgroundValueByAttr = new Map();
     const previewTooltipTargets = Array.from(document.querySelectorAll('[data-theme-preview-tooltip]'));
     let activeTooltipTarget = null;
+
+    if (body instanceof HTMLBodyElement) {
+        body.dataset.themeEditorPage = 'true';
+    }
 
     form.querySelectorAll('[data-theme-token-picker]').forEach(function (field) {
         if (field instanceof HTMLInputElement) {
@@ -72,6 +77,12 @@
             positionYPercent: field.dataset.positionYPercent || '',
             opacity: field.dataset.opacity || '',
         });
+    });
+
+    form.querySelectorAll('[data-theme-background-attr-value]').forEach(function (field) {
+        if (field instanceof HTMLOutputElement) {
+            backgroundValueByAttr.set(field.dataset.themeBackgroundAttrValue || '', field);
+        }
     });
 
     function serializeField(field) {
@@ -236,6 +247,32 @@
                 }
             }
         });
+
+        syncBackgroundAttributeValueLabels();
+    }
+
+    function syncBackgroundAttributeValueLabels() {
+        [
+            ['width', backgroundWidthInput],
+            ['height', backgroundHeightInput],
+            ['position-x', backgroundPositionXInput],
+            ['position-y', backgroundPositionYInput],
+            ['opacity', backgroundOpacityInput],
+        ].forEach(function (entry) {
+            const output = backgroundValueByAttr.get(entry[0]);
+            const field = entry[1];
+
+            if (!(output instanceof HTMLOutputElement)) {
+                return;
+            }
+
+            const value = field instanceof HTMLInputElement && field.value !== ''
+                ? field.value
+                : '0';
+
+            output.value = `${value}%`;
+            output.textContent = `${value}%`;
+        });
     }
 
     function syncBackgroundAttributeFieldsFromSelection() {
@@ -265,8 +302,10 @@
         }
 
         if (backgroundOpacityInput instanceof HTMLInputElement) {
-            backgroundOpacityInput.value = field.dataset.opacity || '1';
+            backgroundOpacityInput.value = field.dataset.opacity || '100';
         }
+
+        syncBackgroundAttributeValueLabels();
     }
 
     function syncSelectedBackgroundAssetDataset() {
@@ -293,7 +332,7 @@
         }
 
         if (backgroundOpacityInput instanceof HTMLInputElement) {
-            field.dataset.opacity = backgroundOpacityInput.value || '1';
+            field.dataset.opacity = backgroundOpacityInput.value || '100';
         }
     }
 
@@ -333,6 +372,7 @@
             ? (texture ? 'theme' : 'image')
             : (texture ? 'texture' : 'none');
         body.dataset.backgroundImage = hasImage ? 'true' : 'false';
+        body.dataset.themeEditorBackgroundPreview = hasImage ? 'true' : 'false';
 
         if (!hasImage) {
             body.style.removeProperty('--site-background-image');
@@ -357,12 +397,12 @@
             : (field.dataset.positionYPercent || '50');
         const opacity = backgroundOpacityInput instanceof HTMLInputElement && backgroundOpacityInput.value !== ''
             ? backgroundOpacityInput.value
-            : (field.dataset.opacity || '1');
+            : (field.dataset.opacity || '100');
 
         body.style.setProperty('--site-background-image', "url('" + previewUrl.replace(/'/g, "\\'") + "')");
         body.style.setProperty('--site-background-image-size', `${width}% ${height}%`);
         body.style.setProperty('--site-background-image-position', `${positionX}% ${positionY}%`);
-        body.style.setProperty('--site-background-image-opacity', opacity);
+        body.style.setProperty('--site-background-image-opacity', `${Math.max(0, Math.min(100, Number.parseFloat(opacity) || 0)) / 100}`);
     }
 
     function tokenHasUnsavedChange(tokenKey) {
@@ -546,11 +586,13 @@
 
         field.addEventListener('input', function () {
             syncSelectedBackgroundAssetDataset();
+            syncBackgroundAttributeValueLabels();
             applyBackgroundPreview();
         });
 
         field.addEventListener('change', function () {
             syncSelectedBackgroundAssetDataset();
+            syncBackgroundAttributeValueLabels();
             applyBackgroundPreview();
         });
     });
@@ -564,6 +606,7 @@
             }
 
             event.preventDefault();
+            event.stopPropagation();
 
             const deleteUrl = deleteButton.dataset.deleteUrl || '';
             const assetLabel = deleteButton.dataset.assetLabel || 'this background image';

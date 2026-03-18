@@ -75,7 +75,7 @@ class AdminThemeManagementTest extends TestCase
             'background_asset_height_percent' => '92',
             'background_asset_position_x_percent' => '18',
             'background_asset_position_y_percent' => '24',
-            'background_asset_opacity' => '0.55',
+            'background_asset_opacity' => '55',
             'is_active' => '1',
             'tokens' => array_merge($theme->tokens ?? [], [
                 'page-bg' => '#112233',
