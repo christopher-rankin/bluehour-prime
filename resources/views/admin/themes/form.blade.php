@@ -359,8 +359,8 @@
                 </section>
 
                 <section class="panel">
-                    <h2>Background Image</h2>
-                    <p class="meta">Theme textures and theme background images can now be combined together.</p>
+                    <h2>Background Image Presets</h2>
+                    <p class="meta">Each preset stores an image plus width, height, start position, and opacity.</p>
                     <div class="theme-background-asset-grid" data-theme-background-asset-grid>
                         <div class="theme-background-asset-card">
                             <label class="theme-background-asset-option theme-background-asset-option--none">
@@ -419,7 +419,7 @@
                                     </span>
                                     <span class="theme-background-asset-meta">
                                         <strong>{{ $asset->label }}</strong>
-                                        <span>{{ $asset->asset_key }}</span>
+                                        <span>{{ $asset->image?->original_filename ?? $asset->asset_key }}</span>
                                     </span>
                                 </label>
                             </div>
@@ -427,7 +427,7 @@
                     </div>
 
                     <fieldset class="theme-token-fieldset">
-                        <legend>Selected Background Image Settings</legend>
+                        <legend>Selected Preset Settings</legend>
                         <label class="theme-editor-checkbox theme-editor-checkbox-inline">
                             <input type="checkbox" data-theme-background-link-dimensions>
                             Link width and height
@@ -521,13 +521,38 @@
                     </fieldset>
 
                     <fieldset class="theme-token-fieldset">
+                        <legend>Save Current as Preset</legend>
+                        <div class="theme-editor-grid">
+                            <label>Preset Name
+                                <input
+                                    type="text"
+                                    name="preset_label"
+                                    form="theme-background-preset-form"
+                                    value="{{ old('preset_label') }}"
+                                    placeholder="Qo'noS Skyline Wide"
+                                    data-theme-background-preset-label
+                                >
+                            </label>
+                        </div>
+
+                        <button
+                            type="submit"
+                            form="theme-background-preset-form"
+                            data-theme-background-preset-submit
+                            @disabled(! $selectedBackgroundAssetRecord)
+                        >
+                            Save Background Image Preset
+                        </button>
+                    </fieldset>
+
+                    <fieldset class="theme-token-fieldset">
                         <legend>Upload Background Image</legend>
                         <div class="theme-editor-grid">
-                            <label>Asset Label
+                            <label>Preset Name
                                 <input type="text" name="asset_label" form="theme-background-upload-form" value="{{ old('asset_label') }}" placeholder="Qo'noS skyline">
                             </label>
 
-                            <label>Asset Key
+                            <label>Preset Key
                                 <input type="text" name="asset_key" form="theme-background-upload-form" value="{{ old('asset_key') }}" placeholder="Optional stable key">
                             </label>
                         </div>
@@ -542,17 +567,33 @@
                             <input type="hidden" name="assign_uploaded_asset" form="theme-background-upload-form" value="0">
                             <input type="checkbox" name="assign_uploaded_asset" form="theme-background-upload-form" value="1" checked>
                             <span>
-                                <strong>Assign uploaded image to this theme</strong><br>
-                                Use the new upload as this theme's selected background image right away.
+                                <strong>Assign uploaded preset to this theme</strong><br>
+                                Use the new upload as this theme's selected background image preset right away.
                             </span>
                         </label>
 
-                        <button type="submit" form="theme-background-upload-form">Upload Background Image</button>
+                        <button type="submit" form="theme-background-upload-form">Upload Background Image Preset</button>
                     </fieldset>
                 </section>
             </div>
         </div>
 
+    </form>
+
+    <form
+        id="theme-background-preset-form"
+        method="post"
+        action="{{ route('admin.themes.background-presets.store', $theme) }}"
+        class="stack-form"
+        hidden
+    >
+        @csrf
+        <input type="hidden" name="source_background_asset_uuid_v7" value="{{ $selectedBackgroundAsset }}" data-theme-background-preset-source>
+        <input type="hidden" name="preset_width_percent" value="{{ $selectedBackgroundAssetWidth }}" data-theme-background-preset-width>
+        <input type="hidden" name="preset_height_percent" value="{{ $selectedBackgroundAssetHeight }}" data-theme-background-preset-height>
+        <input type="hidden" name="preset_position_x_percent" value="{{ $selectedBackgroundAssetPositionX }}" data-theme-background-preset-position-x>
+        <input type="hidden" name="preset_position_y_percent" value="{{ $selectedBackgroundAssetPositionY }}" data-theme-background-preset-position-y>
+        <input type="hidden" name="preset_opacity" value="{{ $selectedBackgroundAssetOpacity }}" data-theme-background-preset-opacity>
     </form>
 
     <form

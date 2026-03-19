@@ -279,6 +279,62 @@ class AdminController extends Controller
             ->with('status', 'Background asset uploaded.');
     }
 
+    public function storeThemeBackgroundPreset(Request $request, ThemeDefinition $theme)
+    {
+        $data = $request->validate([
+            'preset_label' => ['required', 'string', 'max:255'],
+            'source_background_asset_uuid_v7' => ['required', 'uuid'],
+            'preset_width_percent' => ['required', 'numeric', 'min:0', 'max:100'],
+            'preset_height_percent' => ['required', 'numeric', 'min:0', 'max:100'],
+            'preset_position_x_percent' => ['required', 'numeric', 'min:0', 'max:100'],
+            'preset_position_y_percent' => ['required', 'numeric', 'min:0', 'max:100'],
+            'preset_opacity' => ['required', 'numeric', 'min:0', 'max:100'],
+        ]);
+
+        $sourceAsset = ThemeBackgroundAsset::query()
+            ->where('theme_definition_uuid_v7', $theme->uuid_v7)
+            ->get()
+            ->first(fn (ThemeBackgroundAsset $asset): bool => $asset->uuid_v7_text === strtolower((string) $data['source_background_asset_uuid_v7']));
+
+        if (! $sourceAsset || ! $sourceAsset->image_uuid_v7) {
+            return redirect()
+                ->route('admin.themes.edit', $theme)
+                ->withInput()
+                ->withErrors(['preset_label' => 'Please choose a background image before saving a preset.']);
+        }
+
+        $preset = ThemeBackgroundAsset::create([
+            'asset_key' => $this->uniqueThemeBackgroundAssetKey((string) $data['preset_label']),
+            'label' => $data['preset_label'],
+            'image_id' => $sourceAsset->image_id,
+            'image_uuid_v7' => $sourceAsset->image_uuid_v7,
+            'theme_definition_uuid_v7' => $theme->uuid_v7,
+            'fit' => $sourceAsset->fit ?: 'cover',
+            'scale_percent' => $sourceAsset->scale_percent,
+            'width_percent' => (float) $data['preset_width_percent'],
+            'height_percent' => (float) $data['preset_height_percent'],
+            'position_x_percent' => (float) $data['preset_position_x_percent'],
+            'position_y_percent' => (float) $data['preset_position_y_percent'],
+            'opacity' => ((float) $data['preset_opacity']) / 100,
+            'blend_mode' => $sourceAsset->blend_mode ?: 'normal',
+            'repeat_mode' => $sourceAsset->repeat_mode ?: 'no-repeat',
+            'header_enabled' => $sourceAsset->header_enabled,
+            'content_enabled' => $sourceAsset->content_enabled,
+            'header_opacity' => $sourceAsset->header_opacity,
+            'content_opacity' => $sourceAsset->content_opacity,
+            'is_active' => true,
+        ]);
+
+        $theme->update([
+            'theme_background_asset_id' => $preset->id,
+            'theme_background_asset_uuid_v7' => $preset->uuid_v7,
+        ]);
+
+        return redirect()
+            ->route('admin.themes.edit', $theme->fresh())
+            ->with('status', 'Background image preset saved.');
+    }
+
     public function destroyThemeBackgroundAsset(Request $request, ThemeDefinition $theme, ThemeBackgroundAsset $asset)
     {
         if ((string) $asset->theme_definition_uuid_v7 !== (string) $theme->uuid_v7) {

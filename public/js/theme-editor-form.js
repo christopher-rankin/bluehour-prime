@@ -16,6 +16,14 @@
     const backgroundPositionYInput = document.querySelector('[data-theme-background-attr="position-y"]');
     const backgroundOpacityInput = document.querySelector('[data-theme-background-attr="opacity"]');
     const backgroundLinkDimensionsInput = document.querySelector('[data-theme-background-link-dimensions]');
+    const backgroundPresetLabelInput = document.querySelector('[data-theme-background-preset-label]');
+    const backgroundPresetSubmit = document.querySelector('[data-theme-background-preset-submit]');
+    const backgroundPresetSourceInput = document.querySelector('[data-theme-background-preset-source]');
+    const backgroundPresetWidthInput = document.querySelector('[data-theme-background-preset-width]');
+    const backgroundPresetHeightInput = document.querySelector('[data-theme-background-preset-height]');
+    const backgroundPresetPositionXInput = document.querySelector('[data-theme-background-preset-position-x]');
+    const backgroundPresetPositionYInput = document.querySelector('[data-theme-background-preset-position-y]');
+    const backgroundPresetOpacityInput = document.querySelector('[data-theme-background-preset-opacity]');
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
 
     if (!(form instanceof HTMLFormElement) || !(saveButton instanceof HTMLButtonElement)) {
@@ -298,6 +306,7 @@
 
         if (!(field instanceof HTMLInputElement) || field.dataset.themeBackgroundAssetOption !== 'asset') {
             setBackgroundAttributeFieldsEnabled(false);
+            syncBackgroundPresetFormState();
             return;
         }
 
@@ -332,6 +341,7 @@
         }
 
         syncBackgroundAttributeValueLabels();
+        syncBackgroundPresetFormState();
     }
 
     function syncSelectedBackgroundAssetDataset() {
@@ -379,6 +389,43 @@
             field.dataset.positionYPercent = initialValue.positionYPercent;
             field.dataset.opacity = initialValue.opacity;
         });
+    }
+
+    function syncBackgroundPresetFormState() {
+        const field = selectedBackgroundAssetField();
+        const hasAsset = field instanceof HTMLInputElement && field.dataset.themeBackgroundAssetOption === 'asset';
+
+        if (backgroundPresetSourceInput instanceof HTMLInputElement) {
+            backgroundPresetSourceInput.value = hasAsset ? field.value : '';
+        }
+
+        if (backgroundPresetWidthInput instanceof HTMLInputElement && backgroundWidthInput instanceof HTMLInputElement) {
+            backgroundPresetWidthInput.value = backgroundWidthInput.value || '100';
+        }
+
+        if (backgroundPresetHeightInput instanceof HTMLInputElement && backgroundHeightInput instanceof HTMLInputElement) {
+            backgroundPresetHeightInput.value = backgroundHeightInput.value || '100';
+        }
+
+        if (backgroundPresetPositionXInput instanceof HTMLInputElement && backgroundPositionXInput instanceof HTMLInputElement) {
+            backgroundPresetPositionXInput.value = backgroundPositionXInput.value || '50';
+        }
+
+        if (backgroundPresetPositionYInput instanceof HTMLInputElement && backgroundPositionYInput instanceof HTMLInputElement) {
+            backgroundPresetPositionYInput.value = backgroundPositionYInput.value || '50';
+        }
+
+        if (backgroundPresetOpacityInput instanceof HTMLInputElement && backgroundOpacityInput instanceof HTMLInputElement) {
+            backgroundPresetOpacityInput.value = backgroundOpacityInput.value || '100';
+        }
+
+        if (backgroundPresetLabelInput instanceof HTMLInputElement) {
+            backgroundPresetLabelInput.disabled = !hasAsset;
+        }
+
+        if (backgroundPresetSubmit instanceof HTMLButtonElement) {
+            backgroundPresetSubmit.disabled = !hasAsset;
+        }
     }
 
     function applyBackgroundPreview() {
@@ -614,6 +661,7 @@
             syncLinkedBackgroundDimensions(field);
             syncSelectedBackgroundAssetDataset();
             syncBackgroundAttributeValueLabels();
+            syncBackgroundPresetFormState();
             applyBackgroundPreview();
         });
 
@@ -621,6 +669,7 @@
             syncLinkedBackgroundDimensions(field);
             syncSelectedBackgroundAssetDataset();
             syncBackgroundAttributeValueLabels();
+            syncBackgroundPresetFormState();
             applyBackgroundPreview();
         });
     });
@@ -638,6 +687,7 @@
             backgroundHeightInput.value = backgroundWidthInput.value;
             syncSelectedBackgroundAssetDataset();
             syncBackgroundAttributeValueLabels();
+            syncBackgroundPresetFormState();
             applyBackgroundPreview();
             syncActionState();
         });
@@ -697,6 +747,7 @@
                     }
 
                     syncBackgroundAttributeFieldsFromSelection();
+                    syncBackgroundPresetFormState();
                     applyBackgroundPreview();
                     syncActionState();
                 })
@@ -727,6 +778,7 @@
             form.reset();
             restoreBackgroundAssetDatasets();
             syncBackgroundAttributeFieldsFromSelection();
+            syncBackgroundPresetFormState();
             applyBackgroundPreview();
             syncAllPreview();
             syncActionState();
@@ -745,5 +797,6 @@
     });
 
     syncAllPreview();
+    syncBackgroundPresetFormState();
     syncActionState();
 })();

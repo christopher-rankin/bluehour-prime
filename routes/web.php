@@ -100,6 +100,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/themes', [AdminController::class, 'themes'])->name('themes');
     Route::get('/themes/{theme}/edit', [AdminController::class, 'editTheme'])->name('themes.edit');
     Route::put('/themes/{theme}', [AdminController::class, 'updateTheme'])->name('themes.update');
+    Route::post('/themes/{theme}/background-presets', [AdminController::class, 'storeThemeBackgroundPreset'])->name('themes.background-presets.store');
     Route::post('/themes/{theme}/background-assets', [AdminController::class, 'uploadThemeBackgroundAsset'])->name('themes.background-assets.store');
     Route::delete('/themes/{theme}/background-assets/{asset}', [AdminController::class, 'destroyThemeBackgroundAsset'])->name('themes.background-assets.destroy');
 });

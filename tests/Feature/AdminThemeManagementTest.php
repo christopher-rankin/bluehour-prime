@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\ThemeBackgroundAsset;
 use App\Models\ThemeDefinition;
+use App\Models\Image;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -35,7 +36,8 @@ class AdminThemeManagementTest extends TestCase
             ->assertSee('Used for primary buttons and highlighted actions.')
             ->assertSee('Primary Action')
             ->assertSee('Background Texture')
-            ->assertSee('Background Image')
+            ->assertSee('Background Image Presets')
+            ->assertSee('Save Current as Preset')
             ->assertSee('theme-editor-live-preview-logo', false)
             ->assertSee('theme-editor-live-preview-photo-card--seven', false)
             ->assertSee('data-theme-preview-tooltip-box', false)
@@ -141,6 +143,66 @@ class AdminThemeManagementTest extends TestCase
         $this->assertSame($asset->uuid_v7_text, $theme->backgroundAsset?->uuid_v7_text);
         $this->assertSame('100.00', (string) $asset->width_percent);
         $this->assertSame('100.00', (string) $asset->height_percent);
+    }
+
+    public function test_admin_can_save_background_image_preset_from_selected_asset(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $theme = ThemeDefinition::query()->firstOrFail();
+        $image = Image::create([
+            'owner_user_id' => $admin->id,
+            'original_filename' => 'preset-source.png',
+            'stored_filename' => 'preset-source.png',
+            'mime_type' => 'image/png',
+            'width' => 1600,
+            'height' => 900,
+            'filesize_bytes' => 120000,
+            'checksum' => str_repeat('d', 64),
+            'original_blob' => 'preset-source-bytes',
+            'metadata_json' => [],
+        ]);
+        $asset = ThemeBackgroundAsset::create([
+            'asset_key' => 'source-preset',
+            'label' => 'Source Preset',
+            'image_id' => $image->id,
+            'image_uuid_v7' => $image->uuid_v7,
+            'theme_definition_uuid_v7' => $theme->uuid_v7,
+            'fit' => 'cover',
+            'width_percent' => 100,
+            'height_percent' => 100,
+            'position_x_percent' => 50,
+            'position_y_percent' => 50,
+            'opacity' => 1,
+            'blend_mode' => 'normal',
+            'repeat_mode' => 'no-repeat',
+            'header_enabled' => true,
+            'content_enabled' => true,
+            'is_active' => true,
+        ]);
+
+        $response = $this->actingAs($admin)->post(route('admin.themes.background-presets.store', $theme), [
+            'preset_label' => 'Panoramic Left',
+            'source_background_asset_uuid_v7' => $asset->uuid_v7_text,
+            'preset_width_percent' => '86',
+            'preset_height_percent' => '92',
+            'preset_position_x_percent' => '18',
+            'preset_position_y_percent' => '24',
+            'preset_opacity' => '55',
+        ]);
+
+        $response->assertRedirect(route('admin.themes.edit', $theme));
+
+        $theme->refresh();
+        $preset = ThemeBackgroundAsset::query()->where('label', 'Panoramic Left')->first();
+
+        $this->assertNotNull($preset);
+        $this->assertSame($image->uuid_v7, $preset->image_uuid_v7);
+        $this->assertSame('86.00', (string) $preset->width_percent);
+        $this->assertSame('92.00', (string) $preset->height_percent);
+        $this->assertSame('18.00', (string) $preset->position_x_percent);
+        $this->assertSame('24.00', (string) $preset->position_y_percent);
+        $this->assertSame('0.550', (string) $preset->opacity);
+        $this->assertSame($preset->uuid_v7_text, $theme->backgroundAsset?->uuid_v7_text);
     }
 
     public function test_admin_can_delete_a_theme_background_image(): void
