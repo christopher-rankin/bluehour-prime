@@ -691,25 +691,12 @@ class AccountController extends Controller
 
         $selectedImageId = $this->normalizedAccessibleBackgroundImageId($user, $user->background_image_id);
         if ($selectedImageId) {
-            $selectedImageUuid = Image::query()->where('id', $selectedImageId)->value('uuid_v7');
-            $variant = ImageVariant::query()
-                ->where('image_uuid_v7', $selectedImageUuid)
-                ->where('variant_type', 'display')
-                ->first()
-                ?: ImageVariant::query()
-                    ->where('image_uuid_v7', $selectedImageUuid)
-                    ->where('variant_type', 'thumb')
-                    ->first();
-
-            if (! $variant || empty($variant->binary_blob)) {
+            $image = Image::query()->where('id', $selectedImageId)->first();
+            if (! $image) {
                 abort(404);
             }
 
-            return response($variant->binary_blob, 200, [
-                'Content-Type' => $variant->mime_type ?: 'image/jpeg',
-                'Content-Length' => (string) strlen($variant->binary_blob),
-                'Cache-Control' => 'private, max-age=3600',
-            ]);
+            return $this->backgroundImageResponseForImage($image, 'private, max-age=3600');
         }
 
         if (empty($user->background_image_path)) {
@@ -737,24 +724,55 @@ class AccountController extends Controller
             abort(404);
         }
 
-        $variant = ImageVariant::query()
-            ->where('image_uuid_v7', $imageUuid)
-            ->where('variant_type', 'display')
-            ->first()
-            ?: ImageVariant::query()
-                ->where('image_uuid_v7', $imageUuid)
-                ->where('variant_type', 'thumb')
-                ->first();
-
-        if (! $variant || empty($variant->binary_blob)) {
+        $image = Image::query()->where('uuid_v7', $imageUuid)->first();
+        if (! $image) {
             abort(404);
         }
 
-        return response($variant->binary_blob, 200, [
-            'Content-Type' => $variant->mime_type ?: 'image/jpeg',
-            'Content-Length' => (string) strlen($variant->binary_blob),
-            'Cache-Control' => 'private, max-age=3600',
-        ]);
+        return $this->backgroundImageResponseForImage($image, 'private, max-age=3600');
+    }
+
+    private function backgroundImageResponseForImage(Image $image, string $cacheControl)
+    {
+        if ($this->preservesBackgroundImageTransparency($image) && filled($image->original_blob)) {
+            return response($image->original_blob, 200, [
+                'Content-Type' => $image->mime_type ?: 'image/png',
+                'Content-Length' => (string) strlen($image->original_blob),
+                'Cache-Control' => $cacheControl,
+            ]);
+        }
+
+        $variant = ImageVariant::query()
+            ->where('image_uuid_v7', $image->uuid_v7)
+            ->where('variant_type', 'display')
+            ->first()
+            ?: ImageVariant::query()
+                ->where('image_uuid_v7', $image->uuid_v7)
+                ->where('variant_type', 'thumb')
+                ->first();
+
+        if ($variant && filled($variant->binary_blob)) {
+            return response($variant->binary_blob, 200, [
+                'Content-Type' => $variant->mime_type ?: 'image/jpeg',
+                'Content-Length' => (string) strlen($variant->binary_blob),
+                'Cache-Control' => $cacheControl,
+            ]);
+        }
+
+        if (filled($image->original_blob)) {
+            return response($image->original_blob, 200, [
+                'Content-Type' => $image->mime_type ?: 'application/octet-stream',
+                'Content-Length' => (string) strlen($image->original_blob),
+                'Cache-Control' => $cacheControl,
+            ]);
+        }
+
+        abort(404);
+    }
+
+    private function preservesBackgroundImageTransparency(Image $image): bool
+    {
+        return in_array($image->mime_type, ['image/png', 'image/gif', 'image/webp'], true);
     }
 
     private function deleteUploadedAvatar(User $user): void

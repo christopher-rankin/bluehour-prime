@@ -6,6 +6,7 @@ use App\Models\Gallery;
 use App\Models\GalleryImage;
 use App\Models\Image;
 use App\Models\ImageVariant;
+use App\Models\ThemeBackgroundAsset;
 use App\Models\ThemeDefinition;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -314,6 +315,114 @@ class AccountSettingsTest extends TestCase
         $this->assertSame('star-chart-grid', $user->background_texture_slug);
         $this->assertNull($user->background_image_path);
         Storage::disk('local')->assertMissing('backgrounds/existing-bg.jpg');
+    }
+
+    public function test_png_background_image_uses_original_blob_to_preserve_transparency(): void
+    {
+        $user = User::factory()->create([
+            'avatar_source' => 'none',
+        ]);
+        $gallery = Gallery::create([
+            'title' => 'Transparent Background Choices',
+            'slug' => 'transparent-background-choices',
+            'description' => 'Transparent background image selector test',
+            'visibility' => 'restricted',
+            'owner_user_id' => $user->id,
+        ]);
+        $image = Image::create([
+            'owner_user_id' => $user->id,
+            'original_filename' => 'background.png',
+            'stored_filename' => 'background-original.png',
+            'mime_type' => 'image/png',
+            'width' => 1600,
+            'height' => 900,
+            'filesize_bytes' => 120000,
+            'checksum' => str_repeat('b', 64),
+            'original_blob' => 'background-original-png-bytes',
+            'metadata_json' => [],
+        ]);
+        ImageVariant::create([
+            'image_id' => $image->id,
+            'variant_type' => 'display',
+            'mime_type' => 'image/jpeg',
+            'stored_filename' => 'background-display.jpg',
+            'width' => 1400,
+            'height' => 900,
+            'filesize_bytes' => 45678,
+            'binary_blob' => 'background-flattened-display-bytes',
+        ]);
+        GalleryImage::create([
+            'gallery_id' => $gallery->id,
+            'image_id' => $image->id,
+            'sort_order' => 1,
+        ]);
+
+        $this->actingAs($user)->put(route('account.update'), [
+            'title' => null,
+            'first_name' => (string) ($user->first_name ?: 'User'),
+            'last_name' => (string) ($user->last_name ?: 'Example'),
+            'email' => $user->email,
+            'theme_preference' => 'light',
+            'avatar_source' => 'none',
+            'background_source' => 'image',
+            'background_image_id' => $image->id,
+        ])->assertRedirect(route('account.edit'));
+
+        $backgroundResponse = $this->actingAs($user)->get(route('account.background-image'));
+        $backgroundResponse->assertOk();
+        $backgroundResponse->assertHeader('Content-Type', 'image/png');
+        $backgroundResponse->assertContent('background-original-png-bytes');
+    }
+
+    public function test_theme_background_image_uses_original_png_blob_to_preserve_transparency(): void
+    {
+        $user = User::factory()->create();
+        $theme = ThemeDefinition::query()->where('key', 'qonos')->firstOrFail();
+        $image = Image::create([
+            'owner_user_id' => $user->id,
+            'original_filename' => 'theme-background.png',
+            'stored_filename' => 'theme-background-original.png',
+            'mime_type' => 'image/png',
+            'width' => 1600,
+            'height' => 900,
+            'filesize_bytes' => 140000,
+            'checksum' => str_repeat('c', 64),
+            'original_blob' => 'theme-background-original-png-bytes',
+            'metadata_json' => [],
+        ]);
+        ImageVariant::create([
+            'image_id' => $image->id,
+            'variant_type' => 'display',
+            'mime_type' => 'image/jpeg',
+            'stored_filename' => 'theme-background-display.jpg',
+            'width' => 1400,
+            'height' => 900,
+            'filesize_bytes' => 55678,
+            'binary_blob' => 'theme-background-flattened-display-bytes',
+        ]);
+        $asset = ThemeBackgroundAsset::create([
+            'asset_key' => 'transparent-theme-background',
+            'label' => 'Transparent Theme Background',
+            'image_id' => $image->id,
+            'image_uuid_v7' => $image->uuid_v7,
+            'theme_definition_uuid_v7' => $theme->uuid_v7,
+            'fit' => 'cover',
+            'width_percent' => 100,
+            'height_percent' => 100,
+            'position_x_percent' => 50,
+            'position_y_percent' => 50,
+            'opacity' => 1,
+            'blend_mode' => 'normal',
+            'repeat_mode' => 'no-repeat',
+            'header_enabled' => true,
+            'content_enabled' => true,
+            'is_active' => true,
+        ]);
+
+        $response = $this->actingAs($user)->get(route('theme.background-image', $asset));
+        $response->assertOk();
+        $response->assertHeader('Content-Type', 'image/png');
+        $response->assertContent('theme-background-original-png-bytes');
     }
 
     public function test_background_texture_can_be_updated_live_without_full_form_submit(): void

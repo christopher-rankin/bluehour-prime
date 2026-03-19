@@ -39,8 +39,8 @@ class ImageService
         $origWidth = (int) $info[0];
         $origHeight = (int) $info[1];
 
-        [$thumbBinary, $thumbWidth, $thumbHeight] = $this->writeResizedJpeg($source, $origWidth, $origHeight, 420, 420, 82);
-        [$displayBinary, $displayWidth, $displayHeight] = $this->writeResizedJpeg($source, $origWidth, $origHeight, 2200, 2200, 90);
+        [$thumbBinary, $thumbWidth, $thumbHeight, $thumbMime, $thumbExtension] = $this->writeResizedVariant($source, $origWidth, $origHeight, 420, 420, (string) $info['mime'], 82);
+        [$displayBinary, $displayWidth, $displayHeight, $displayMime, $displayExtension] = $this->writeResizedVariant($source, $origWidth, $origHeight, 2200, 2200, (string) $info['mime'], 90);
 
         imagedestroy($source);
 
@@ -55,16 +55,16 @@ class ImageService
             'metadata_json' => $this->extractMetadata($file->getRealPath(), $info['mime']),
             'variants' => [
                 'thumb' => [
-                    'stored_filename' => $uuid.'_thumb.jpg',
-                    'mime_type' => 'image/jpeg',
+                    'stored_filename' => $uuid.'_thumb.'.$thumbExtension,
+                    'mime_type' => $thumbMime,
                     'width' => $thumbWidth,
                     'height' => $thumbHeight,
                     'filesize_bytes' => strlen($thumbBinary),
                     'binary_blob' => $thumbBinary,
                 ],
                 'display' => [
-                    'stored_filename' => $uuid.'_display.jpg',
-                    'mime_type' => 'image/jpeg',
+                    'stored_filename' => $uuid.'_display.'.$displayExtension,
+                    'mime_type' => $displayMime,
                     'width' => $displayWidth,
                     'height' => $displayHeight,
                     'filesize_bytes' => strlen($displayBinary),
@@ -74,20 +74,39 @@ class ImageService
         ];
     }
 
-    private function writeResizedJpeg($source, int $srcWidth, int $srcHeight, int $maxW, int $maxH, int $quality): array
+    private function writeResizedVariant($source, int $srcWidth, int $srcHeight, int $maxW, int $maxH, string $sourceMime, int $quality): array
     {
         $ratio = min($maxW / max(1, $srcWidth), $maxH / max(1, $srcHeight), 1);
         $newW = max(1, (int) round($srcWidth * $ratio));
         $newH = max(1, (int) round($srcHeight * $ratio));
 
         $canvas = imagecreatetruecolor($newW, $newH);
+        if ($this->preservesTransparency($sourceMime)) {
+            imagealphablending($canvas, false);
+            imagesavealpha($canvas, true);
+            $transparent = imagecolorallocatealpha($canvas, 0, 0, 0, 127);
+            imagefilledrectangle($canvas, 0, 0, $newW, $newH, $transparent);
+        } else {
+            $background = imagecolorallocate($canvas, 255, 255, 255);
+            imagefilledrectangle($canvas, 0, 0, $newW, $newH, $background);
+        }
+
         imagecopyresampled($canvas, $source, 0, 0, 0, 0, $newW, $newH, $srcWidth, $srcHeight);
+
         ob_start();
-        imagejpeg($canvas, null, $quality);
+        if ($this->preservesTransparency($sourceMime)) {
+            imagepng($canvas);
+            $mime = 'image/png';
+            $extension = 'png';
+        } else {
+            imagejpeg($canvas, null, $quality);
+            $mime = 'image/jpeg';
+            $extension = 'jpg';
+        }
         $binary = (string) ob_get_clean();
         imagedestroy($canvas);
 
-        return [$binary, $newW, $newH];
+        return [$binary, $newW, $newH, $mime, $extension];
     }
 
     private function createSourceResourceFromBinary(string $binary, string $mime)
@@ -97,6 +116,11 @@ class ImageService
             'image/webp' => function_exists('imagecreatefromwebp') ? @imagecreatefromstring($binary) : false,
             default => false,
         };
+    }
+
+    private function preservesTransparency(string $mime): bool
+    {
+        return in_array($mime, ['image/png', 'image/gif', 'image/webp'], true);
     }
 
     private function extractMetadata(string $path, string $mime): array
