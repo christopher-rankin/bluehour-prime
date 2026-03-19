@@ -23,6 +23,7 @@ class LibraryController extends Controller
         $user = $request->user();
 
         $query = $this->manageableImageListingQuery($request)
+            ->whereDoesntHave('themeBackgroundAssets')
             ->latest();
 
         $images = $query->limit(500)->get();
@@ -43,6 +44,34 @@ class LibraryController extends Controller
             ->get();
 
         return view('library.recycle-bin', [
+            'images' => $images,
+            'archiveStats' => $this->archiveStatsService->forUser($user),
+        ]);
+    }
+
+    public function systemImages(Request $request)
+    {
+        $user = $request->user();
+
+        $images = Image::query()
+            ->select([
+                'id',
+                'uuid_v7',
+                'owner_user_id',
+                'owner_user_uuid_v7',
+                'original_filename',
+                'width',
+                'height',
+                'created_at',
+                'deleted_at',
+            ])
+            ->whereHas('themeBackgroundAssets')
+            ->withCount('themeBackgroundAssets')
+            ->latest()
+            ->limit(500)
+            ->get();
+
+        return view('library.system-images', [
             'images' => $images,
             'archiveStats' => $this->archiveStatsService->forUser($user),
         ]);

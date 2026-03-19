@@ -70,6 +70,11 @@ class Image extends Model
         return $this->hasMany(Comment::class, 'image_uuid_v7', 'uuid_v7');
     }
 
+    public function themeBackgroundAssets()
+    {
+        return $this->hasMany(ThemeBackgroundAsset::class, 'image_uuid_v7', 'uuid_v7');
+    }
+
     public function starRatings()
     {
         return $this->hasMany(StarRating::class, 'image_uuid_v7', 'uuid_v7');

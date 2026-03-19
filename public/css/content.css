@@ -1288,6 +1288,56 @@ p {
     height: auto;
 }
 
+.library-thumb-shell {
+    position: relative;
+}
+
+.library-thumb-delete-form {
+    position: absolute;
+    top: 0.45rem;
+    right: 0.45rem;
+    z-index: 2;
+    margin: 0;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+        opacity 180ms ease,
+        visibility 180ms ease;
+}
+
+.library-thumb-delete {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    min-width: 1.35rem;
+    padding: 0;
+    border-radius: 999px;
+    border: 1px solid rgb(255 232 232 / 0.85);
+    background: rgb(170 34 52 / 0.92);
+    color: #fff3f3;
+    box-shadow: 0 2px 6px rgb(var(--shadow-rgb, 0 0 0) / 0.35);
+}
+
+.library-thumb-delete:hover,
+.library-thumb-delete:focus-visible {
+    background: rgb(190 36 56 / 0.95);
+}
+
+.library-thumb-delete-icon {
+    display: block;
+    width: 0.9rem;
+    height: 0.9rem;
+    background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff6f6' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 6h8'/%3E%3Cpath d='M10 4h4'/%3E%3Cpath d='M6 6h12'/%3E%3Cpath d='M8 6v11a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V6'/%3E%3Cpath d='M10 10v5'/%3E%3Cpath d='M14 10v5'/%3E%3C/svg%3E");
+}
+
+.library-thumb-shell:hover .library-thumb-delete-form,
+.library-thumb-shell:focus-within .library-thumb-delete-form {
+    opacity: 1;
+    visibility: visible;
+}
+
 .thumb-foot {
     margin-top: 0.55rem;
 }

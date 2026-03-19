@@ -8,6 +8,7 @@ use App\Models\GalleryImage;
 use App\Models\Image;
 use App\Models\ImageVariant;
 use App\Models\QuickUploadDraft;
+use App\Models\ThemeBackgroundAsset;
 use App\Models\User;
 use App\Models\WidgetCardStyle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -229,6 +230,73 @@ class ExampleTest extends TestCase
         $response->assertSee('Image Recycle Bin');
         $response->assertSee('My Images');
         $response->assertSee('Empty');
+    }
+
+    public function test_system_images_are_hidden_from_my_images_and_shown_on_admin_page(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $regularImage = Image::create([
+            'owner_user_id' => $admin->id,
+            'original_filename' => 'regular-library-image.jpg',
+            'stored_filename' => 'regular-library-image.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 1200,
+            'height' => 900,
+            'filesize_bytes' => 12345,
+            'checksum' => str_repeat('4', 64),
+            'original_blob' => 'regular-library-image-bytes',
+            'metadata_json' => [],
+        ]);
+
+        $systemImage = Image::create([
+            'owner_user_id' => $admin->id,
+            'original_filename' => 'theme-background-image.png',
+            'stored_filename' => 'theme-background-image.png',
+            'mime_type' => 'image/png',
+            'width' => 1600,
+            'height' => 900,
+            'filesize_bytes' => 23456,
+            'checksum' => str_repeat('5', 64),
+            'original_blob' => 'theme-background-image-bytes',
+            'metadata_json' => [],
+        ]);
+
+        ThemeBackgroundAsset::create([
+            'asset_key' => 'system-images-test-background',
+            'label' => 'System Images Test Background',
+            'image_id' => $systemImage->id,
+            'image_uuid_v7' => $systemImage->uuid_v7,
+        ]);
+
+        $libraryResponse = $this->actingAs($admin)->get(route('library.index'));
+
+        $libraryResponse->assertOk();
+        $libraryResponse->assertSee('regular-library-image.jpg');
+        $libraryResponse->assertDontSee('theme-background-image.png');
+        $libraryResponse->assertSee('System Images');
+
+        $systemImagesResponse = $this->actingAs($admin)->get(route('library.system-images'));
+
+        $systemImagesResponse->assertOk();
+        $systemImagesResponse->assertSee('System Images');
+        $systemImagesResponse->assertSee('theme-background-image.png');
+        $systemImagesResponse->assertDontSee('regular-library-image.jpg');
+        $systemImagesResponse->assertSee('Used by 1 theme background preset');
+    }
+
+    public function test_non_admin_cannot_access_system_images_page_and_button_is_hidden(): void
+    {
+        $user = User::factory()->create();
+
+        $libraryResponse = $this->actingAs($user)->get(route('library.index'));
+
+        $libraryResponse->assertOk();
+        $libraryResponse->assertDontSee('System Images');
+
+        $systemImagesResponse = $this->actingAs($user)->get(route('library.system-images'));
+
+        $systemImagesResponse->assertForbidden();
     }
 
     public function test_library_page_does_not_query_image_or_variant_blobs(): void

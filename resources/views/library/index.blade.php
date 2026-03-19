@@ -55,4 +55,9 @@
         @csrf
         <button type="submit">Empty Recycle Bin</button>
     </form>
+    @if (auth()->user()->isAdmin())
+        <form method="get" action="{{ route('library.system-images') }}" class="inline-form">
+            <button type="submit">System Images</button>
+        </form>
+    @endif
 @endsection

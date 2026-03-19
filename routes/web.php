@@ -74,6 +74,7 @@ Route::middleware('auth')->group(function (): void {
 
     Route::get('/library', [LibraryController::class, 'index'])->name('library.index');
     Route::get('/library/recycle-bin', [LibraryController::class, 'recycleBin'])->name('library.recycle-bin');
+    Route::get('/library/system-images', [LibraryController::class, 'systemImages'])->middleware('admin')->name('library.system-images');
     Route::post('/library/recycle-bin/empty', [LibraryController::class, 'emptyRecycleBin'])->name('library.recycle-bin.empty');
     Route::get('/library/recycle-bin/images/{image}/thumb', [LibraryController::class, 'recycleBinThumb'])->name('library.recycle-bin.images.thumb');
     Route::get('/library/images/{image}/thumb', [LibraryController::class, 'thumb'])->name('library.images.thumb');

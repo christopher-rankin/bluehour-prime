@@ -113,6 +113,9 @@
         } elseif (request()->routeIs('library.recycle-bin')) {
             $addCrumb('My Images', route('library.index'));
             $addCrumb('Recycle Bin', route('library.recycle-bin'), true);
+        } elseif (request()->routeIs('library.system-images')) {
+            $addCrumb('My Images', route('library.index'));
+            $addCrumb('System Images', route('library.system-images'), true);
         } elseif (request()->routeIs('library.images.galleries.*')) {
             $addCrumb('My Images', route('library.index'));
             $addCrumb('Image '.($image?->id ?? ''), null, true);
@@ -214,6 +217,9 @@
                             <span class="submenu" role="menu" aria-label="Images">
                                 <a role="menuitem" href="{{ route('library.index') }}">My Images</a>
                                 <a role="menuitem" href="{{ route('library.recycle-bin') }}">Recycle Bin</a>
+                                @if (auth()->user()->isAdmin())
+                                    <a role="menuitem" href="{{ route('library.system-images') }}">System Images</a>
+                                @endif
                                 <a role="menuitem" href="{{ route('upload.create') }}">Upload Image</a>
                             </span>
                         </span>
