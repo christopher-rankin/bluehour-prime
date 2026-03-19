@@ -48,6 +48,32 @@ class LibraryController extends Controller
         ]);
     }
 
+    public function emptyRecycleBin(Request $request)
+    {
+        $query = Image::onlyTrashed();
+
+        if (! $request->user()->isAdmin()) {
+            $query->where('owner_user_uuid_v7', $request->user()->uuid_v7);
+        }
+
+        $deletedCount = (clone $query)->count();
+        $query->forceDelete();
+
+        $message = $deletedCount === 0
+            ? 'Recycle Bin was already empty.'
+            : 'Recycle Bin emptied. Permanently deleted '.$deletedCount.' image(s).';
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'emptied' => true,
+                'deleted_count' => $deletedCount,
+                'message' => $message,
+            ]);
+        }
+
+        return redirect()->back()->with('status', $message);
+    }
+
     public function thumb(Request $request, Image $image)
     {
         if (! $image->isManageableBy($request->user())) {

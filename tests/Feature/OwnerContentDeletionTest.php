@@ -376,4 +376,59 @@ class OwnerContentDeletionTest extends TestCase
         ]);
         $response->assertDontSee('still-live.jpg');
     }
+
+    public function test_owner_can_empty_their_image_recycle_bin(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+
+        $ownedTrashed = Image::create([
+            'owner_user_id' => $owner->id,
+            'original_filename' => 'owned-trashed.jpg',
+            'stored_filename' => 'owned-trashed.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 1200,
+            'height' => 900,
+            'filesize_bytes' => 12345,
+            'checksum' => str_repeat('1', 64),
+            'original_blob' => 'owned-trashed-bytes',
+            'metadata_json' => [],
+        ]);
+        $otherTrashed = Image::create([
+            'owner_user_id' => $other->id,
+            'original_filename' => 'other-trashed.jpg',
+            'stored_filename' => 'other-trashed.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 1200,
+            'height' => 900,
+            'filesize_bytes' => 12345,
+            'checksum' => str_repeat('2', 64),
+            'original_blob' => 'other-trashed-bytes',
+            'metadata_json' => [],
+        ]);
+        $live = Image::create([
+            'owner_user_id' => $owner->id,
+            'original_filename' => 'owned-live.jpg',
+            'stored_filename' => 'owned-live.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 1200,
+            'height' => 900,
+            'filesize_bytes' => 12345,
+            'checksum' => str_repeat('3', 64),
+            'original_blob' => 'owned-live-bytes',
+            'metadata_json' => [],
+        ]);
+
+        $ownedTrashed->delete();
+        $otherTrashed->delete();
+
+        $response = $this->actingAs($owner)
+            ->from(route('library.recycle-bin'))
+            ->post(route('library.recycle-bin.empty'));
+
+        $response->assertRedirect(route('library.recycle-bin'));
+        $this->assertDatabaseMissing('images', ['id' => $ownedTrashed->id]);
+        $this->assertSoftDeleted('images', ['id' => $otherTrashed->id]);
+        $this->assertDatabaseHas('images', ['id' => $live->id]);
+    }
 }

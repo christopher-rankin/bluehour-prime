@@ -17,7 +17,7 @@
                 <article class="thumb-card">
                     <div class="library-thumb-shell">
                         @if (auth()->id() === (int) $image->owner_user_id)
-                            <form method="post" action="{{ route('library.images.destroy', $image) }}" class="library-thumb-delete-form" onsubmit="return confirm('Move this image to the Recycle Bin?');">
+                            <form method="post" action="{{ route('library.images.destroy', $image) }}" class="library-thumb-delete-form">
                                 @csrf
                                 @method('DELETE')
                                 <button
@@ -50,5 +50,9 @@
     </form>
     <form method="get" action="{{ route('upload.create') }}" class="inline-form">
         <button type="submit">Upload Image</button>
+    </form>
+    <form method="post" action="{{ route('library.recycle-bin.empty') }}" class="inline-form" onsubmit="return confirm('Permanently delete all images in the Recycle Bin?');">
+        @csrf
+        <button type="submit">Empty Recycle Bin</button>
     </form>
 @endsection

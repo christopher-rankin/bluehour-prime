@@ -32,4 +32,8 @@
     <form method="get" action="{{ route('library.index') }}" class="inline-form">
         <button type="submit">My Images</button>
     </form>
+    <form method="post" action="{{ route('library.recycle-bin.empty') }}" class="inline-form" onsubmit="return confirm('Permanently delete all images in the Recycle Bin?');">
+        @csrf
+        <button type="submit">Empty</button>
+    </form>
 @endsection

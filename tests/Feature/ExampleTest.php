@@ -192,6 +192,7 @@ class ExampleTest extends TestCase
         $response->assertSee('Archives');
         $response->assertSee('Images');
         $response->assertSee('Upload Image');
+        $response->assertSee('Empty Recycle Bin');
     }
 
     public function test_library_page_shows_recycle_bin_action_and_hover_recycle_control(): void
@@ -215,6 +216,19 @@ class ExampleTest extends TestCase
         $response->assertOk();
         $response->assertSee('Recycle Bin');
         $response->assertSee('library-thumb-delete', false);
+        $response->assertDontSee('Move this image to the Recycle Bin?', false);
+    }
+
+    public function test_recycle_bin_page_shows_empty_action_in_header(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->get(route('library.recycle-bin'));
+
+        $response->assertOk();
+        $response->assertSee('Image Recycle Bin');
+        $response->assertSee('My Images');
+        $response->assertSee('Empty');
     }
 
     public function test_library_page_does_not_query_image_or_variant_blobs(): void
