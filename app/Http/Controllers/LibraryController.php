@@ -22,7 +22,19 @@ class LibraryController extends Controller
     {
         $user = $request->user();
 
-        $query = Image::with(['variants', 'galleryImages.gallery'])->latest();
+        $query = Image::query()
+            ->select([
+                'id',
+                'uuid_v7',
+                'owner_user_id',
+                'owner_user_uuid_v7',
+                'original_filename',
+                'width',
+                'height',
+                'created_at',
+            ])
+            ->latest();
+
         if (! $user->isAdmin()) {
             $query->where('owner_user_uuid_v7', $user->uuid_v7);
         }

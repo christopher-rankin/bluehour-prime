@@ -6,10 +6,12 @@ use App\Models\HomeWidgetPreference;
 use App\Models\Gallery;
 use App\Models\GalleryImage;
 use App\Models\Image;
+use App\Models\ImageVariant;
 use App\Models\QuickUploadDraft;
 use App\Models\User;
 use App\Models\WidgetCardStyle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
@@ -190,6 +192,50 @@ class ExampleTest extends TestCase
         $response->assertSee('Archives');
         $response->assertSee('Images');
         $response->assertSee('Upload Image');
+    }
+
+    public function test_library_page_does_not_query_image_or_variant_blobs(): void
+    {
+        $user = User::factory()->create();
+        $image = Image::create([
+            'owner_user_id' => $user->id,
+            'original_filename' => 'bulk-folder-test.jpg',
+            'stored_filename' => 'bulk-folder-test.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 1600,
+            'height' => 1200,
+            'filesize_bytes' => 123456,
+            'checksum' => str_repeat('a', 64),
+            'original_blob' => str_repeat('image-binary', 512),
+            'metadata_json' => [],
+        ]);
+
+        ImageVariant::create([
+            'image_id' => $image->id,
+            'image_uuid_v7' => $image->uuid_v7,
+            'variant_type' => 'thumb',
+            'mime_type' => 'image/jpeg',
+            'stored_filename' => 'bulk-folder-test_thumb.jpg',
+            'width' => 420,
+            'height' => 315,
+            'filesize_bytes' => 12345,
+            'binary_blob' => str_repeat('thumb-binary', 256),
+        ]);
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
+        $response = $this->actingAs($user)->get(route('library.index'));
+
+        DB::disableQueryLog();
+
+        $response->assertOk();
+        $response->assertSee('bulk-folder-test.jpg');
+
+        $queries = collect(DB::getQueryLog())->pluck('query')->implode("\n");
+
+        $this->assertStringNotContainsString('original_blob', $queries);
+        $this->assertStringNotContainsString('binary_blob', $queries);
     }
 
     public function test_archives_index_shows_new_archive_action_in_header(): void
