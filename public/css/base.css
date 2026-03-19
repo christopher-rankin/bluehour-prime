@@ -821,6 +821,23 @@ section {
     z-index: -1;
 }
 
+.header-stats-row::after {
+    content: "";
+    position: absolute;
+    left: -100vw;
+    right: -100vw;
+    top: calc(100% - 1px);
+    height: 2.25rem;
+    background: linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--page-bg) 14%, transparent) 0%,
+        color-mix(in srgb, var(--page-bg) 6%, transparent) 54%,
+        transparent 100%
+    );
+    pointer-events: none;
+    z-index: -1;
+}
+
 .archive-stats-inline {
     display: flex;
     align-items: center;
