@@ -205,16 +205,42 @@ class UuidV7StepThreeTest extends TestCase
         ]);
     }
 
-    public function test_upload_store_returns_json_payload_for_ajax_uploads(): void
+    public function test_upload_store_requires_at_least_one_archive_selection(): void
     {
         $user = User::factory()->create();
 
-        $response = $this->actingAs($user)->call('POST', route('upload.store'), [], [], [
-            'images' => [UploadedFile::fake()->image('ajax-upload.jpg', 800, 600)],
-        ], [
-            'HTTP_ACCEPT' => 'application/json',
-            'HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest',
+        $response = $this->actingAs($user)->from(route('upload.create'))->post(route('upload.store'), [
+            'images' => [UploadedFile::fake()->image('orphaned.jpg', 800, 600)],
+            'gallery_ids' => [],
         ]);
+
+        $response->assertRedirect(route('upload.create'));
+        $response->assertSessionHasErrors([
+            'gallery_ids' => 'Select at least one archive for this upload.',
+        ]);
+        $this->assertDatabaseCount('images', 0);
+    }
+
+    public function test_upload_store_returns_json_payload_for_ajax_uploads(): void
+    {
+        $user = User::factory()->create();
+        $gallery = Gallery::create([
+            'title' => 'AJAX Upload Archive',
+            'slug' => 'ajax-upload-archive',
+            'description' => 'AJAX upload archive',
+            'visibility' => 'restricted',
+            'owner_user_id' => $user->id,
+        ]);
+
+        $response = $this->actingAs($user)
+            ->withHeaders([
+                'Accept' => 'application/json',
+                'X-Requested-With' => 'XMLHttpRequest',
+            ])
+            ->post(route('upload.store'), [
+                'images' => [UploadedFile::fake()->image('ajax-upload.jpg', 800, 600)],
+                'gallery_uuid_v7s' => [$gallery->uuid_v7_text],
+            ]);
 
         $response->assertOk();
         $response->assertJsonPath('uploaded', true);
@@ -364,10 +390,17 @@ class UuidV7StepThreeTest extends TestCase
     {
         $owner = User::factory()->create();
         $permitted = User::factory()->create();
+        $sourceGallery = Gallery::create([
+            'title' => 'Preview Source Archive',
+            'slug' => 'preview-source-archive',
+            'description' => 'Source archive for preview upload',
+            'visibility' => 'restricted',
+            'owner_user_id' => $owner->id,
+        ]);
 
         $uploadResponse = $this->actingAs($owner)->post(route('upload.store'), [
             'images' => [UploadedFile::fake()->image('preview-source.jpg', 800, 600)],
-            'gallery_ids' => [],
+            'gallery_uuid_v7s' => [$sourceGallery->uuid_v7_text],
         ]);
 
         $uploadResponse->assertRedirect(route('library.index'));
@@ -409,16 +442,11 @@ class UuidV7StepThreeTest extends TestCase
 
         $uploadResponse = $this->actingAs($owner)->post(route('upload.store'), [
             'images' => [UploadedFile::fake()->image('updated-preview-source.jpg', 800, 600)],
-            'gallery_ids' => [],
+            'gallery_uuid_v7s' => [$gallery->uuid_v7_text],
         ]);
 
         $uploadResponse->assertRedirect(route('library.index'));
         $image = Image::query()->latest('id')->firstOrFail();
-        GalleryImage::create([
-            'gallery_id' => $gallery->id,
-            'image_id' => $image->id,
-            'sort_order' => 1,
-        ]);
 
         $response = $this->actingAs($owner)->put(route('galleries.update', $gallery->uuid_v7_text), [
             'title' => 'UUID Editable Archive Updated',

@@ -15,6 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class UploadController extends Controller
 {
@@ -55,6 +56,12 @@ class UploadController extends Controller
             $request->input('gallery_uuid_v7s', []),
             fn ($query) => $query->whereIn('id', $this->manageableGalleries($request)->pluck('id')->all())
         ));
+
+        if ($selectedGalleryIds->isEmpty()) {
+            throw ValidationException::withMessages([
+                'gallery_ids' => 'Select at least one archive for this upload.',
+            ]);
+        }
 
         $createdCount = 0;
         $skipped = [];

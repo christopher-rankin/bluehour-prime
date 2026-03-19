@@ -531,6 +531,10 @@
         });
     }
 
+    function selectedGalleryCount() {
+        return document.querySelectorAll('input[name="gallery_ids[]"]:checked').length;
+    }
+
     modeFields.forEach(function (field) {
         field.addEventListener('change', function () {
             syncFilterPanels();
@@ -602,6 +606,18 @@
         }
 
         event.preventDefault();
+
+        if (selectedGalleryCount() === 0) {
+            const message = 'Select at least one archive for this upload.';
+            showProgressError(message);
+            summary.textContent = message;
+            const firstGalleryField = document.querySelector('input[name="gallery_ids[]"]');
+            if (firstGalleryField instanceof HTMLElement) {
+                firstGalleryField.focus();
+            }
+            return;
+        }
+
         const formData = new FormData(form);
         setUploadBusyState(true);
         updateProgress(0, 'Uploading ' + stagedFiles.length + ' file' + (stagedFiles.length === 1 ? '' : 's') + '…');

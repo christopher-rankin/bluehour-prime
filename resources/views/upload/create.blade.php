@@ -81,6 +81,7 @@
 
         <fieldset>
             <legend>Add uploaded files to archive entries</legend>
+            <p class="meta">Select at least one archive. Uploads now require a destination archive.</p>
             @php
                 $selectedGalleryIds = collect(old('gallery_ids', []))->map(fn ($id) => (int) $id)->all();
             @endphp

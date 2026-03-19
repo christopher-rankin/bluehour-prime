@@ -263,6 +263,7 @@ class ExampleTest extends TestCase
         $response->assertSee('Only selected image types');
         $response->assertSee('Files within a date range');
         $response->assertSee('Preparing upload…');
+        $response->assertSee('Select at least one archive. Uploads now require a destination archive.');
         $response->assertSee('webkitdirectory', false);
     }
 
