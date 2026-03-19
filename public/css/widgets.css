@@ -408,6 +408,63 @@
     min-height: 44px;
 }
 
+.upload-folder-fieldset {
+    display: grid;
+    gap: 0.8rem;
+}
+
+.upload-folder-filters {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.upload-filter-mode-group {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.upload-filter-mode-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.upload-filter-mode-option input,
+.upload-type-checkbox input {
+    width: auto;
+}
+
+.upload-filter-panel {
+    display: grid;
+    gap: 0.6rem;
+    padding: 0.8rem;
+    border: 1px solid var(--border);
+    border-radius: var(--box-radius-md);
+    background: color-mix(in srgb, var(--card) 90%, white 10%);
+}
+
+.upload-type-checkbox-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 0.55rem;
+}
+
+.upload-type-checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.upload-date-range-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 0.75rem;
+}
+
+.upload-folder-summary {
+    margin: 0;
+}
+
 .upload-selected-preview {
     display: grid;
     gap: 0.55rem;

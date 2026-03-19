@@ -11,6 +11,59 @@
         <label>Image files
             <input id="upload-images-input" class="upload-file-input" type="file" name="images[]" accept="image/*" multiple required>
         </label>
+
+        <fieldset class="upload-folder-fieldset">
+            <legend>Folder Upload</legend>
+            <p class="meta">Choose a folder and then filter the uploadable image files that should be uploaded from it.</p>
+
+            <label>Photo folder
+                <input id="upload-folder-input" class="upload-file-input" type="file" webkitdirectory directory multiple>
+            </label>
+
+            <div class="upload-folder-filters" data-upload-folder-filters>
+                <div class="upload-filter-mode-group" role="radiogroup" aria-label="Folder upload pattern">
+                    <label class="upload-filter-mode-option">
+                        <input type="radio" name="upload_filter_mode" value="all" checked data-upload-filter-mode>
+                        <span>All files (*.*)</span>
+                    </label>
+                    <label class="upload-filter-mode-option">
+                        <input type="radio" name="upload_filter_mode" value="types" data-upload-filter-mode>
+                        <span>Only selected image types</span>
+                    </label>
+                    <label class="upload-filter-mode-option">
+                        <input type="radio" name="upload_filter_mode" value="dates" data-upload-filter-mode>
+                        <span>Files within a date range</span>
+                    </label>
+                </div>
+
+                <div class="upload-filter-panel" data-upload-filter-panel="types" hidden>
+                    <p class="meta">Select the image types to include from the chosen folder.</p>
+                    <div class="upload-type-checkbox-grid">
+                        @foreach ($allowedUploadExtensions as $extension)
+                            <label class="upload-type-checkbox">
+                                <input type="checkbox" value="{{ $extension }}" data-upload-type-filter @checked(in_array($extension, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true))>
+                                <span>{{ strtoupper($extension) }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                </div>
+
+                <div class="upload-filter-panel" data-upload-filter-panel="dates" hidden>
+                    <p class="meta">Date matching uses each file’s last modified date from the selected folder.</p>
+                    <div class="upload-date-range-grid">
+                        <label>Start Date
+                            <input type="date" data-upload-date-start>
+                        </label>
+                        <label>End Date
+                            <input type="date" data-upload-date-end>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <p class="meta upload-folder-summary" data-upload-selection-summary>Choose files directly or point to a folder to start.</p>
+        </fieldset>
+
         <section id="upload-selected-preview" class="upload-selected-preview hidden" aria-live="polite">
             <h2 class="upload-selected-preview-title">Selected Files</h2>
             <div id="upload-selected-grid" class="recent-upload-grid upload-selected-grid"></div>

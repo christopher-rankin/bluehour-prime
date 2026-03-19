@@ -212,6 +212,11 @@ class ExampleTest extends TestCase
         $response->assertOk();
         $response->assertSee('Upload');
         $response->assertSee('Logout');
+        $response->assertSee('Folder Upload');
+        $response->assertSee('All files (*.*)');
+        $response->assertSee('Only selected image types');
+        $response->assertSee('Files within a date range');
+        $response->assertSee('webkitdirectory', false);
     }
 
     public function test_new_archive_page_shows_save_and_cancel_actions_in_header(): void

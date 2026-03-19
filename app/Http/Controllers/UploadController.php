@@ -29,7 +29,10 @@ class UploadController extends Controller
     {
         $galleries = $this->manageableGalleries($request);
 
-        return view('upload.create', ['galleries' => $galleries]);
+        return view('upload.create', [
+            'galleries' => $galleries,
+            'allowedUploadExtensions' => $this->imageService->allowedExtensions(),
+        ]);
     }
 
     public function store(Request $request)

@@ -10,6 +10,11 @@ class ImageService
 {
     private const ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
 
+    public function allowedExtensions(): array
+    {
+        return self::ALLOWED_EXTENSIONS;
+    }
+
     public function isAllowedFile(UploadedFile $file): bool
     {
         return in_array(strtolower($file->getClientOriginalExtension()), self::ALLOWED_EXTENSIONS, true);
