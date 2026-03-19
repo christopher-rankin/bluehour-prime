@@ -193,11 +193,13 @@ class AdminController extends Controller
                 ->first(fn (ThemeBackgroundAsset $candidate): bool => $candidate->uuid_v7_text === strtolower($assetUuid));
         }
 
-        $tokens = [];
+        $tokens = is_array($theme->tokens) ? $theme->tokens : [];
         foreach ($this->themeTokenKeys($theme) as $tokenKey) {
             $value = trim((string) (($data['tokens'][$tokenKey] ?? '') ?: ''));
             if ($value !== '') {
                 $tokens[$tokenKey] = $value;
+            } else {
+                unset($tokens[$tokenKey]);
             }
         }
 
@@ -397,10 +399,40 @@ class AdminController extends Controller
     {
         $tokens = is_array($theme->tokens) ? array_keys($theme->tokens) : [];
         $tokens[] = 'box-radius';
+        foreach ($this->conditionalEditorTokensFor($theme) as $tokenKey) {
+            $tokens[] = $tokenKey;
+        }
+        $tokens = array_filter($tokens, fn (string $tokenKey): bool => $this->tokenIsVisibleForTheme($theme, $tokenKey));
         $tokens = array_values(array_unique($tokens));
         sort($tokens);
 
         return $tokens;
+    }
+
+    private function conditionalEditorTokensFor(ThemeDefinition $theme): array
+    {
+        $themeKey = $theme->key;
+        $tokens = [];
+
+        foreach (config('themes.editor_conditional_tokens', []) as $tokenKey => $supportedThemeKeys) {
+            if (in_array($themeKey, (array) $supportedThemeKeys, true)) {
+                $tokens[] = (string) $tokenKey;
+            }
+        }
+
+        return $tokens;
+    }
+
+    private function tokenIsVisibleForTheme(ThemeDefinition $theme, string $tokenKey): bool
+    {
+        $conditionalTokens = config('themes.editor_conditional_tokens', []);
+        $supportedThemeKeys = $conditionalTokens[$tokenKey] ?? null;
+
+        if (! is_array($supportedThemeKeys)) {
+            return true;
+        }
+
+        return in_array($theme->key, $supportedThemeKeys, true);
     }
 
     private function storeThemeBackgroundImage(UploadedFile $file, int $ownerUserId): Image

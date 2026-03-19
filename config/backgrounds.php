@@ -12,18 +12,14 @@ return [
         ],
         'nebula-paper-2' => [
             'label' => 'Nebula Paper 2',
-            'description' => 'Soft cloudy color blooms with mirrored wraparound glows for seamless repeats.',
+            'description' => 'Soft cloudy color blooms with mirrored wraparound glows that carry across tile edges.',
         ],
         'brushed-steel' => [
             'label' => 'Brushed Steel',
             'description' => 'Fine linear grain with a cool metallic finish.',
         ],
         'warp-weave' => [
-            'label' => 'Warp Weave 1',
-            'description' => 'Layered diagonal threads with motion through the grain.',
-        ],
-        'warp-weave-2' => [
-            'label' => 'Warp Weave 2',
+            'label' => 'Warp Weave',
             'description' => 'Layered diagonal threads without fixed tile cropping.',
         ],
         'lunar-grain' => [
@@ -35,11 +31,7 @@ return [
             'description' => 'A fine technical mesh with faint glowing intersections.',
         ],
         'corridor-panel' => [
-            'label' => 'Corridor Panel 1',
-            'description' => 'Soft modular paneling inspired by ship interiors.',
-        ],
-        'corridor-panel-2' => [
-            'label' => 'Corridor Panel 2',
+            'label' => 'Corridor Panel',
             'description' => 'Soft modular paneling with seams shifted inside each repeat block.',
         ],
         'matte-carbon' => [
@@ -48,7 +40,7 @@ return [
         ],
         'holographic-noise' => [
             'label' => 'Holographic Noise 1',
-            'description' => 'Diffuse spectral haze with a monitor-like shimmer.',
+            'description' => 'Diffuse spectral haze mirrored across tile edges for seamless repeats.',
         ],
         'holographic-noise-2' => [
             'label' => 'Holographic Noise 2',

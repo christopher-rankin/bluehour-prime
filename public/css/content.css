@@ -158,7 +158,9 @@ p {
     border: 1px solid color-mix(in srgb, var(--theme-preview-border) 88%, transparent);
     border-radius: calc(var(--theme-preview-radius, var(--box-radius-md)) - 1px);
     background: var(--theme-preview-card);
-    box-shadow: 0 6px 14px rgb(0 0 0 / 0.08);
+    box-shadow:
+        0 6px 14px rgb(0 0 0 / 0.08),
+        0 0 16px color-mix(in srgb, var(--theme-preview-widget-glow, transparent) 44%, transparent);
 }
 
 .theme-editor-card-preview-widget--secondary {
@@ -444,7 +446,9 @@ p {
     border: 1px solid var(--theme-preview-border);
     border-radius: calc(var(--theme-preview-radius, var(--box-radius-md)) + 1px);
     background: var(--theme-preview-card);
-    box-shadow: 0 8px 18px rgb(0 0 0 / 0.12);
+    box-shadow:
+        0 8px 18px rgb(0 0 0 / 0.12),
+        0 0 20px color-mix(in srgb, var(--theme-preview-widget-glow, transparent) 48%, transparent);
 }
 
 .theme-editor-live-preview-widget--media {
@@ -734,6 +738,7 @@ p {
     border: 1px solid var(--border);
     border-radius: var(--box-radius-md);
     padding: 0.8rem;
+    box-shadow: 0 0 18px color-mix(in srgb, var(--widget-glow, transparent) 42%, transparent);
 }
 
 .theme-color-group legend {
@@ -877,6 +882,7 @@ p {
     background: color-mix(in srgb, var(--card) 94%, white 6%);
     padding: 0.55rem;
     cursor: pointer;
+    box-shadow: 0 0 18px color-mix(in srgb, var(--widget-glow, transparent) 42%, transparent);
 }
 
 .theme-background-asset-option input {
@@ -1005,6 +1011,7 @@ p {
     border: 1px solid var(--border);
     border-radius: var(--box-radius-md);
     padding: 0.85rem;
+    box-shadow: 0 0 18px color-mix(in srgb, var(--widget-glow, transparent) 42%, transparent);
 }
 
 .theme-token-grid {
@@ -1077,6 +1084,7 @@ p {
     border-radius: var(--box-radius-md);
     background: var(--card);
     padding: 0.85rem;
+    box-shadow: 0 0 18px color-mix(in srgb, var(--widget-glow, transparent) 42%, transparent);
 }
 
 .gallery-preview-link {
@@ -1590,6 +1598,7 @@ td {
     gap: 0.34rem;
     border: 1px solid var(--border);
     border-radius: var(--box-radius-lg);
+    box-shadow: 0 0 18px color-mix(in srgb, var(--widget-glow, transparent) 42%, transparent);
     background: color-mix(in srgb, var(--card) 94%, white 6%);
     padding: 0.45rem;
     cursor: pointer;

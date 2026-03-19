@@ -154,6 +154,8 @@
     --box-radius-md: var(--box-radius, 10px);
     --box-radius-lg: calc(var(--box-radius, 10px) + 2px);
     --box-radius-xl: calc(var(--box-radius, 10px) + 4px);
+    --widget-border-glow-shadow: 0 0 18px color-mix(in srgb, var(--widget-glow, transparent) 46%, transparent);
+    --widget-border-glow-shadow-strong: 0 0 28px color-mix(in srgb, var(--widget-glow, transparent) 58%, transparent);
     --archive-ghost-logo-brightness: {{ $archiveGhostLogoBrightness($defaultTokens['page-bg'] ?? null) }};
     --archive-ghost-logo-opacity: {{ $archiveGhostLogoOpacity($defaultTokens['page-bg'] ?? null) }};
     --archive-ghost-logo-tint-rgb: {{ $archiveGhostLogoTintRgb($defaultTokens['header-bg'] ?? $defaultTokens['page-bg'] ?? null) }};
@@ -170,6 +172,8 @@
     --logo-tint-rgb: {{ $logoTintRgb(($theme['tokens']['page-bg'] ?? $theme['tokens']['header-bg'] ?? null)) }};
     --logo-tint-opacity: {{ $logoTintOpacity($themeName, $defaultTheme) }};
     --layout-editor-grid-line: {{ $layoutEditorGridLine(($theme['tokens']['page-bg'] ?? null)) }};
+    --widget-border-glow-shadow: 0 0 18px color-mix(in srgb, var(--widget-glow, transparent) 46%, transparent);
+    --widget-border-glow-shadow-strong: 0 0 28px color-mix(in srgb, var(--widget-glow, transparent) 58%, transparent);
     --archive-ghost-logo-brightness: {{ $archiveGhostLogoBrightness(($theme['tokens']['page-bg'] ?? null)) }};
     --archive-ghost-logo-opacity: {{ $archiveGhostLogoOpacity(($theme['tokens']['page-bg'] ?? null)) }};
     --archive-ghost-logo-tint-rgb: {{ $archiveGhostLogoTintRgb(($theme['tokens']['header-bg'] ?? $theme['tokens']['page-bg'] ?? null)) }};

@@ -19,6 +19,7 @@
     $previewTokens = [
         'bg' => ['label' => 'Site Backdrop', 'description' => 'The deep site backdrop behind the main page surfaces.'],
         'bg-glow' => ['label' => 'Ambient Glow', 'description' => 'The ambient glow tone used in textured and atmospheric surfaces.'],
+        'widget-glow' => ['label' => 'Widget Border Glow', 'description' => 'The optional glow color cast just outside widget and grouped box borders.'],
         'page-bg' => ['label' => 'Page Surface', 'description' => 'The main page content background color.'],
         'card' => ['label' => 'Panel Surface', 'description' => 'The main panel and widget body background color.'],
         'header-bg' => ['label' => 'Header Surface', 'description' => 'The background color for the page header region.'],
@@ -35,12 +36,20 @@
         'header-line-bottom' => ['label' => 'Header Divider Shadow', 'description' => 'The deepest tone in the 3D divider lines under the header.'],
     ];
     $themeColorGroups = [
-        'Surfaces & Atmosphere' => ['bg', 'bg-glow', 'page-bg', 'card', 'header-bg', 'border'],
+        'Surfaces & Atmosphere' => ['bg', 'bg-glow', 'widget-glow', 'page-bg', 'card', 'header-bg', 'border'],
         'Text & Links' => ['ink', 'muted', 'link', 'link-visited', 'button-ink', 'overlay-ink'],
         'Actions & Dividers' => ['accent', 'header-line-top', 'header-line-mid', 'header-line-bottom'],
     ];
 
     $allTokenKeys = $tokenKeys;
+    $visibleTokenKeys = array_fill_keys($allTokenKeys, true);
+    $themeColorGroups = array_filter(array_map(
+        static fn (array $groupTokens): array => array_values(array_filter(
+            $groupTokens,
+            static fn (string $tokenKey): bool => isset($visibleTokenKeys[$tokenKey])
+        )),
+        $themeColorGroups
+    ));
     $advancedTokenKeys = array_values(array_diff($allTokenKeys, array_merge(array_keys($previewTokens), ['box-radius'])));
 
     $toHex = static function (?string $value, string $fallback = '#888888'): string {
@@ -105,8 +114,9 @@
                         --theme-preview-overlay-ink: {{ old('tokens.overlay-ink', $theme->tokens['overlay-ink'] ?? '#f3f0ff') }};
                         --theme-preview-page-bg: {{ old('tokens.page-bg', $theme->tokens['page-bg'] ?? '#111111') }};
                         --theme-preview-radius: {{ old('tokens.box-radius', $theme->tokens['box-radius'] ?? '10px') }};
+                        --theme-preview-widget-glow: {{ old('tokens.widget-glow', $theme->tokens['widget-glow'] ?? 'transparent') }};
                     "
-                    >
+                >
                     <h2 class="theme-editor-preview-heading">Preview</h2>
                     <div class="theme-editor-live-preview">
                         <img class="theme-editor-live-preview-logo" src="{{ $previewLogoUrl }}" alt="">

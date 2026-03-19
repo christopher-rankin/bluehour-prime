@@ -140,23 +140,31 @@ body[data-background-texture="nebula-paper"],
 body[data-background-texture="nebula-paper-2"],
 .texture-swatch[data-texture="nebula-paper-2"] {
     --site-background-layer:
-        radial-gradient(circle at 16% 24%, rgb(255 255 255 / 0.07), transparent 26%),
-        radial-gradient(circle at 116% 24%, rgb(255 255 255 / 0.07), transparent 26%),
-        radial-gradient(circle at 74% 30%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 28%),
-        radial-gradient(circle at -26% 30%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 28%),
-        radial-gradient(circle at 46% 82%, color-mix(in srgb, var(--link) 12%, transparent), transparent 24%),
-        radial-gradient(circle at 46% -18%, color-mix(in srgb, var(--link) 12%, transparent), transparent 24%);
-    --site-background-size: 420px 420px, 420px 420px, 520px 520px, 520px 520px, 460px 460px, 460px 460px;
-    --site-background-repeat: repeat, repeat, repeat, repeat, repeat, repeat;
+        radial-gradient(circle at 18% 24%, rgb(255 255 255 / 0.07), transparent 24%),
+        radial-gradient(circle at 118% 24%, rgb(255 255 255 / 0.07), transparent 24%),
+        radial-gradient(circle at 18% 124%, rgb(255 255 255 / 0.07), transparent 24%),
+        radial-gradient(circle at 118% 124%, rgb(255 255 255 / 0.07), transparent 24%),
+        radial-gradient(circle at 76% 32%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 26%),
+        radial-gradient(circle at -24% 32%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 26%),
+        radial-gradient(circle at 76% 132%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 26%),
+        radial-gradient(circle at -24% 132%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 26%),
+        radial-gradient(circle at 46% 84%, color-mix(in srgb, var(--link) 12%, transparent), transparent 22%),
+        radial-gradient(circle at 46% -16%, color-mix(in srgb, var(--link) 12%, transparent), transparent 22%);
+    --site-background-size: 480px 480px, 480px 480px, 480px 480px, 480px 480px, 480px 480px, 480px 480px, 480px 480px, 480px 480px, 480px 480px, 480px 480px;
+    --site-background-repeat: repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat;
     --texture-layer:
-        radial-gradient(circle at 16% 24%, rgb(255 255 255 / 0.07), transparent 26%),
-        radial-gradient(circle at 116% 24%, rgb(255 255 255 / 0.07), transparent 26%),
-        radial-gradient(circle at 74% 30%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 28%),
-        radial-gradient(circle at -26% 30%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 28%),
-        radial-gradient(circle at 46% 82%, color-mix(in srgb, var(--link) 12%, transparent), transparent 24%),
-        radial-gradient(circle at 46% -18%, color-mix(in srgb, var(--link) 12%, transparent), transparent 24%);
-    --texture-size: 420px 420px, 420px 420px, 520px 520px, 520px 520px, 460px 460px, 460px 460px;
-    --texture-repeat: repeat, repeat, repeat, repeat, repeat, repeat;
+        radial-gradient(circle at 18% 24%, rgb(255 255 255 / 0.07), transparent 24%),
+        radial-gradient(circle at 118% 24%, rgb(255 255 255 / 0.07), transparent 24%),
+        radial-gradient(circle at 18% 124%, rgb(255 255 255 / 0.07), transparent 24%),
+        radial-gradient(circle at 118% 124%, rgb(255 255 255 / 0.07), transparent 24%),
+        radial-gradient(circle at 76% 32%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 26%),
+        radial-gradient(circle at -24% 32%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 26%),
+        radial-gradient(circle at 76% 132%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 26%),
+        radial-gradient(circle at -24% 132%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 26%),
+        radial-gradient(circle at 46% 84%, color-mix(in srgb, var(--link) 12%, transparent), transparent 22%),
+        radial-gradient(circle at 46% -16%, color-mix(in srgb, var(--link) 12%, transparent), transparent 22%);
+    --texture-size: 480px 480px, 480px 480px, 480px 480px, 480px 480px, 480px 480px, 480px 480px, 480px 480px, 480px 480px, 480px 480px, 480px 480px;
+    --texture-repeat: repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat;
 }
 
 body[data-background-texture="brushed-steel"],
@@ -185,20 +193,6 @@ body[data-background-texture="brushed-steel"],
 
 body[data-background-texture="warp-weave"],
 .texture-swatch[data-texture="warp-weave"] {
-    --site-background-layer:
-        repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, transparent) 0 2px, transparent 2px 16px),
-        repeating-linear-gradient(45deg, color-mix(in srgb, var(--link) 10%, transparent) 0 2px, transparent 2px 18px);
-    --site-background-size: 180px 180px, 180px 180px;
-    --site-background-repeat: repeat, repeat;
-    --texture-layer:
-        repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, transparent) 0 2px, transparent 2px 16px),
-        repeating-linear-gradient(45deg, color-mix(in srgb, var(--link) 10%, transparent) 0 2px, transparent 2px 18px);
-    --texture-size: 180px 180px, 180px 180px;
-    --texture-repeat: repeat, repeat;
-}
-
-body[data-background-texture="warp-weave-2"],
-.texture-swatch[data-texture="warp-weave-2"] {
     --site-background-layer:
         repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, transparent) 0 2px, transparent 2px 16px),
         repeating-linear-gradient(45deg, color-mix(in srgb, var(--link) 10%, transparent) 0 2px, transparent 2px 18px);
@@ -245,20 +239,6 @@ body[data-background-texture="ion-mesh"],
 
 body[data-background-texture="corridor-panel"],
 .texture-swatch[data-texture="corridor-panel"] {
-    --site-background-layer:
-        linear-gradient(90deg, rgb(255 255 255 / 0.03) 0 14%, transparent 14% 86%, rgb(0 0 0 / 0.04) 86% 100%),
-        linear-gradient(rgb(255 255 255 / 0.025) 0 12%, transparent 12% 88%, rgb(0 0 0 / 0.045) 88% 100%);
-    --site-background-size: 180px 120px, 180px 120px;
-    --site-background-repeat: repeat, repeat;
-    --texture-layer:
-        linear-gradient(90deg, rgb(255 255 255 / 0.03) 0 14%, transparent 14% 86%, rgb(0 0 0 / 0.04) 86% 100%),
-        linear-gradient(rgb(255 255 255 / 0.025) 0 12%, transparent 12% 88%, rgb(0 0 0 / 0.045) 88% 100%);
-    --texture-size: 180px 120px, 180px 120px;
-    --texture-repeat: repeat, repeat;
-}
-
-body[data-background-texture="corridor-panel-2"],
-.texture-swatch[data-texture="corridor-panel-2"] {
     --site-background-layer:
         linear-gradient(
             90deg,
@@ -315,16 +295,30 @@ body[data-background-texture="holographic-noise"],
 .texture-swatch[data-texture="holographic-noise"] {
     --site-background-layer:
         radial-gradient(circle at 18% 20%, color-mix(in srgb, var(--link) 16%, transparent), transparent 24%),
+        radial-gradient(circle at 118% 20%, color-mix(in srgb, var(--link) 16%, transparent), transparent 24%),
+        radial-gradient(circle at 18% 120%, color-mix(in srgb, var(--link) 16%, transparent), transparent 24%),
+        radial-gradient(circle at 118% 120%, color-mix(in srgb, var(--link) 16%, transparent), transparent 24%),
         radial-gradient(circle at 74% 26%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 26%),
-        radial-gradient(circle at 48% 74%, rgb(255 255 255 / 0.05), transparent 28%);
-    --site-background-size: 320px 320px, 360px 360px, 340px 340px;
-    --site-background-repeat: repeat, repeat, repeat;
+        radial-gradient(circle at -26% 26%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 26%),
+        radial-gradient(circle at 74% 126%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 26%),
+        radial-gradient(circle at -26% 126%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 26%),
+        radial-gradient(circle at 48% 74%, rgb(255 255 255 / 0.05), transparent 24%),
+        radial-gradient(circle at 48% -26%, rgb(255 255 255 / 0.05), transparent 24%);
+    --site-background-size: 340px 340px, 340px 340px, 340px 340px, 340px 340px, 340px 340px, 340px 340px, 340px 340px, 340px 340px, 340px 340px, 340px 340px;
+    --site-background-repeat: repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat;
     --texture-layer:
         radial-gradient(circle at 18% 20%, color-mix(in srgb, var(--link) 16%, transparent), transparent 24%),
+        radial-gradient(circle at 118% 20%, color-mix(in srgb, var(--link) 16%, transparent), transparent 24%),
+        radial-gradient(circle at 18% 120%, color-mix(in srgb, var(--link) 16%, transparent), transparent 24%),
+        radial-gradient(circle at 118% 120%, color-mix(in srgb, var(--link) 16%, transparent), transparent 24%),
         radial-gradient(circle at 74% 26%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 26%),
-        radial-gradient(circle at 48% 74%, rgb(255 255 255 / 0.05), transparent 28%);
-    --texture-size: 320px 320px, 360px 360px, 340px 340px;
-    --texture-repeat: repeat, repeat, repeat;
+        radial-gradient(circle at -26% 26%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 26%),
+        radial-gradient(circle at 74% 126%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 26%),
+        radial-gradient(circle at -26% 126%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 26%),
+        radial-gradient(circle at 48% 74%, rgb(255 255 255 / 0.05), transparent 24%),
+        radial-gradient(circle at 48% -26%, rgb(255 255 255 / 0.05), transparent 24%);
+    --texture-size: 340px 340px, 340px 340px, 340px 340px, 340px 340px, 340px 340px, 340px 340px, 340px 340px, 340px 340px, 340px 340px, 340px 340px;
+    --texture-repeat: repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat;
 }
 
 body[data-background-texture="holographic-noise-2"],
@@ -1186,15 +1180,20 @@ section {
     background: var(--card);
     overflow: hidden;
     transition: box-shadow 140ms ease;
+    box-shadow: var(--widget-border-glow-shadow);
 }
 
 .dash-widget[data-widget-shadow="true"] {
-    box-shadow: 0 10px 26px rgb(var(--shadow-rgb, 5 4 16) / 0.22);
+    box-shadow:
+        0 10px 26px rgb(var(--shadow-rgb, 5 4 16) / 0.22),
+        var(--widget-border-glow-shadow);
 }
 
 .dash-widget.is-dash-active {
     z-index: 5;
-    box-shadow: 0 10px 24px rgb(var(--shadow-rgb, 5 4 16) / 0.28);
+    box-shadow:
+        0 10px 24px rgb(var(--shadow-rgb, 5 4 16) / 0.28),
+        var(--widget-border-glow-shadow-strong);
 }
 
 .dash-widget-header {

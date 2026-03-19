@@ -41,10 +41,22 @@ class AdminThemeManagementTest extends TestCase
             ->assertSee('data-theme-preview-tooltip-box', false)
             ->assertSee('data-theme-token-picker', false)
             ->assertSee('box-radius')
+            ->assertSee('Widget Border Glow')
             ->assertSee('data-theme-reset-button', false)
             ->assertSee('data-theme-save-button', false)
             ->assertSee('data-theme-cancel-button', false)
             ->assertSee('disabled', false);
+    }
+
+    public function test_widget_glow_setting_is_hidden_for_unsupported_themes(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $theme = ThemeDefinition::query()->where('key', 'light')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->get(route('admin.themes.edit', $theme))
+            ->assertOk()
+            ->assertDontSee('Widget Border Glow');
     }
 
     public function test_admin_can_update_theme_definition(): void
@@ -81,6 +93,7 @@ class AdminThemeManagementTest extends TestCase
                 'page-bg' => '#112233',
                 'header-bg' => '#223344',
                 'box-radius' => '18px',
+                'widget-glow' => '#44ffaa',
             ]),
         ]);
 
@@ -95,6 +108,7 @@ class AdminThemeManagementTest extends TestCase
         $this->assertSame('#112233', $theme->tokens['page-bg'] ?? null);
         $this->assertSame('#223344', $theme->tokens['header-bg'] ?? null);
         $this->assertSame('18px', $theme->tokens['box-radius'] ?? null);
+        $this->assertSame('#44ffaa', $theme->tokens['widget-glow'] ?? null);
         $this->assertSame($asset->uuid_v7_text, $theme->backgroundAsset?->uuid_v7_text);
         $this->assertSame('86.00', (string) $asset->fresh()->width_percent);
         $this->assertSame('92.00', (string) $asset->fresh()->height_percent);
