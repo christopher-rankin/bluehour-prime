@@ -73,6 +73,8 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/upload/quick/drafts/{draft}/thumb', [UploadController::class, 'quickDraftThumb'])->name('upload.quick.draft.thumb');
 
     Route::get('/library', [LibraryController::class, 'index'])->name('library.index');
+    Route::get('/library/recycle-bin', [LibraryController::class, 'recycleBin'])->name('library.recycle-bin');
+    Route::get('/library/recycle-bin/images/{image}/thumb', [LibraryController::class, 'recycleBinThumb'])->name('library.recycle-bin.images.thumb');
     Route::get('/library/images/{image}/thumb', [LibraryController::class, 'thumb'])->name('library.images.thumb');
     Route::get('/library/images/{image}/galleries', [LibraryController::class, 'editGalleries'])->name('library.images.galleries.edit');
     Route::post('/library/images/{image}/galleries', [LibraryController::class, 'updateGalleries'])->name('library.images.galleries.update');

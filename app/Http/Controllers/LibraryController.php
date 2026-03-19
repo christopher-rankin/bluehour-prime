@@ -22,26 +22,27 @@ class LibraryController extends Controller
     {
         $user = $request->user();
 
-        $query = Image::query()
-            ->select([
-                'id',
-                'uuid_v7',
-                'owner_user_id',
-                'owner_user_uuid_v7',
-                'original_filename',
-                'width',
-                'height',
-                'created_at',
-            ])
+        $query = $this->manageableImageListingQuery($request)
             ->latest();
-
-        if (! $user->isAdmin()) {
-            $query->where('owner_user_uuid_v7', $user->uuid_v7);
-        }
 
         $images = $query->limit(500)->get();
 
         return view('library.index', [
+            'images' => $images,
+            'archiveStats' => $this->archiveStatsService->forUser($user),
+        ]);
+    }
+
+    public function recycleBin(Request $request)
+    {
+        $user = $request->user();
+
+        $images = $this->manageableImageListingQuery($request, true)
+            ->orderByDesc('deleted_at')
+            ->limit(500)
+            ->get();
+
+        return view('library.recycle-bin', [
             'images' => $images,
             'archiveStats' => $this->archiveStatsService->forUser($user),
         ]);
@@ -66,6 +67,46 @@ class LibraryController extends Controller
             'Content-Type' => $variant->mime_type ?: 'image/jpeg',
             'Content-Length' => (string) strlen($variant->binary_blob),
             'Cache-Control' => 'public, max-age=3600',
+        ]);
+    }
+
+    public function recycleBinThumb(Request $request, string $image)
+    {
+        $resolvedId = $this->resolveModelPrimaryKey(
+            Image::class,
+            $image,
+            $image,
+            function ($query) use ($request): void {
+                $query->withTrashed();
+
+                if (! $request->user()->isAdmin()) {
+                    $query->where('owner_user_uuid_v7', $request->user()->uuid_v7);
+                }
+            }
+        );
+
+        if (! $resolvedId) {
+            abort(404);
+        }
+
+        $resolvedImage = Image::withTrashed()->where('id', $resolvedId)->firstOrFail();
+        if (! $resolvedImage->trashed()) {
+            abort(404);
+        }
+
+        $variant = $resolvedImage->variant('thumb');
+        if (! $variant) {
+            abort(404);
+        }
+
+        if (empty($variant->binary_blob)) {
+            abort(404);
+        }
+
+        return response($variant->binary_blob, 200, [
+            'Content-Type' => $variant->mime_type ?: 'image/jpeg',
+            'Content-Length' => (string) strlen($variant->binary_blob),
+            'Cache-Control' => 'private, max-age=3600',
         ]);
     }
 
@@ -166,6 +207,30 @@ class LibraryController extends Controller
         }
 
         return redirect()->route('library.index')->with('status', 'Image moved to the Recycle Bin.');
+    }
+
+    private function manageableImageListingQuery(Request $request, bool $trashed = false)
+    {
+        $user = $request->user();
+
+        $query = ($trashed ? Image::onlyTrashed() : Image::query())
+            ->select([
+                'id',
+                'uuid_v7',
+                'owner_user_id',
+                'owner_user_uuid_v7',
+                'original_filename',
+                'width',
+                'height',
+                'created_at',
+                'deleted_at',
+            ]);
+
+        if (! $user->isAdmin()) {
+            $query->where('owner_user_uuid_v7', $user->uuid_v7);
+        }
+
+        return $query;
     }
 
     private function manageableGalleries(Request $request)

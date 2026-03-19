@@ -194,6 +194,29 @@ class ExampleTest extends TestCase
         $response->assertSee('Upload Image');
     }
 
+    public function test_library_page_shows_recycle_bin_action_and_hover_recycle_control(): void
+    {
+        $user = User::factory()->create();
+        Image::create([
+            'owner_user_id' => $user->id,
+            'original_filename' => 'hover-delete.jpg',
+            'stored_filename' => 'hover-delete.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 800,
+            'height' => 600,
+            'filesize_bytes' => 12345,
+            'checksum' => str_repeat('b', 64),
+            'original_blob' => 'hover-delete-binary',
+            'metadata_json' => [],
+        ]);
+
+        $response = $this->actingAs($user)->get(route('library.index'));
+
+        $response->assertOk();
+        $response->assertSee('Recycle Bin');
+        $response->assertSee('library-thumb-delete', false);
+    }
+
     public function test_library_page_does_not_query_image_or_variant_blobs(): void
     {
         $user = User::factory()->create();

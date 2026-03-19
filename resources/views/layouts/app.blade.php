@@ -110,6 +110,9 @@
             $addCrumb('Upload', route('upload.create'), true);
         } elseif (request()->routeIs('library.index')) {
             $addCrumb('My Images', route('library.index'), true);
+        } elseif (request()->routeIs('library.recycle-bin')) {
+            $addCrumb('My Images', route('library.index'));
+            $addCrumb('Recycle Bin', route('library.recycle-bin'), true);
         } elseif (request()->routeIs('library.images.galleries.*')) {
             $addCrumb('My Images', route('library.index'));
             $addCrumb('Image '.($image?->id ?? ''), null, true);
@@ -210,6 +213,7 @@
                             <button class="menu-trigger" type="button" aria-haspopup="true" aria-expanded="false">Images</button>
                             <span class="submenu" role="menu" aria-label="Images">
                                 <a role="menuitem" href="{{ route('library.index') }}">My Images</a>
+                                <a role="menuitem" href="{{ route('library.recycle-bin') }}">Recycle Bin</a>
                                 <a role="menuitem" href="{{ route('upload.create') }}">Upload Image</a>
                             </span>
                         </span>

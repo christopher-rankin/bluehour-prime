@@ -22,10 +22,12 @@
                                 @method('DELETE')
                                 <button
                                     type="submit"
-                                    class="quick-upload-thumb-discard recent-upload-delete library-thumb-delete"
+                                    class="library-thumb-delete"
                                     aria-label="Move {{ $image->original_filename }} to the Recycle Bin"
                                     title="Move {{ $image->original_filename }} to the Recycle Bin"
-                                >×</button>
+                                >
+                                    <span class="library-thumb-delete-icon" aria-hidden="true"></span>
+                                </button>
                             </form>
                         @endif
                         <img src="{{ route('library.images.thumb', $image) }}" alt="{{ $image->original_filename }}">
@@ -43,6 +45,9 @@
 @endsection
 
 @section('header_actions')
+    <form method="get" action="{{ route('library.recycle-bin') }}" class="inline-form">
+        <button type="submit">Recycle Bin</button>
+    </form>
     <form method="get" action="{{ route('upload.create') }}" class="inline-form">
         <button type="submit">Upload Image</button>
     </form>

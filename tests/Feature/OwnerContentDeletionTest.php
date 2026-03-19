@@ -8,6 +8,7 @@ use App\Models\Image;
 use App\Models\ImageVariant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 class OwnerContentDeletionTest extends TestCase
@@ -313,5 +314,66 @@ class OwnerContentDeletionTest extends TestCase
             ->get(route('images.download', [$gallery, $image]));
         $downloadResponse->assertOk();
         $downloadResponse->assertDownload('blob-test.jpg');
+    }
+
+    public function test_recycle_bin_page_lists_images_by_most_recent_recycled_time(): void
+    {
+        $owner = User::factory()->create();
+        $older = Image::create([
+            'owner_user_id' => $owner->id,
+            'original_filename' => 'older-recycled.jpg',
+            'stored_filename' => 'older-recycled.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 1200,
+            'height' => 900,
+            'filesize_bytes' => 12345,
+            'checksum' => str_repeat('7', 64),
+            'original_blob' => 'older-recycled-bytes',
+            'metadata_json' => [],
+        ]);
+        $newer = Image::create([
+            'owner_user_id' => $owner->id,
+            'original_filename' => 'newer-recycled.jpg',
+            'stored_filename' => 'newer-recycled.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 1200,
+            'height' => 900,
+            'filesize_bytes' => 12345,
+            'checksum' => str_repeat('8', 64),
+            'original_blob' => 'newer-recycled-bytes',
+            'metadata_json' => [],
+        ]);
+        $live = Image::create([
+            'owner_user_id' => $owner->id,
+            'original_filename' => 'still-live.jpg',
+            'stored_filename' => 'still-live.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 1200,
+            'height' => 900,
+            'filesize_bytes' => 12345,
+            'checksum' => str_repeat('6', 64),
+            'original_blob' => 'still-live-bytes',
+            'metadata_json' => [],
+        ]);
+
+        $older->delete();
+        $newer->delete();
+
+        Image::withTrashed()->where('id', $older->id)->update([
+            'deleted_at' => Carbon::now()->subMinutes(15),
+        ]);
+        Image::withTrashed()->where('id', $newer->id)->update([
+            'deleted_at' => Carbon::now()->subMinutes(2),
+        ]);
+
+        $response = $this->actingAs($owner)->get(route('library.recycle-bin'));
+
+        $response->assertOk();
+        $response->assertSee('Image Recycle Bin');
+        $response->assertSeeInOrder([
+            'newer-recycled.jpg',
+            'older-recycled.jpg',
+        ]);
+        $response->assertDontSee('still-live.jpg');
     }
 }
