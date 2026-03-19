@@ -1,9 +1,16 @@
 (function () {
+    const form = document.getElementById('upload-images-form');
     const input = document.getElementById('upload-images-input');
     const folderInput = document.getElementById('upload-folder-input');
+    const submitButtons = Array.from(document.querySelectorAll('[form="upload-images-form"]'));
     const previewShell = document.getElementById('upload-selected-preview');
     const previewGrid = document.getElementById('upload-selected-grid');
     const summary = document.querySelector('[data-upload-selection-summary]');
+    const progressShell = document.querySelector('[data-upload-progress-shell]');
+    const progressTrack = document.querySelector('[data-upload-progress-track]');
+    const progressBar = document.querySelector('[data-upload-progress-bar]');
+    const progressLabel = document.querySelector('[data-upload-progress-label]');
+    const progressPercent = document.querySelector('[data-upload-progress-percent]');
     const modeFields = Array.from(document.querySelectorAll('[data-upload-filter-mode]'));
     const typeFields = Array.from(document.querySelectorAll('[data-upload-type-filter]'));
     const dateStartField = document.querySelector('[data-upload-date-start]');
@@ -13,20 +20,33 @@
         return field instanceof HTMLInputElement ? field.value.toLowerCase() : '';
     }).filter(Boolean)));
 
-    if (!input || !previewShell || !previewGrid || !summary) {
+    if (!form || !input || !previewShell || !previewGrid || !summary) {
         return;
     }
 
     let activeObjectUrls = [];
     let folderEntries = [];
     let folderFiles = [];
+    let stagedFiles = [];
+    let excludedFolderFileKeys = new Set();
+    let lastSelectionDetails = null;
     let activeSource = 'manual';
+    let uploadInFlight = false;
 
     function extensionOf(file) {
         const name = (file && typeof file.name === 'string') ? file.name : '';
         const parts = name.split('.');
 
         return parts.length > 1 ? parts.pop().toLowerCase() : '';
+    }
+
+    function fileKey(file) {
+        return [
+            file && typeof file.webkitRelativePath === 'string' ? file.webkitRelativePath : '',
+            file && typeof file.name === 'string' ? file.name : '',
+            Number(file && file.size) || 0,
+            Number(file && file.lastModified) || 0,
+        ].join('::');
     }
 
     function isPreviewableImage(file) {
@@ -88,6 +108,11 @@
         input.files = transfer.files;
     }
 
+    function setStagedFiles(files) {
+        stagedFiles = files.slice();
+        setInputFiles(stagedFiles);
+    }
+
     function clearPreviews() {
         activeObjectUrls.forEach(function (url) {
             URL.revokeObjectURL(url);
@@ -113,7 +138,7 @@
         return String(rounded) + ' ' + units[unitIndex];
     }
 
-    function createCard(file, objectUrl) {
+    function createCard(file, objectUrl, index) {
         const card = document.createElement('article');
         card.className = 'recent-upload-card upload-selected-card';
 
@@ -134,7 +159,15 @@
         hoverImage.alt = file.name + ' full preview';
         hoverPreview.appendChild(hoverImage);
 
-        thumbLink.append(thumb, hoverPreview);
+        const removeButton = document.createElement('button');
+        removeButton.type = 'button';
+        removeButton.className = 'quick-upload-thumb-discard recent-upload-delete';
+        removeButton.dataset.uploadRemoveIndex = String(index);
+        removeButton.setAttribute('aria-label', 'Remove ' + file.name + ' from upload');
+        removeButton.title = 'Remove ' + file.name + ' from upload';
+        removeButton.textContent = '×';
+
+        thumbLink.append(removeButton, thumb, hoverPreview);
 
         const body = document.createElement('div');
         body.className = 'recent-upload-body upload-selected-body';
@@ -176,14 +209,14 @@
 
         previewShell.classList.remove('hidden');
 
-        files.forEach(function (file) {
+        files.forEach(function (file, index) {
             if (!isPreviewableImage(file)) {
                 return;
             }
 
             const objectUrl = URL.createObjectURL(file);
             activeObjectUrls.push(objectUrl);
-            previewGrid.appendChild(createCard(file, objectUrl));
+            previewGrid.appendChild(createCard(file, objectUrl, index));
         });
 
         if (details && typeof details.message === 'string') {
@@ -204,11 +237,13 @@
     }
 
     function summaryMessage(details) {
-        const matched = details.matchedCount || 0;
-        const total = details.totalCount || 0;
-        const previewable = details.previewableCount || 0;
-        const skipped = details.skippedCount || 0;
-        const ignored = details.ignoredCount || 0;
+        const payload = details || {};
+        const matched = payload.matchedCount || 0;
+        const total = payload.totalCount || 0;
+        const previewable = payload.previewableCount || 0;
+        const skipped = payload.skippedCount || 0;
+        const ignored = payload.ignoredCount || 0;
+        const removed = payload.removedCount || 0;
 
         if (activeSource !== 'folder') {
             return matched === 0
@@ -231,12 +266,30 @@
             message += ' ' + ignored + ' other folder item' + (ignored === 1 ? '' : 's') + ' were ignored because they are not supported image uploads.';
         }
 
+        if (removed > 0) {
+            message += ' ' + removed + ' file' + (removed === 1 ? '' : 's') + ' removed from this staged upload.';
+        }
+
         return message;
+    }
+
+    function renderCurrentSelection(details) {
+        const previewableFiles = stagedFiles.filter(isPreviewableImage);
+        const payload = details || {
+            matchedCount: stagedFiles.length,
+            previewableCount: previewableFiles.length,
+        };
+
+        lastSelectionDetails = payload;
+        renderPreviews(previewableFiles, {
+            message: summaryMessage(payload),
+        });
     }
 
     function applyFolderFilters() {
         if (folderEntries.length === 0) {
-            setInputFiles([]);
+            setStagedFiles([]);
+            lastSelectionDetails = null;
             renderPreviews([], {
                 message: 'Choose a folder to start filtering files for upload.',
             });
@@ -244,7 +297,8 @@
         }
 
         if (folderFiles.length === 0) {
-            setInputFiles([]);
+            setStagedFiles([]);
+            lastSelectionDetails = null;
             renderPreviews([], {
                 message: 'No supported image uploads were found in the selected folder.',
             });
@@ -287,17 +341,19 @@
             });
         }
 
-        setInputFiles(filteredFiles);
+        const matchedBeforeRemoval = filteredFiles.slice();
+        filteredFiles = filteredFiles.filter(function (file) {
+            return !excludedFolderFileKeys.has(fileKey(file));
+        });
 
-        const previewableFiles = filteredFiles.filter(isPreviewableImage);
-        renderPreviews(previewableFiles, {
-            message: summaryMessage({
-                totalCount: folderFiles.length,
-                matchedCount: filteredFiles.length,
-                previewableCount: previewableFiles.length,
-                skippedCount: Math.max(0, folderFiles.length - filteredFiles.length),
-                ignoredCount: Math.max(0, folderEntries.length - folderFiles.length),
-            }),
+        setStagedFiles(filteredFiles);
+        renderCurrentSelection({
+            totalCount: folderFiles.length,
+            matchedCount: stagedFiles.length,
+            previewableCount: stagedFiles.filter(isPreviewableImage).length,
+            skippedCount: Math.max(0, folderFiles.length - matchedBeforeRemoval.length),
+            ignoredCount: Math.max(0, folderEntries.length - folderFiles.length),
+            removedCount: Math.max(0, matchedBeforeRemoval.length - stagedFiles.length),
         });
     }
 
@@ -305,16 +361,17 @@
         activeSource = 'manual';
         folderEntries = [];
         folderFiles = [];
+        excludedFolderFileKeys = new Set();
 
         if (folderInput instanceof HTMLInputElement) {
             folderInput.value = '';
         }
 
+        setStagedFiles(Array.from(input.files || []).filter(isUploadableFile));
         syncFilterPanels();
-        renderPreviews(Array.from(input.files || []).filter(isPreviewableImage), {
-            message: summaryMessage({
-                matchedCount: Array.from(input.files || []).length,
-            }),
+        renderCurrentSelection({
+            matchedCount: stagedFiles.length,
+            previewableCount: stagedFiles.filter(isPreviewableImage).length,
         });
     }
 
@@ -326,8 +383,152 @@
         activeSource = 'folder';
         folderEntries = Array.from(folderInput.files || []);
         folderFiles = folderEntries.filter(isUploadableFile);
+        excludedFolderFileKeys = new Set();
         syncFilterPanels();
         applyFolderFilters();
+    }
+
+    function updateProgress(percent, label) {
+        if (!(progressShell instanceof HTMLElement) || !(progressLabel instanceof HTMLElement)) {
+            return;
+        }
+
+        progressShell.classList.remove('hidden');
+        progressLabel.textContent = label;
+
+        if (progressTrack instanceof HTMLElement) {
+            progressTrack.hidden = false;
+            progressTrack.setAttribute('aria-hidden', 'false');
+        }
+
+        if (progressBar instanceof HTMLElement) {
+            progressBar.style.width = String(Math.max(0, Math.min(percent, 100))) + '%';
+        }
+
+        if (progressPercent instanceof HTMLElement) {
+            progressPercent.textContent = String(Math.round(Math.max(0, Math.min(percent, 100)))) + '%';
+        }
+    }
+
+    function showProgressError(message) {
+        if (!(progressShell instanceof HTMLElement) || !(progressLabel instanceof HTMLElement)) {
+            return;
+        }
+
+        progressShell.classList.remove('hidden');
+        progressLabel.textContent = message;
+
+        if (progressTrack instanceof HTMLElement) {
+            progressTrack.hidden = true;
+            progressTrack.setAttribute('aria-hidden', 'true');
+        }
+
+        if (progressBar instanceof HTMLElement) {
+            progressBar.style.width = '0%';
+        }
+
+        if (progressPercent instanceof HTMLElement) {
+            progressPercent.textContent = '';
+        }
+    }
+
+    function setUploadBusyState(isBusy) {
+        uploadInFlight = isBusy;
+        form.setAttribute('aria-busy', isBusy ? 'true' : 'false');
+
+        Array.from(form.elements).forEach(function (field) {
+            if (
+                field instanceof HTMLInputElement
+                || field instanceof HTMLSelectElement
+                || field instanceof HTMLTextAreaElement
+                || field instanceof HTMLButtonElement
+            ) {
+                field.disabled = isBusy;
+            }
+        });
+
+        submitButtons.forEach(function (button) {
+            if (button instanceof HTMLButtonElement || button instanceof HTMLInputElement) {
+                button.disabled = isBusy;
+            }
+        });
+    }
+
+    function parseJsonResponse(responseText) {
+        if (!responseText || typeof responseText !== 'string') {
+            return null;
+        }
+
+        try {
+            return JSON.parse(responseText);
+        } catch (_error) {
+            return null;
+        }
+    }
+
+    function uploadErrorMessage(payload) {
+        if (payload && typeof payload.message === 'string' && payload.message) {
+            return payload.message;
+        }
+
+        if (payload && payload.errors && typeof payload.errors === 'object') {
+            const messages = Object.keys(payload.errors).reduce(function (carry, key) {
+                const value = payload.errors[key];
+                if (Array.isArray(value)) {
+                    return carry.concat(value);
+                }
+
+                if (typeof value === 'string' && value) {
+                    carry.push(value);
+                }
+
+                return carry;
+            }, []);
+
+            if (messages.length > 0) {
+                return messages[0];
+            }
+        }
+
+        return 'Upload failed.';
+    }
+
+    function submitUploadForm(formData) {
+        return new Promise(function (resolve, reject) {
+            const request = new XMLHttpRequest();
+            request.open(form.method || 'POST', form.action);
+            request.responseType = 'json';
+            request.setRequestHeader('Accept', 'application/json');
+            request.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+
+            request.upload.addEventListener('progress', function (event) {
+                if (!event.lengthComputable) {
+                    return;
+                }
+
+                const percent = event.total > 0 ? (event.loaded / event.total) * 100 : 0;
+                updateProgress(percent, 'Uploading ' + stagedFiles.length + ' file' + (stagedFiles.length === 1 ? '' : 's') + '…');
+            });
+
+            request.addEventListener('load', function () {
+                const payload = request.response && typeof request.response === 'object'
+                    ? request.response
+                    : parseJsonResponse(request.responseText);
+
+                if (request.status < 200 || request.status >= 300) {
+                    reject(new Error(uploadErrorMessage(payload)));
+                    return;
+                }
+
+                resolve(payload || {});
+            });
+
+            request.addEventListener('error', function () {
+                reject(new Error('Upload failed.'));
+            });
+
+            request.send(formData);
+        });
     }
 
     modeFields.forEach(function (field) {
@@ -364,7 +565,72 @@
         folderInput.addEventListener('change', handleFolderSelection);
     }
 
+    previewGrid.addEventListener('click', function (event) {
+        const removeButton = event.target.closest('[data-upload-remove-index]');
+        if (!(removeButton instanceof HTMLElement) || uploadInFlight) {
+            return;
+        }
+
+        const index = Number(removeButton.dataset.uploadRemoveIndex);
+        if (!Number.isInteger(index) || index < 0 || index >= stagedFiles.length) {
+            return;
+        }
+
+        if (activeSource === 'folder') {
+            excludedFolderFileKeys.add(fileKey(stagedFiles[index]));
+            applyFolderFilters();
+            return;
+        }
+
+        const nextFiles = stagedFiles.slice();
+        nextFiles.splice(index, 1);
+        setStagedFiles(nextFiles);
+        renderCurrentSelection({
+            matchedCount: stagedFiles.length,
+            previewableCount: stagedFiles.filter(isPreviewableImage).length,
+        });
+    });
+
+    form.addEventListener('submit', function (event) {
+        if (uploadInFlight) {
+            event.preventDefault();
+            return;
+        }
+
+        if (typeof form.reportValidity === 'function' && !form.reportValidity()) {
+            return;
+        }
+
+        event.preventDefault();
+        const formData = new FormData(form);
+        setUploadBusyState(true);
+        updateProgress(0, 'Uploading ' + stagedFiles.length + ' file' + (stagedFiles.length === 1 ? '' : 's') + '…');
+
+        submitUploadForm(formData)
+            .then(function (payload) {
+                const message = payload && typeof payload.message === 'string' ? payload.message : 'Upload complete.';
+                const redirectUrl = payload && typeof payload.redirect_url === 'string' && payload.redirect_url
+                    ? payload.redirect_url
+                    : window.location.href;
+
+                updateProgress(100, message);
+
+                try {
+                    window.sessionStorage.setItem('bluehour-flash-success', message);
+                } catch (_error) {
+                }
+
+                window.location.assign(redirectUrl);
+            })
+            .catch(function (error) {
+                setUploadBusyState(false);
+                showProgressError(error.message || 'Upload failed.');
+                summary.textContent = error.message || 'Upload failed.';
+            });
+    });
+
     syncFilterPanels();
+    setStagedFiles([]);
     renderPreviews([], {
         message: 'Choose files directly or point to a folder to start.',
     });

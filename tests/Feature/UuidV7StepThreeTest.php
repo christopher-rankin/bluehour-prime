@@ -205,6 +205,23 @@ class UuidV7StepThreeTest extends TestCase
         ]);
     }
 
+    public function test_upload_store_returns_json_payload_for_ajax_uploads(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->call('POST', route('upload.store'), [], [], [
+            'images' => [UploadedFile::fake()->image('ajax-upload.jpg', 800, 600)],
+        ], [
+            'HTTP_ACCEPT' => 'application/json',
+            'HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest',
+        ]);
+
+        $response->assertOk();
+        $response->assertJsonPath('uploaded', true);
+        $response->assertJsonPath('created_count', 1);
+        $response->assertJsonPath('redirect_url', route('library.index'));
+    }
+
     public function test_library_gallery_assignment_accepts_gallery_uuid_v7_with_image_uuid_route(): void
     {
         $user = User::factory()->create();

@@ -104,6 +104,16 @@ class UploadController extends Controller
             }
         }
 
+        if ($request->expectsJson()) {
+            return response()->json([
+                'uploaded' => true,
+                'created_count' => $createdCount,
+                'skipped' => $skipped,
+                'message' => $message,
+                'redirect_url' => route('library.index'),
+            ]);
+        }
+
         return redirect()->route('library.index')->with('status', $message);
     }
 

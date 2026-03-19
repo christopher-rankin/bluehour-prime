@@ -6,7 +6,7 @@
 <section class="gallery-select-shell upload-page-shell">
     <h1 class="upload-page-title">Upload Images</h1>
 
-    <form id="upload-images-form" method="post" action="{{ route('upload.store') }}" enctype="multipart/form-data" class="stack-form" data-uuid-v7-sync-form>
+    <form id="upload-images-form" method="post" action="{{ route('upload.store') }}" enctype="multipart/form-data" class="stack-form" data-uuid-v7-sync-form data-upload-form>
         @csrf
         <label>Image files
             <input id="upload-images-input" class="upload-file-input" type="file" name="images[]" accept="image/*" multiple required>
@@ -64,6 +64,16 @@
             <p class="meta upload-folder-summary" data-upload-selection-summary>Choose files directly or point to a folder to start.</p>
         </fieldset>
 
+        <section class="upload-progress-shell hidden" data-upload-progress-shell aria-live="polite">
+            <div class="upload-progress-header">
+                <span class="meta upload-progress-label" data-upload-progress-label>Preparing upload…</span>
+                <span class="meta upload-progress-percent" data-upload-progress-percent>0%</span>
+            </div>
+            <div class="upload-progress-track" data-upload-progress-track hidden aria-hidden="true">
+                <span class="upload-progress-bar" data-upload-progress-bar></span>
+            </div>
+        </section>
+
         <section id="upload-selected-preview" class="upload-selected-preview hidden" aria-live="polite">
             <h2 class="upload-selected-preview-title">Selected Files</h2>
             <div id="upload-selected-grid" class="recent-upload-grid upload-selected-grid"></div>
@@ -110,7 +120,7 @@
 @endsection
 
 @section('header_actions')
-    <button type="submit" form="upload-images-form">Upload</button>
+    <button id="upload-images-submit" type="submit" form="upload-images-form">Upload</button>
 @endsection
 
 @section('scripts')

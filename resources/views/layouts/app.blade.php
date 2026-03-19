@@ -299,6 +299,8 @@
         <div class="flash flash-success">{{ session('status') }}</div>
     @endif
 
+    <div class="flash flash-success" data-session-flash-success hidden></div>
+
     @if ($errors->any())
         <div class="flash flash-error">
             @foreach ($errors->all() as $error)
@@ -324,6 +326,34 @@
 
 <script src="{{ asset('js/lightbox.js') }}?v={{ filemtime(public_path('js/lightbox.js')) }}"></script>
 <script src="{{ asset('js/header-menu.js') }}?v={{ filemtime(public_path('js/header-menu.js')) }}"></script>
+<script>
+    (function () {
+        if (document.querySelector('.flash.flash-success:not([data-session-flash-success])')) {
+            try {
+                window.sessionStorage.removeItem('bluehour-flash-success');
+            } catch (_error) {
+            }
+            return;
+        }
+
+        try {
+            const message = window.sessionStorage.getItem('bluehour-flash-success');
+            if (!message) {
+                return;
+            }
+
+            const flash = document.querySelector('[data-session-flash-success]');
+            if (!flash) {
+                return;
+            }
+
+            flash.textContent = message;
+            flash.hidden = false;
+            window.sessionStorage.removeItem('bluehour-flash-success');
+        } catch (_error) {
+        }
+    })();
+</script>
 @yield('scripts')
 </body>
 </html>

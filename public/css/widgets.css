@@ -465,6 +465,53 @@
     margin: 0;
 }
 
+.upload-progress-shell {
+    display: grid;
+    gap: 0.45rem;
+    padding: 0.8rem;
+    border: 1px solid var(--border);
+    border-radius: var(--box-radius-md);
+    background: color-mix(in srgb, var(--card) 88%, white 12%);
+}
+
+.upload-progress-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.upload-progress-label,
+.upload-progress-percent {
+    margin: 0;
+}
+
+.upload-progress-percent:empty {
+    display: none;
+}
+
+.upload-progress-track {
+    height: 8px;
+    border-radius: 999px;
+    border: 1px solid rgb(var(--shadow-rgb, 5 4 16) / 0.22);
+    background: color-mix(in srgb, var(--page-bg) 78%, white 22%);
+    overflow: hidden;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+
+.upload-progress-bar {
+    display: block;
+    height: 100%;
+    width: 0%;
+    border-radius: inherit;
+    background:
+        linear-gradient(90deg, color-mix(in srgb, var(--link) 68%, white 32%), color-mix(in srgb, var(--button-bg) 82%, white 18%));
+    box-shadow:
+        0 0 10px rgb(var(--overlay-rgb, 24 10 12) / 0.22),
+        inset 0 0 8px rgb(255 255 255 / 0.18);
+    transition: width 100ms linear;
+}
+
 .upload-selected-preview {
     display: grid;
     gap: 0.55rem;
@@ -486,6 +533,11 @@
 
 .upload-selected-thumb-link {
     cursor: zoom-in;
+}
+
+.upload-selected-thumb-link .quick-upload-thumb-discard {
+    top: 4px;
+    right: 4px;
 }
 
 .upload-selected-thumb {
