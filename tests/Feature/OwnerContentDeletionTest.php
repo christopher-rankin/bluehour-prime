@@ -432,4 +432,79 @@ class OwnerContentDeletionTest extends TestCase
         $this->assertSoftDeleted('images', ['id' => $otherTrashed->id]);
         $this->assertDatabaseHas('images', ['id' => $live->id]);
     }
+
+    public function test_owner_can_restore_a_recycled_image_to_its_previous_archive_membership(): void
+    {
+        $owner = User::factory()->create();
+        $gallery = Gallery::create([
+            'title' => 'Restore Gallery',
+            'slug' => 'restore-gallery',
+            'description' => 'Restore test gallery',
+            'visibility' => 'restricted',
+            'owner_user_id' => $owner->id,
+        ]);
+        $image = Image::create([
+            'owner_user_id' => $owner->id,
+            'original_filename' => 'restore-me.jpg',
+            'stored_filename' => 'restore-me.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 1200,
+            'height' => 900,
+            'filesize_bytes' => 12345,
+            'checksum' => str_repeat('4', 64),
+            'original_blob' => 'restore-me-bytes',
+            'metadata_json' => [],
+        ]);
+
+        GalleryImage::create([
+            'gallery_id' => $gallery->id,
+            'image_id' => $image->id,
+            'sort_order' => 1,
+        ]);
+
+        $this->actingAs($owner)->delete(route('library.images.destroy', $image));
+        $this->assertSoftDeleted('images', ['id' => $image->id]);
+
+        $response = $this->actingAs($owner)
+            ->post(route('library.images.restore', $image));
+
+        $response->assertRedirect(route('library.recycle-bin'));
+        $this->assertDatabaseHas('images', [
+            'id' => $image->id,
+            'deleted_at' => null,
+        ]);
+        $this->assertDatabaseHas('gallery_images', [
+            'gallery_id' => $gallery->id,
+            'image_id' => $image->id,
+        ]);
+
+        $galleryResponse = $this->actingAs($owner)->get(route('galleries.show', $gallery));
+        $galleryResponse->assertOk();
+        $galleryResponse->assertSee('restore-me.jpg');
+    }
+
+    public function test_recycle_bin_page_shows_restore_glyph_for_recycled_images(): void
+    {
+        $owner = User::factory()->create();
+        $image = Image::create([
+            'owner_user_id' => $owner->id,
+            'original_filename' => 'restore-icon.jpg',
+            'stored_filename' => 'restore-icon.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 1200,
+            'height' => 900,
+            'filesize_bytes' => 12345,
+            'checksum' => str_repeat('5', 64),
+            'original_blob' => 'restore-icon-bytes',
+            'metadata_json' => [],
+        ]);
+
+        $image->delete();
+
+        $response = $this->actingAs($owner)->get(route('library.recycle-bin'));
+
+        $response->assertOk();
+        $response->assertSee('data-image-restore', false);
+        $response->assertSee(route('library.images.restore', $image), false);
+    }
 }

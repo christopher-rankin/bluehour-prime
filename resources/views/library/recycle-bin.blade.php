@@ -16,6 +16,18 @@
             @foreach ($images as $image)
                 <article class="thumb-card">
                     <div class="library-thumb-shell">
+                        <form method="post" action="{{ route('library.images.restore', $image) }}" class="library-thumb-restore-form">
+                            @csrf
+                            <button
+                                type="submit"
+                                class="library-thumb-action library-thumb-action--restore"
+                                data-image-restore
+                                aria-label="Restore {{ $image->original_filename }}"
+                                title="Restore {{ $image->original_filename }}"
+                            >
+                                <span class="library-thumb-action-icon library-thumb-action-icon--restore" aria-hidden="true"></span>
+                            </button>
+                        </form>
                         <img src="{{ route('library.recycle-bin.images.thumb', $image) }}" alt="{{ $image->original_filename }}">
                     </div>
                     <p>{{ $image->original_filename }}</p>

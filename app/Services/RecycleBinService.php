@@ -63,6 +63,33 @@ class RecycleBinService
         });
     }
 
+    public function restoreImage(Image $image): array
+    {
+        return DB::transaction(function () use ($image): array {
+            $galleryUuids = GalleryImage::query()
+                ->where('image_uuid_v7', $image->uuid_v7)
+                ->whereHas('gallery')
+                ->pluck('gallery_uuid_v7')
+                ->unique()
+                ->values();
+
+            if ($image->trashed()) {
+                $image->restore();
+            }
+
+            if ($galleryUuids->isNotEmpty()) {
+                Gallery::query()
+                    ->whereIn('uuid_v7', $galleryUuids->all())
+                    ->update(['updated_at' => now()]);
+            }
+
+            return [
+                'image_id' => $image->id,
+                'restored_gallery_count' => $galleryUuids->count(),
+            ];
+        });
+    }
+
     private function recycleOrphanedImages(Collection $imageUuids, string $deletedGalleryUuid): Collection
     {
         if ($imageUuids->isEmpty()) {

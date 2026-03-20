@@ -244,6 +244,58 @@ class LibraryController extends Controller
         return redirect()->back()->with('status', $message);
     }
 
+    public function restore(Request $request, string $image)
+    {
+        $user = $request->user();
+        if (! $user) {
+            abort(401);
+        }
+
+        $resolvedId = $this->resolveModelPrimaryKey(
+            Image::class,
+            $image,
+            $image,
+            function ($query) use ($user): void {
+                $query->withTrashed();
+
+                if (! $user->isAdmin()) {
+                    $query->where('owner_user_uuid_v7', $user->uuid_v7);
+                }
+            }
+        );
+
+        if (! $resolvedId) {
+            abort(404);
+        }
+
+        $resolvedImage = Image::withTrashed()->where('id', $resolvedId)->firstOrFail();
+        if (! $resolvedImage->trashed()) {
+            abort(404);
+        }
+
+        if (! $user->isAdmin() && $resolvedImage->owner_user_uuid_v7 !== $user->uuid_v7) {
+            abort(403);
+        }
+
+        $result = $this->recycleBinService->restoreImage($resolvedImage);
+        $restoredGalleryCount = (int) ($result['restored_gallery_count'] ?? 0);
+        $message = $restoredGalleryCount > 0
+            ? 'Image restored to '.$restoredGalleryCount.' archive'.($restoredGalleryCount === 1 ? '' : 's').'.'
+            : 'Image restored.';
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'restored' => true,
+                'image_id' => $resolvedImage->id,
+                'restored_gallery_count' => $restoredGalleryCount,
+                'message' => $message,
+                ...$this->formattedArchiveStatsPayload($request),
+            ]);
+        }
+
+        return redirect()->route('library.recycle-bin')->with('status', $message);
+    }
+
     public function thumb(Request $request, Image $image)
     {
         if (! $image->isManageableBy($request->user())) {
