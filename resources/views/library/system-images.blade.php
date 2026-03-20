@@ -29,9 +29,3 @@
     @endif
 </section>
 @endsection
-
-@section('header_actions')
-    <form method="get" action="{{ route('library.index') }}" class="inline-form">
-        <button type="submit">My Images</button>
-    </form>
-@endsection

@@ -2820,8 +2820,8 @@
 
         popover.append(
             title,
-            styleLabel,
             galleryLabel,
+            styleLabel,
             titleLabel,
             customTitleLabel,
             recentDaysField,

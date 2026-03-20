@@ -22,7 +22,10 @@
 
 @section('header_actions')
     <form method="get" action="{{ route('library.recycle-bin') }}" class="inline-form">
-        <button type="submit">Recycle Bin</button>
+        <button type="submit" class="button-with-glyph">
+            <span class="button-with-glyph-icon library-thumb-delete-icon library-thumb-delete-icon--classic" aria-hidden="true"></span>
+            <span>Recycle Bin</span>
+        </button>
     </form>
     <form method="get" action="{{ route('upload.create') }}" class="inline-form">
         <button type="submit">Upload Image</button>
@@ -31,11 +34,6 @@
         @csrf
         <button type="submit">Empty Recycle Bin</button>
     </form>
-    @if (auth()->user()->isAdmin())
-        <form method="get" action="{{ route('library.system-images') }}" class="inline-form">
-            <button type="submit">System Images</button>
-        </form>
-    @endif
 @endsection
 
 @section('scripts')

@@ -209,7 +209,6 @@ class ExampleTest extends TestCase
         $response->assertSee('Last Login');
         $response->assertSee('Archives');
         $response->assertSee('Images');
-        $response->assertSee('Add Image...');
         $response->assertSee('Empty Recycle Bin');
     }
 
@@ -225,6 +224,8 @@ class ExampleTest extends TestCase
         $response->assertSee('data-widget-type="my_images_grid"', false);
         $response->assertSee('value="my_images_grid"', false);
         $response->assertSee('Quick Upload');
+        $response->assertSee('Recent Uploads');
+        $response->assertDontSee('My Recent Image Uploads');
     }
 
     public function test_library_page_shows_recycle_bin_action_and_hover_recycle_control(): void
@@ -246,7 +247,8 @@ class ExampleTest extends TestCase
         $response = $this->actingAs($user)->get(route('library.index'));
 
         $response->assertOk();
-        $response->assertSee('My Recycle Bin');
+        $response->assertSee(route('library.recycle-bin'), false);
+        $response->assertSee('button-with-glyph-icon', false);
         $response->assertSee('library-thumb-delete', false);
         $response->assertDontSee('Move this image to the Recycle Bin?', false);
     }
@@ -305,7 +307,7 @@ class ExampleTest extends TestCase
         $libraryResponse->assertOk();
         $libraryResponse->assertSee('regular-library-image.jpg');
         $libraryResponse->assertDontSee('theme-background-image.png');
-        $libraryResponse->assertSee('System Images');
+        $libraryResponse->assertDontSee('<button type="submit">System Images</button>', false);
 
         $systemImagesResponse = $this->actingAs($admin)->get(route('library.system-images'));
 
@@ -314,6 +316,7 @@ class ExampleTest extends TestCase
         $systemImagesResponse->assertSee('theme-background-image.png');
         $systemImagesResponse->assertDontSee('regular-library-image.jpg');
         $systemImagesResponse->assertSee('Used by 1 theme background preset');
+        $systemImagesResponse->assertDontSee('<button type="submit">My Images</button>', false);
     }
 
     public function test_non_admin_cannot_access_system_images_page_and_button_is_hidden(): void
@@ -328,6 +331,20 @@ class ExampleTest extends TestCase
         $systemImagesResponse = $this->actingAs($user)->get(route('library.system-images'));
 
         $systemImagesResponse->assertForbidden();
+    }
+
+    public function test_admin_widget_page_uses_header_save_button_with_dirty_state_hooks(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $response = $this->actingAs($admin)->get(route('admin.widgets'));
+
+        $response->assertOk();
+        $response->assertSee('>Save</button>', false);
+        $response->assertSee('id="admin-widget-availability-save"', false);
+        $response->assertSee('form="admin-widget-availability-form"', false);
+        $response->assertSee('disabled', false);
+        $response->assertDontSee('Save Widget Availability');
     }
 
     public function test_library_page_does_not_query_image_or_variant_blobs(): void

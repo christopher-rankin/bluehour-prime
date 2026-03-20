@@ -59,6 +59,12 @@ class DashboardService
         ],
     ];
 
+    private const PAGE_WIDGET_TITLE_OVERRIDES = [
+        self::PAGE_MY_IMAGES => [
+            'recent_uploads' => 'Recent Uploads',
+        ],
+    ];
+
     private const WIDGET_DEFINITIONS = [
         'gallery_updates' => [
             'title' => 'My Recent Archive Updates',
@@ -205,11 +211,11 @@ class DashboardService
         return self::WIDGET_DEFINITIONS;
     }
 
-    public function widgetMeta(): array
+    public function widgetMeta(?string $pageKey = null): array
     {
         return collect(self::WIDGET_DEFINITIONS)
-            ->map(fn (array $definition): array => [
-                'title' => $definition['title'],
+            ->map(fn (array $definition, string $widgetType): array => [
+                'title' => $this->defaultWidgetTitle($widgetType, $pageKey),
                 'defaultW' => $definition['defaultW'],
                 'defaultH' => $definition['defaultH'],
                 'minW' => $definition['minW'],
@@ -277,7 +283,7 @@ class DashboardService
         return collect($this->availableWidgetTypes($pageKey))
             ->map(fn (string $type): array => [
                 'type' => $type,
-                'label' => (string) self::WIDGET_DEFINITIONS[$type]['title'],
+                'label' => $this->defaultWidgetTitle($type, $pageKey),
             ])
             ->values()
             ->all();
@@ -320,9 +326,9 @@ class DashboardService
 
         return collect(self::WIDGET_DEFINITIONS)
             ->filter(fn (array $definition): bool => (bool) ($definition['single_instance'] ?? false))
-            ->mapWithKeys(function (array $definition, string $widgetType) use ($pageDefinition): array {
+            ->mapWithKeys(function (array $definition, string $widgetType) use ($pageDefinition, $pageKey): array {
                 return [
-                    $widgetType => 'Only one '.$definition['title'].' widget can be added to the '.$pageDefinition['message_label'].'.',
+                    $widgetType => 'Only one '.$this->defaultWidgetTitle($widgetType, $pageKey).' widget can be added to the '.$pageDefinition['message_label'].'.',
                 ];
             })
             ->all();
@@ -374,7 +380,7 @@ class DashboardService
             'dashboardStorageKeySuffix' => $this->pageDefinition($pageKey)['storage_suffix'],
             'dashboardLayout' => $this->effectiveDashboardLayout($user, $pageKey),
             'dashboardDefaultLayout' => $this->defaultLayoutForPage($pageKey),
-            'dashboardWidgetMeta' => $this->widgetMeta(),
+            'dashboardWidgetMeta' => $this->widgetMeta($pageKey),
             'dashboardWidgetOptions' => $this->widgetOptionsForPage($pageKey),
             'dashboardAvailableWidgetTypes' => $this->availableWidgetTypes($pageKey),
             'dashboardSettingsWidgetTypes' => $this->settingsEnabledWidgetTypes(),
@@ -479,7 +485,7 @@ class DashboardService
         return [
             'widget_id' => $widgetId,
             'type' => $widgetType,
-            'title' => $this->widgetTitle($user, $widgetType, $preference),
+            'title' => $this->widgetTitle($user, $pageKey, $widgetType, $preference),
             'preference' => $preference,
             'html' => $html,
         ];
@@ -528,7 +534,7 @@ class DashboardService
 
         return [
             'saved' => true,
-            'title' => $this->widgetTitle($user, $widgetType, $payload),
+            'title' => $this->widgetTitle($user, $pageKey, $widgetType, $payload),
             'preference' => $payload,
             'html' => $this->renderWidgetBody($user, $pageKey, $widgetType, $payload),
         ];
@@ -554,10 +560,10 @@ class DashboardService
         return self::MY_ARCHIVES_SOURCES;
     }
 
-    public function widgetTitle(User $user, string $widgetType, array $preference): string
+    public function widgetTitle(User $user, string $pageKey, string $widgetType, array $preference): string
     {
         if ($widgetType !== 'archive_viewer') {
-            return $this->defaultWidgetTitle($widgetType);
+            return $this->defaultWidgetTitle($widgetType, $pageKey);
         }
 
         $settings = $this->normalizedWidgetSettings($user, 'archive_viewer', (array) ($preference['settings'] ?? []));
@@ -1467,9 +1473,13 @@ class DashboardService
         return $query->inRandomOrder();
     }
 
-    private function defaultWidgetTitle(string $widgetType): string
+    private function defaultWidgetTitle(string $widgetType, ?string $pageKey = null): string
     {
-        return (string) (self::WIDGET_DEFINITIONS[$widgetType]['title'] ?? 'Widget');
+        $override = $pageKey
+            ? (self::PAGE_WIDGET_TITLE_OVERRIDES[$pageKey][$widgetType] ?? null)
+            : null;
+
+        return (string) ($override ?? self::WIDGET_DEFINITIONS[$widgetType]['title'] ?? 'Widget');
     }
 
     private function archiveViewerWidgetTitle(array $settings, ?string $galleryTitle): string
