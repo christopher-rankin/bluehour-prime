@@ -97,6 +97,7 @@ class LibraryController extends Controller
                 'emptied' => true,
                 'deleted_count' => $deletedCount,
                 'message' => $message,
+                ...$this->formattedArchiveStatsPayload($request),
             ]);
         }
 
@@ -258,6 +259,7 @@ class LibraryController extends Controller
                 'recycled' => true,
                 'image_id' => $image->id,
                 'recycled_at' => optional($result['recycled_at'] ?? null)?->toIso8601String(),
+                ...$this->formattedArchiveStatsPayload($request),
             ]);
         }
 
@@ -286,6 +288,19 @@ class LibraryController extends Controller
         }
 
         return $query;
+    }
+
+    private function formattedArchiveStatsPayload(Request $request): array
+    {
+        $stats = $this->archiveStatsService->forUser($request->user());
+
+        return [
+            'last_login_text' => $stats['last_login_text'],
+            'accessible_gallery_count' => $stats['accessible_gallery_count'],
+            'accessible_gallery_count_text' => number_format($stats['accessible_gallery_count']),
+            'accessible_image_count' => $stats['accessible_image_count'],
+            'accessible_image_count_text' => number_format($stats['accessible_image_count']),
+        ];
     }
 
     private function manageableGalleries(Request $request)

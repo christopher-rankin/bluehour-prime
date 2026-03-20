@@ -192,7 +192,7 @@ class ExampleTest extends TestCase
         $response->assertSee('Last Login');
         $response->assertSee('Archives');
         $response->assertSee('Images');
-        $response->assertSee('Upload Image');
+        $response->assertSee('Add Image...');
         $response->assertSee('Empty Recycle Bin');
     }
 
@@ -215,7 +215,7 @@ class ExampleTest extends TestCase
         $response = $this->actingAs($user)->get(route('library.index'));
 
         $response->assertOk();
-        $response->assertSee('Recycle Bin');
+        $response->assertSee('My Recycle Bin');
         $response->assertSee('library-thumb-delete', false);
         $response->assertDontSee('Move this image to the Recycle Bin?', false);
     }

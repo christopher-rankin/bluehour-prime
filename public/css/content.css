@@ -1314,22 +1314,24 @@ p {
     min-width: 1.35rem;
     padding: 0;
     border-radius: 999px;
-    border: 1px solid rgb(255 232 232 / 0.85);
-    background: rgb(170 34 52 / 0.92);
-    color: #fff3f3;
+    border: 1px solid color-mix(in srgb, var(--accent) 68%, black 32%);
+    background: var(--accent);
+    color: var(--button-ink);
     box-shadow: 0 2px 6px rgb(var(--shadow-rgb, 0 0 0) / 0.35);
 }
 
 .library-thumb-delete:hover,
 .library-thumb-delete:focus-visible {
-    background: rgb(190 36 56 / 0.95);
+    background: color-mix(in srgb, var(--accent) 88%, white 12%);
 }
 
 .library-thumb-delete-icon {
     display: block;
     width: 0.9rem;
     height: 0.9rem;
-    background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff6f6' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 6h8'/%3E%3Cpath d='M10 4h4'/%3E%3Cpath d='M6 6h12'/%3E%3Cpath d='M8 6v11a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V6'/%3E%3Cpath d='M10 10v5'/%3E%3Cpath d='M14 10v5'/%3E%3C/svg%3E");
+    background-color: currentColor;
+    -webkit-mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 6h8' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M10 4h4' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M6 6h12' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M8 6v11a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V6' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M10 10v5' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M14 10v5' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E");
+    mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 6h8' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M10 4h4' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M6 6h12' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M8 6v11a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V6' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M10 10v5' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M14 10v5' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E");
 }
 
 .library-thumb-shell:hover .library-thumb-delete-form,

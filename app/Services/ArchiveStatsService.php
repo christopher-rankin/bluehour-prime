@@ -53,7 +53,9 @@ class ArchiveStatsService
 
         return (int) GalleryImage::query()
             ->whereIn('gallery_uuid_v7', $accessibleGalleryUuids)
-            ->whereHas('image')
+            ->whereHas('image', function (Builder $imageQuery): void {
+                $imageQuery->whereNull('images.deleted_at');
+            })
             ->distinct('image_uuid_v7')
             ->count('image_uuid_v7');
     }

@@ -122,6 +122,7 @@ class OwnerContentDeletionTest extends TestCase
             'deleted' => true,
             'recycled' => true,
             'image_id' => $image->id,
+            'accessible_image_count_text' => '0',
         ]);
 
         $statsResponse = $this->actingAs($owner)->getJson(route('home.stats'));

@@ -206,7 +206,7 @@
                             <button class="menu-trigger" type="button" aria-haspopup="true" aria-expanded="false" title="Photo libraries">Archives</button>
                             <span class="submenu" role="menu" aria-label="Archives">
                                 <a role="menuitem" href="{{ route('galleries.index') }}">My Archives</a>
-                                <a role="menuitem" href="{{ route('galleries.create') }}">New Archive</a>
+                                <a role="menuitem" href="{{ route('galleries.create') }}">Add Archive...</a>
                             </span>
                         </span>
                         <span class="menu-item"><a href="{{ route('expeditions.index') }}" title="Location shoots">Expeditions</a></span>
@@ -216,16 +216,21 @@
                             <button class="menu-trigger" type="button" aria-haspopup="true" aria-expanded="false">Images</button>
                             <span class="submenu" role="menu" aria-label="Images">
                                 <a role="menuitem" href="{{ route('library.index') }}">My Images</a>
-                                <a role="menuitem" href="{{ route('library.recycle-bin') }}">Recycle Bin</a>
-                                @if (auth()->user()->isAdmin())
-                                    <a role="menuitem" href="{{ route('library.system-images') }}">System Images</a>
-                                @endif
-                                <a role="menuitem" href="{{ route('upload.create') }}">Upload Image</a>
+                                <a role="menuitem" href="{{ route('library.recycle-bin') }}">My Recycle Bin</a>
+                                <a role="menuitem" href="{{ route('upload.create') }}">Add Image...</a>
                             </span>
                         </span>
                         <span class="menu-item"><a href="{{ route('account.edit') }}">Account</a></span>
                         @if (auth()->user()->isAdmin())
-                            <span class="menu-item"><a href="{{ route('admin.dashboard') }}">Admin</a></span>
+                            <span class="menu-item has-submenu">
+                                <button class="menu-trigger" type="button" aria-haspopup="true" aria-expanded="false">Admin</button>
+                                <span class="submenu" role="menu" aria-label="Admin">
+                                    <a role="menuitem" href="{{ route('admin.users') }}">User Accounts</a>
+                                    <a role="menuitem" href="{{ route('admin.themes') }}">Theme Editor</a>
+                                    <a role="menuitem" href="{{ route('admin.galleries') }}">Gallery Metadata Display</a>
+                                    <a role="menuitem" href="{{ route('library.system-images') }}">System Images</a>
+                                </span>
+                            </span>
                         @endif
                     @else
                         <span class="menu-item"><a href="{{ route('login') }}">Login</a></span>
