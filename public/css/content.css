@@ -1337,9 +1337,12 @@ p {
 }
 
 .library-thumb-action--restore {
-    border: 1px solid color-mix(in srgb, var(--button-bg) 72%, black 28%);
-    background: color-mix(in srgb, var(--button-bg) 90%, white 10%);
-    color: var(--button-ink);
+    border: 1px solid rgb(223 255 247 / 0.96);
+    background: rgb(92 223 191 / 0.96);
+    color: rgb(6 35 28 / 0.98);
+    box-shadow:
+        0 0 0 1px rgb(5 18 15 / 0.26),
+        0 2px 10px rgb(var(--shadow-rgb, 0 0 0) / 0.42);
 }
 
 .library-thumb-delete:hover,
@@ -1351,7 +1354,8 @@ p {
 
 .library-thumb-action--restore:hover,
 .library-thumb-action--restore:focus-visible {
-    background: color-mix(in srgb, var(--button-bg) 78%, white 22%);
+    background: rgb(125 236 208 / 0.98);
+    border-color: rgb(241 255 251 / 0.98);
 }
 
 .library-thumb-delete-icon,
