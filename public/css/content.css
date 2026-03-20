@@ -1385,6 +1385,12 @@ p {
     --library-thumb-action-icon-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12.5 4.5a7.5 7.5 0 1 1-6.22 11.7.75.75 0 1 1 1.24-.84A6 6 0 1 0 12.5 7H9.56l1.72 1.72a.75.75 0 1 1-1.06 1.06L7.22 6.78a.75.75 0 0 1 0-1.06l3-3a.75.75 0 0 1 1.06 1.06L9.56 5.5h2.94Z' fill='%23000'/%3E%3C/svg%3E");
 }
 
+.thumb-card:hover .library-thumb-delete-form,
+.thumb-card:focus-within .library-thumb-delete-form,
+.thumb-card:hover .library-thumb-restore-form,
+.thumb-card:focus-within .library-thumb-restore-form,
+.thumb-card:hover .library-thumb-shell > .library-thumb-delete,
+.thumb-card:focus-within .library-thumb-shell > .library-thumb-delete,
 .library-thumb-shell:hover .library-thumb-delete-form,
 .library-thumb-shell:focus-within .library-thumb-delete-form,
 .library-thumb-shell:hover .library-thumb-restore-form,
