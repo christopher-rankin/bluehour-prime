@@ -38,9 +38,13 @@
     const maxWidgetHeight = 240;
     const minimumVisibleGridRows = 12;
     const minimumVisibleGridPadding = 24;
+    const defaultLayoutRaw = grid.dataset.defaultLayout || '[]';
+    const widgetMetaRaw = grid.dataset.widgetMeta || '{}';
     const initialLayoutRaw = grid.dataset.initialLayout || '';
     const initialWidgetPreferencesRaw = grid.dataset.widgetPreferences || '{}';
     const widgetCardStylesRaw = grid.dataset.widgetCardStyles || '{}';
+    const availableWidgetTypesRaw = grid.dataset.availableWidgetTypes || '[]';
+    const singleInstanceMessagesRaw = grid.dataset.singleInstanceMessages || '{}';
     const viewableGalleriesRaw = grid.dataset.viewableGalleries || '[]';
     const layoutSaveUrl = grid.dataset.layoutSaveUrl || '';
     const widgetRefreshBaseUrl = grid.dataset.widgetRefreshBaseUrl || '';
@@ -50,62 +54,13 @@
     const fallbackMarkup = grid.innerHTML;
     const maxQuickUploadItems = 10;
     const quickUploadTargetStorageKey = (grid.dataset.storageKey || 'bluehour-atlas-dashboard') + '-quick-upload-target';
-    const singleInstanceWidgetMessages = {
-        gallery_updates: 'Only one My Recent Archive Updates widget can be added to the home page.',
-        recent_uploads: 'Only one My Recent Image Uploads widget can be added to the home page.',
-        image_of_day: 'Only one Random Image widget can be added to the home page.',
-    };
-
-    const widgetMeta = {
-        gallery_updates: {
-            title: 'My Recent Archive Updates',
-            defaultW: 24,
-            defaultH: 16,
-            minW: 7,
-            minH: 7,
-        },
-        quick_upload: {
-            title: 'Quick Upload',
-            defaultW: 24,
-            defaultH: 16,
-            minW: 7,
-            minH: 10,
-        },
-        recent_uploads: {
-            title: 'My Recent Image Uploads',
-            defaultW: 48,
-            defaultH: 28,
-            minW: 12,
-            minH: 16,
-        },
-        archive_viewer: {
-            title: 'Archive Viewer',
-            defaultW: 24,
-            defaultH: 28,
-            minW: 7,
-            minH: 16,
-        },
-        image_of_day: {
-            title: 'Random Image',
-            defaultW: 24,
-            defaultH: 24,
-            minW: 6,
-            minH: 16,
-        },
-        my_archives: {
-            title: 'My Archives',
-            defaultW: 24,
-            defaultH: 20,
-            minW: 10,
-            minH: 12,
-        },
-    };
-
-    const defaultLayout = [
-        { id: 'gallery_updates-1', type: 'gallery_updates', x: 0, y: 0, w: 24, h: 16, grid_version: dashboardGridVersion },
-        { id: 'quick_upload-1', type: 'quick_upload', x: 24, y: 0, w: 24, h: 16, grid_version: dashboardGridVersion },
-        { id: 'recent_uploads-1', type: 'recent_uploads', x: 0, y: 16, w: 48, h: 28, grid_version: dashboardGridVersion },
-    ];
+    const widgetMeta = parseJsonObject(widgetMetaRaw);
+    const defaultLayout = normalizeDefaultLayout(parseJsonArray(defaultLayoutRaw));
+    const singleInstanceWidgetMessages = parseJsonObject(singleInstanceMessagesRaw);
+    const availableWidgetTypes = parseJsonArray(availableWidgetTypesRaw).filter(function (type) {
+        return typeof type === 'string' && Boolean(widgetMeta[type]);
+    });
+    const availableWidgetTypeSet = new Set(availableWidgetTypes);
 
     let widgetPreferences = parseJsonObject(initialWidgetPreferencesRaw);
     const widgetCardStyles = parseJsonObject(widgetCardStylesRaw);
@@ -200,8 +155,8 @@
             return;
         }
 
-        const type = widgetTypeSelect?.value || 'gallery_updates';
-        if (!widgetMeta[type]) {
+        const type = widgetTypeSelect?.value || availableWidgetTypes[0] || '';
+        if (!widgetMeta[type] || !availableWidgetTypeSet.has(type)) {
             return;
         }
 
@@ -444,8 +399,10 @@
         if (grid.childElementCount === 0 && !isRenderRecovery) {
             isRenderRecovery = true;
             layout = cloneLayout(defaultLayout);
-            settleLayout(layout[0].id);
-            render();
+            if (layout[0]) {
+                settleLayout(layout[0].id);
+                render();
+            }
             isRenderRecovery = false;
         }
 
@@ -639,7 +596,7 @@
         }
 
         const hasOnlyFullWidthWidgets = upgradedLayout.length === 2 && upgradedLayout.every(function (item) {
-            if (!item || typeof item !== 'object' || !widgetMeta[item.type]) {
+            if (!item || typeof item !== 'object' || !widgetMeta[item.type] || !availableWidgetTypeSet.has(item.type)) {
                 return false;
             }
             return (Number.parseInt(item.w, 10) || columns) >= columns;
@@ -651,7 +608,7 @@
 
         const clean = upgradedLayout
             .filter(function (item) {
-                return item && typeof item === 'object' && widgetMeta[item.type];
+                return item && typeof item === 'object' && widgetMeta[item.type] && availableWidgetTypeSet.has(item.type);
             })
             .map(function (item) {
                 const meta = widgetMeta[item.type];
@@ -671,9 +628,6 @@
         }
 
         layout = enforceSingleInstanceLayout(clean);
-        if (!layout.some(function (item) { return item.type === 'quick_upload'; })) {
-            layout.push(createWidget('quick_upload'));
-        }
         settleLayout(clean[0].id);
         normalizeLayoutOrigin();
 
@@ -738,6 +692,29 @@
         } catch (_error) {
             return null;
         }
+    }
+
+    function normalizeDefaultLayout(layoutItems) {
+        if (!Array.isArray(layoutItems)) {
+            return [];
+        }
+
+        return layoutItems
+            .filter(function (item) {
+                return item && typeof item === 'object' && widgetMeta[item.type];
+            })
+            .map(function (item) {
+                const meta = widgetMeta[item.type];
+                return {
+                    id: String(item.id || item.type + '-1'),
+                    type: item.type,
+                    x: clamp(Number.parseInt(item.x, 10) || 0, 0, columns - (meta.minW || 1)),
+                    y: Math.max(0, Number.parseInt(item.y, 10) || 0),
+                    w: clamp(Number.parseInt(item.w, 10) || meta.defaultW || 1, meta.minW || 1, columns),
+                    h: clamp(Number.parseInt(item.h, 10) || meta.defaultH || 1, meta.minH || 1, maxWidgetHeight),
+                    grid_version: Number.parseInt(item.grid_version, 10) || dashboardGridVersion,
+                };
+            });
     }
 
     function layoutForSave() {
@@ -1638,7 +1615,7 @@
                             ? 'Applied ' + payload.saved_count + ' upload' + (payload.saved_count === 1 ? '' : 's') + ' to ' + appliedGalleryTitle + '.'
                             : 'Uploads applied.'
                         , { reveal: true });
-                        refreshDashboardWidgets(['gallery_updates']);
+                        refreshDashboardWidgets(['gallery_updates', 'my_images_grid']);
                         refreshWidgetInstancesByType(['recent_uploads', 'archive_viewer', 'image_of_day']);
                         refreshLiveStats();
                     })
@@ -1873,7 +1850,7 @@
                 })
                     .then(function () {
                         setToolbarStatus('');
-                        refreshDashboardWidgets(['gallery_updates']);
+                        refreshDashboardWidgets(['gallery_updates', 'my_images_grid']);
                         refreshWidgetInstancesByType(['recent_uploads', 'archive_viewer', 'image_of_day']);
                         refreshLiveStats();
                     })

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\DashboardLayout;
 use App\Models\HomeWidgetPreference;
 use App\Models\Gallery;
 use App\Models\GalleryImage;
@@ -194,6 +195,20 @@ class ExampleTest extends TestCase
         $response->assertSee('Images');
         $response->assertSee('Add Image...');
         $response->assertSee('Empty Recycle Bin');
+    }
+
+    public function test_my_images_page_renders_dashboard_canvas_and_widgets(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->get(route('library.index'));
+
+        $response->assertOk();
+        $response->assertSee('Edit Layout');
+        $response->assertSee('id="dashboard-grid"', false);
+        $response->assertSee('data-widget-type="my_images_grid"', false);
+        $response->assertSee('value="my_images_grid"', false);
+        $response->assertSee('Quick Upload');
     }
 
     public function test_library_page_shows_recycle_bin_action_and_hover_recycle_control(): void
@@ -409,6 +424,31 @@ class ExampleTest extends TestCase
         $this->assertSame($payload['layout'], $user->homepage_widget_layout);
     }
 
+    public function test_authenticated_user_can_save_my_images_widget_layout(): void
+    {
+        $user = User::factory()->create();
+
+        $payload = [
+            'layout' => [
+                ['id' => 'my_images_grid-1', 'type' => 'my_images_grid', 'x' => 0, 'y' => 0, 'w' => 32, 'h' => 30],
+                ['id' => 'quick_upload-1', 'type' => 'quick_upload', 'x' => 32, 'y' => 0, 'w' => 16, 'h' => 16],
+            ],
+        ];
+
+        $response = $this->actingAs($user)
+            ->putJson(route('library.layout.update'), $payload);
+
+        $response->assertOk();
+        $response->assertJson(['saved' => true]);
+
+        $layout = DashboardLayout::query()
+            ->where('user_uuid_v7', $user->uuid_v7)
+            ->where('page_key', 'my_images')
+            ->firstOrFail();
+
+        $this->assertSame($payload['layout'], $layout->layout_json);
+    }
+
     public function test_homepage_layout_rejects_duplicate_archive_updates_widgets(): void
     {
         $user = User::factory()->create();
@@ -466,6 +506,92 @@ class ExampleTest extends TestCase
             'widget_id' => 'gallery_updates-1',
             'widget_type' => 'gallery_updates',
             'widget_card_style_id' => $style->id,
+        ]);
+    }
+
+    public function test_widget_preferences_are_scoped_by_page(): void
+    {
+        $user = User::factory()->create();
+
+        DashboardLayout::query()->create([
+            'user_uuid_v7' => $user->uuid_v7,
+            'page_key' => 'my_images',
+            'layout_json' => [
+                ['id' => 'gallery_updates-1', 'type' => 'gallery_updates', 'x' => 0, 'y' => 0, 'w' => 24, 'h' => 16],
+                ['id' => 'my_images_grid-1', 'type' => 'my_images_grid', 'x' => 0, 'y' => 16, 'w' => 48, 'h' => 24],
+            ],
+        ]);
+
+        $responseHome = $this->actingAs($user)->putJson(route('home.widget.settings', ['widgetId' => 'gallery_updates-1']), [
+            'settings' => [
+                'recent_days' => 1,
+            ],
+        ]);
+
+        $responseLibrary = $this->actingAs($user)->putJson(route('library.widget.settings', ['widgetId' => 'gallery_updates-1']), [
+            'settings' => [
+                'recent_days' => 14,
+            ],
+        ]);
+
+        $responseHome->assertOk();
+        $responseLibrary->assertOk();
+
+        $this->assertDatabaseHas('home_widget_preferences', [
+            'user_id' => $user->id,
+            'page_key' => 'home',
+            'widget_id' => 'gallery_updates-1',
+        ]);
+        $this->assertDatabaseHas('home_widget_preferences', [
+            'user_id' => $user->id,
+            'page_key' => 'my_images',
+            'widget_id' => 'gallery_updates-1',
+        ]);
+
+        $homePreference = HomeWidgetPreference::query()
+            ->where('user_id', $user->id)
+            ->where('page_key', 'home')
+            ->where('widget_id', 'gallery_updates-1')
+            ->firstOrFail();
+
+        $libraryPreference = HomeWidgetPreference::query()
+            ->where('user_id', $user->id)
+            ->where('page_key', 'my_images')
+            ->where('widget_id', 'gallery_updates-1')
+            ->firstOrFail();
+
+        $this->assertSame(1, $homePreference->settings_json['recent_days'] ?? null);
+        $this->assertSame(14, $libraryPreference->settings_json['recent_days'] ?? null);
+    }
+
+    public function test_admin_can_control_widget_availability_by_page(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($admin)->put(route('admin.widgets.update'), [
+            'enabled_widgets' => [
+                'home' => ['gallery_updates', 'quick_upload', 'recent_uploads', 'archive_viewer', 'image_of_day', 'my_archives'],
+                'my_images' => ['my_images_grid', 'quick_upload'],
+            ],
+        ]);
+
+        $response->assertRedirect(route('admin.widgets'));
+
+        $pageResponse = $this->actingAs($user)->get(route('library.index'));
+
+        $pageResponse->assertOk();
+        $pageResponse->assertSee('value="my_images_grid"', false);
+        $pageResponse->assertSee('value="quick_upload"', false);
+        $pageResponse->assertDontSee('value="recent_uploads"', false);
+
+        $widgetResponse = $this->actingAs($user)
+            ->getJson(route('library.widget', ['type' => 'recent_uploads']));
+
+        $widgetResponse->assertNotFound();
+        $this->assertDatabaseMissing('widget_page_assignments', [
+            'page_key' => 'my_images',
+            'widget_type' => 'recent_uploads',
         ]);
     }
 

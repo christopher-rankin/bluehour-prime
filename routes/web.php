@@ -73,6 +73,10 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/upload/quick/drafts/{draft}/thumb', [UploadController::class, 'quickDraftThumb'])->name('upload.quick.draft.thumb');
 
     Route::get('/library', [LibraryController::class, 'index'])->name('library.index');
+    Route::get('/library/widgets/{type}', [LibraryController::class, 'widget'])->name('library.widget');
+    Route::get('/library/widget-instances/{widgetId}', [LibraryController::class, 'widgetInstance'])->name('library.widget.instance');
+    Route::put('/library/widgets/{widgetId}/settings', [LibraryController::class, 'updateWidgetSettings'])->name('library.widget.settings');
+    Route::put('/library/layout', [LibraryController::class, 'updateLayout'])->name('library.layout.update');
     Route::get('/library/recycle-bin', [LibraryController::class, 'recycleBin'])->name('library.recycle-bin');
     Route::get('/library/system-images', [LibraryController::class, 'systemImages'])->middleware('admin')->name('library.system-images');
     Route::post('/library/recycle-bin/empty', [LibraryController::class, 'emptyRecycleBin'])->name('library.recycle-bin.empty');
@@ -107,4 +111,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::post('/themes/{theme}/background-presets', [AdminController::class, 'storeThemeBackgroundPreset'])->name('themes.background-presets.store');
     Route::post('/themes/{theme}/background-assets', [AdminController::class, 'uploadThemeBackgroundAsset'])->name('themes.background-assets.store');
     Route::delete('/themes/{theme}/background-assets/{asset}', [AdminController::class, 'destroyThemeBackgroundAsset'])->name('themes.background-assets.destroy');
+    Route::get('/widgets', [AdminController::class, 'widgets'])->name('widgets');
+    Route::put('/widgets', [AdminController::class, 'updateWidgets'])->name('widgets.update');
 });

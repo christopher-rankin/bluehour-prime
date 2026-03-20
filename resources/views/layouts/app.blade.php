@@ -17,6 +17,7 @@
     $isGuestHome = ! auth()->check() && $routeName === 'home';
     $headerStatsContent = trim($__env->yieldContent('header_stats'));
     $headerActionsContent = trim($__env->yieldContent('header_actions'));
+    $dashboardHeaderActionsContent = trim($__env->yieldContent('dashboard_header_actions'));
     $guestHomePromptContent = trim($__env->yieldContent('guest_home_prompt'));
     $gallery = $route?->parameter('gallery');
     $image = $route?->parameter('image');
@@ -278,9 +279,8 @@
             </div>
             @auth
                 <div class="action-nav-row header-stats-actions">
-                    @if (request()->routeIs('home'))
-                        <button type="button" id="dashboard-edit-toggle" data-label-view="Edit Layout" data-label-edit="Apply">Edit Layout</button>
-                        <button type="button" id="dashboard-cancel-toggle" hidden>Cancel</button>
+                    @if ($dashboardHeaderActionsContent !== '')
+                        {!! $dashboardHeaderActionsContent !!}
                     @endif
                     @if ($headerActionsContent !== '')
                         {!! $headerActionsContent !!}
@@ -294,9 +294,8 @@
         </div>
     @elseif(auth()->check())
         <div class="container action-nav-row action-nav-row-standalone">
-            @if (request()->routeIs('home'))
-                <button type="button" id="dashboard-edit-toggle" data-label-view="Edit Layout" data-label-edit="Apply">Edit Layout</button>
-                <button type="button" id="dashboard-cancel-toggle" hidden>Cancel</button>
+            @if ($dashboardHeaderActionsContent !== '')
+                {!! $dashboardHeaderActionsContent !!}
             @endif
             @if ($headerActionsContent !== '')
                 {!! $headerActionsContent !!}

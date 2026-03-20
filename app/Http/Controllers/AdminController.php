@@ -9,6 +9,7 @@ use App\Models\ImageVariant;
 use App\Models\ThemeBackgroundAsset;
 use App\Models\ThemeDefinition;
 use App\Models\User;
+use App\Services\DashboardService;
 use App\Services\ImageService;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -34,6 +35,7 @@ class AdminController extends Controller
 
     public function __construct(
         private readonly ImageService $imageService,
+        private readonly DashboardService $dashboardService,
     )
     {
     }
@@ -149,6 +151,31 @@ class AdminController extends Controller
                 ->orderBy('label')
                 ->get(),
         ]);
+    }
+
+    public function widgets()
+    {
+        return view('admin.widgets.index', [
+            'pages' => $this->dashboardService->pageDefinitions(),
+            'widgets' => $this->dashboardService->widgetDefinitions(),
+            'assignments' => $this->dashboardService->widgetAssignmentsByPage(),
+        ]);
+    }
+
+    public function updateWidgets(Request $request)
+    {
+        $rules = [];
+
+        foreach ($this->dashboardService->pageKeys() as $pageKey) {
+            $rules["enabled_widgets.{$pageKey}"] = ['required', 'array', 'min:1'];
+            $rules["enabled_widgets.{$pageKey}.*"] = ['string', Rule::in(array_keys($this->dashboardService->widgetDefinitions()))];
+        }
+
+        $data = $request->validate($rules);
+
+        $this->dashboardService->updateWidgetAssignments($data['enabled_widgets'] ?? []);
+
+        return redirect()->route('admin.widgets')->with('status', 'Widget availability updated.');
     }
 
     public function editTheme(ThemeDefinition $theme)

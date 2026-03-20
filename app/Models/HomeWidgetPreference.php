@@ -16,6 +16,7 @@ class HomeWidgetPreference extends Model
     protected $fillable = [
         'user_id',
         'user_uuid_v7',
+        'page_key',
         'widget_id',
         'widget_type',
         'widget_card_style_id',

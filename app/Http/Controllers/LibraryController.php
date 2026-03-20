@@ -6,13 +6,16 @@ use App\Models\Gallery;
 use App\Models\GalleryImage;
 use App\Models\Image;
 use App\Services\ArchiveStatsService;
+use App\Services\DashboardService;
 use App\Services\RecycleBinService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class LibraryController extends Controller
 {
     public function __construct(
         private readonly ArchiveStatsService $archiveStatsService,
+        private readonly DashboardService $dashboardService,
         private readonly RecycleBinService $recycleBinService,
     )
     {
@@ -22,16 +25,133 @@ class LibraryController extends Controller
     {
         $user = $request->user();
 
-        $query = $this->manageableImageListingQuery($request)
-            ->whereDoesntHave('themeBackgroundAssets')
-            ->latest();
-
-        $images = $query->limit(500)->get();
-
         return view('library.index', [
-            'images' => $images,
             'archiveStats' => $this->archiveStatsService->forUser($user),
+            ...$this->dashboardService->dashboardViewData($user, DashboardService::PAGE_MY_IMAGES),
         ]);
+    }
+
+    public function updateLayout(Request $request)
+    {
+        $user = $request->user();
+        if (! $user) {
+            abort(401);
+        }
+
+        $validated = $request->validate([
+            'layout' => ['required', 'array', 'min:1', 'max:24'],
+            'layout.*.id' => ['required', 'string', 'max:120'],
+            'layout.*.type' => ['required', 'string', Rule::in($this->dashboardService->availableWidgetTypes(DashboardService::PAGE_MY_IMAGES))],
+            'layout.*.x' => ['required', 'integer', 'min:0', 'max:47'],
+            'layout.*.y' => ['required', 'integer', 'min:0', 'max:800'],
+            'layout.*.w' => ['required', 'integer', 'min:1', 'max:48'],
+            'layout.*.h' => ['required', 'integer', 'min:1', 'max:240'],
+            'layout.*.grid_version' => ['nullable', 'integer'],
+        ]);
+
+        $layout = array_values($validated['layout']);
+
+        if ($message = $this->dashboardService->singleInstanceRuleMessage(DashboardService::PAGE_MY_IMAGES, $layout)) {
+            return response()->json([
+                'message' => $message,
+            ], 422);
+        }
+
+        $this->dashboardService->saveLayout($user, DashboardService::PAGE_MY_IMAGES, $layout);
+
+        return response()->json([
+            'saved' => true,
+            'updated_at' => now()->toIso8601String(),
+        ]);
+    }
+
+    public function widget(Request $request, string $type)
+    {
+        $user = $request->user();
+        if (! $user) {
+            abort(401);
+        }
+
+        $payload = $this->dashboardService->widgetMarkup($user, DashboardService::PAGE_MY_IMAGES, $type);
+        if (! $payload) {
+            abort(404);
+        }
+
+        return response()->json($payload);
+    }
+
+    public function widgetInstance(Request $request, string $widgetId)
+    {
+        $user = $request->user();
+        if (! $user) {
+            abort(401);
+        }
+
+        $payload = $this->dashboardService->widgetInstance(
+            $user,
+            DashboardService::PAGE_MY_IMAGES,
+            $widgetId,
+            $request->input('exclude_image_id'),
+            $request->input('exclude_image_uuid_v7')
+        );
+
+        if (! $payload) {
+            abort(404);
+        }
+
+        return response()->json($payload);
+    }
+
+    public function updateWidgetSettings(Request $request, string $widgetId)
+    {
+        $user = $request->user();
+        if (! $user) {
+            abort(401);
+        }
+
+        $layout = $this->dashboardService->effectiveDashboardLayout($user, DashboardService::PAGE_MY_IMAGES);
+        $widget = collect($layout)->firstWhere('id', $widgetId);
+        if (! is_array($widget)) {
+            return response()->json([
+                'message' => 'That widget could not be found on your My Images page.',
+            ], 404);
+        }
+
+        $widgetType = (string) ($widget['type'] ?? '');
+        $data = $request->validate([
+            'style_slug' => [
+                'nullable',
+                'string',
+                Rule::exists('widget_card_styles', 'slug')->where(function ($query) use ($widgetType) {
+                    $query->where('widget_type', $widgetType);
+                }),
+            ],
+            'settings' => ['nullable', 'array'],
+            'settings.gallery_id' => ['nullable', 'integer'],
+            'settings.gallery_uuid_v7' => ['nullable', 'uuid'],
+            'settings.title_mode' => ['nullable', 'string', Rule::in($this->dashboardService->archiveViewerTitleModes())],
+            'settings.custom_title' => ['nullable', 'string', 'max:120'],
+            'settings.recent_days' => ['nullable', 'integer', Rule::in($this->dashboardService->recentUploadDayOptions())],
+            'settings.image_scope' => ['nullable', 'string', Rule::in($this->dashboardService->imageOfDaySources())],
+            'settings.archive_source' => ['nullable', 'string', Rule::in($this->dashboardService->myArchivesSources())],
+            'settings.show_shadow' => ['nullable', 'boolean'],
+        ]);
+
+        $payload = $this->dashboardService->updateWidgetSettings(
+            $user,
+            DashboardService::PAGE_MY_IMAGES,
+            $widgetId,
+            $data['style_slug'] ?? null,
+            (array) ($data['settings'] ?? [])
+        );
+
+        if (! $payload) {
+            return response()->json([
+                'message' => 'That widget could not be found on your My Images page.',
+            ], 404);
+        }
+
+        return response()->json($payload);
     }
 
     public function recycleBin(Request $request)

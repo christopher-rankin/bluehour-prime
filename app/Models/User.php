@@ -124,6 +124,11 @@ class User extends Authenticatable
         return $this->hasMany(HomeWidgetPreference::class, 'user_uuid_v7', 'uuid_v7');
     }
 
+    public function dashboardLayouts()
+    {
+        return $this->hasMany(DashboardLayout::class, 'user_uuid_v7', 'uuid_v7');
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === 'admin';

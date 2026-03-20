@@ -2,46 +2,22 @@
 
 @section('title', 'My Images')
 
+@section('dashboard_header_actions')
+    <button type="button" id="dashboard-edit-toggle" data-label-view="Edit Layout" data-label-edit="Apply">Edit Layout</button>
+    <button type="button" id="dashboard-cancel-toggle" hidden>Cancel</button>
+@endsection
+
 @section('header_stats')
     @include('partials.archive-stats-inline', ['archiveStats' => $archiveStats])
 @endsection
 
 @section('content')
-<section>
-    <h1>My Images</h1>
-    @if ($images->isEmpty())
-        <p>No images uploaded yet.</p>
-    @else
-        <div class="thumb-grid">
-            @foreach ($images as $image)
-                <article class="thumb-card">
-                    <div class="library-thumb-shell">
-                        @if (auth()->id() === (int) $image->owner_user_id)
-                            <form method="post" action="{{ route('library.images.destroy', $image) }}" class="library-thumb-delete-form">
-                                @csrf
-                                @method('DELETE')
-                                <button
-                                    type="submit"
-                                    class="library-thumb-delete"
-                                    aria-label="Move {{ $image->original_filename }} to the Recycle Bin"
-                                    title="Move {{ $image->original_filename }} to the Recycle Bin"
-                                >
-                                    <span class="library-thumb-delete-icon" aria-hidden="true"></span>
-                                </button>
-                            </form>
-                        @endif
-                        <img src="{{ route('library.images.thumb', $image) }}" alt="{{ $image->original_filename }}">
-                    </div>
-                    <p>{{ $image->original_filename }}</p>
-                    <p class="meta">{{ $image->width }}x{{ $image->height }}</p>
-                    <div class="card-actions">
-                        <a class="btn-link" href="{{ route('library.images.galleries.edit', $image) }}">Manage Archive Entries</a>
-                    </div>
-                </article>
-            @endforeach
-        </div>
-    @endif
-</section>
+    @include('partials.dashboard-canvas', [
+        'layoutSaveUrl' => route('library.layout.update'),
+        'widgetRefreshBaseUrl' => url('/library/widgets'),
+        'widgetInstanceBaseUrl' => url('/library/widget-instances'),
+        'widgetSettingsBaseUrl' => url('/library/widgets'),
+    ])
 @endsection
 
 @section('header_actions')
@@ -60,4 +36,8 @@
             <button type="submit">System Images</button>
         </form>
     @endif
+@endsection
+
+@section('scripts')
+    <script src="{{ asset('js/home-dashboard.js') }}?v={{ filemtime(public_path('js/home-dashboard.js')) }}"></script>
 @endsection

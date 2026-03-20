@@ -18,6 +18,10 @@
             <h3><a href="{{ route('admin.themes') }}">Theme Editor</a></h3>
             <p>Edit database-backed themes, tokens, textures, and assigned background assets.</p>
         </article>
+        <article class="card">
+            <h3><a href="{{ route('admin.widgets') }}">Dashboard Widgets</a></h3>
+            <p>Control which widgets can appear on each configurable page.</p>
+        </article>
     </div>
 </section>
 @endsection
