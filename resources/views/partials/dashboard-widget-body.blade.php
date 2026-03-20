@@ -49,4 +49,8 @@
     @case('my_images_grid')
         @include('library.widgets.my-images-grid', ['images' => $myImagesGrid])
         @break
+
+    @case('image_search')
+        @include('library.widgets.image-search', ['imageSearch' => $imageSearch])
+        @break
 @endswitch

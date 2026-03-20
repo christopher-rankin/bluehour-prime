@@ -16,7 +16,7 @@
                                 aria-label="Move {{ $image->original_filename }} to the Recycle Bin"
                                 title="Move {{ $image->original_filename }} to the Recycle Bin"
                             >
-                                <span class="library-thumb-delete-icon" aria-hidden="true"></span>
+                                <span class="library-thumb-delete-icon library-thumb-delete-icon--classic" aria-hidden="true"></span>
                             </button>
                         @endif
                         <img src="{{ route('library.images.thumb', $image) }}" alt="{{ $image->original_filename }}">

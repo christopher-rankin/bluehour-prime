@@ -24,10 +24,17 @@ class LibraryController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
+        $imageSearch = $this->dashboardService->buildImageSearchPayload($user, [
+            'gallery_id' => $request->query('search_gallery_id'),
+            'gallery_uuid_v7' => $request->query('search_gallery_uuid_v7'),
+            'title' => $request->query('search_title'),
+        ]);
 
         return view('library.index', [
             'archiveStats' => $this->archiveStatsService->forUser($user),
-            ...$this->dashboardService->dashboardViewData($user, DashboardService::PAGE_MY_IMAGES),
+            ...$this->dashboardService->dashboardViewData($user, DashboardService::PAGE_MY_IMAGES, [
+                'imageSearch' => $imageSearch,
+            ]),
         ]);
     }
 
@@ -72,7 +79,13 @@ class LibraryController extends Controller
             abort(401);
         }
 
-        $payload = $this->dashboardService->widgetMarkup($user, DashboardService::PAGE_MY_IMAGES, $type);
+        $payload = $this->dashboardService->widgetMarkup($user, DashboardService::PAGE_MY_IMAGES, $type, [
+            'imageSearch' => $this->dashboardService->buildImageSearchPayload($user, [
+                'gallery_id' => $request->query('search_gallery_id'),
+                'gallery_uuid_v7' => $request->query('search_gallery_uuid_v7'),
+                'title' => $request->query('search_title'),
+            ]),
+        ]);
         if (! $payload) {
             abort(404);
         }
@@ -92,7 +105,14 @@ class LibraryController extends Controller
             DashboardService::PAGE_MY_IMAGES,
             $widgetId,
             $request->input('exclude_image_id'),
-            $request->input('exclude_image_uuid_v7')
+            $request->input('exclude_image_uuid_v7'),
+            [
+                'imageSearch' => $this->dashboardService->buildImageSearchPayload($user, [
+                    'gallery_id' => $request->query('search_gallery_id'),
+                    'gallery_uuid_v7' => $request->query('search_gallery_uuid_v7'),
+                    'title' => $request->query('search_title'),
+                ]),
+            ]
         );
 
         if (! $payload) {

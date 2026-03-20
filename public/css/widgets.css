@@ -1018,3 +1018,39 @@
 .dash-widget[data-widget-type="image_of_day"][data-card-style="image-only"] .image-of-day-body {
     display: none;
 }
+
+.image-search-widget {
+    display: grid;
+    gap: 0.75rem;
+    align-content: start;
+    min-height: 100%;
+}
+
+.image-search-form {
+    display: grid;
+    gap: 0.65rem;
+}
+
+.image-search-form label {
+    display: grid;
+    gap: 0.28rem;
+}
+
+.image-search-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.image-search-empty,
+.image-search-results-count {
+    margin: 0;
+}
+
+.image-search-results {
+    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+}
+
+.image-search-results .recent-upload-title {
+    font-size: 0.95rem;
+}

@@ -90,6 +90,8 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/g/{gallery:slug}/image/{image}/star', [ImageController::class, 'star'])->name('images.star');
     Route::post('/g/{gallery:slug}/image/{image}/favorite', [ImageController::class, 'favorite'])->name('images.favorite');
     Route::delete('/g/{gallery:slug}/image/{image}/favorite', [ImageController::class, 'unfavorite'])->name('images.unfavorite');
+    Route::post('/g/{gallery:slug}/image/{image}/tags', [ImageController::class, 'addTag'])->name('images.tags.store');
+    Route::delete('/g/{gallery:slug}/image/{image}/tags/{tag}', [ImageController::class, 'removeTag'])->name('images.tags.destroy');
 });
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(function (): void {

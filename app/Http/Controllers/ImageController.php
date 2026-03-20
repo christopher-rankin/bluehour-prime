@@ -9,6 +9,7 @@ use App\Models\GalleryImage;
 use App\Models\Image;
 use App\Models\ImageFavorite;
 use App\Models\StarRating;
+use App\Models\Tag;
 use App\Services\ImageEngagementService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -93,7 +94,7 @@ class ImageController extends Controller
 
         return view('images.show', [
             'gallery' => $gallery->load('metadataConfigs'),
-            'image' => $image->load('variants'),
+            'image' => $image->load(['variants', 'tags']),
             'comments' => $comments,
             'avgRating' => $summary && $summary->count_rating ? round((float) $summary->avg_rating, 2) : null,
             'starCount' => (int) ($summary->count_rating ?? 0),
@@ -102,7 +103,66 @@ class ImageController extends Controller
             'userRating' => $userRating,
             'metadataItems' => $this->metadataItemsForGallery($image, $gallery),
             'isFavorited' => $image->isFavoritedBy($request->user()),
+            'userTags' => $request->user()
+                ? Tag::query()
+                    ->where('user_uuid_v7', $request->user()->uuid_v7)
+                    ->orderBy('name')
+                    ->get()
+                : collect(),
         ]);
+    }
+
+    public function addTag(Request $request, Gallery $gallery, Image $image)
+    {
+        $this->guardGalleryAccess($request, $gallery);
+        $this->ensureImageInGallery($gallery, $image);
+
+        $user = $request->user();
+        if (! $image->isManageableBy($user)) {
+            abort(403);
+        }
+
+        $data = $request->validate([
+            'tag_name' => ['required', 'string', 'max:80'],
+        ]);
+
+        $name = $this->normalizedTagName($data['tag_name']);
+        if ($name === '') {
+            return redirect()->route('images.show', [$gallery, $image])->with('status', 'Tag name cannot be empty.');
+        }
+
+        $tag = Tag::query()->firstOrCreate(
+            [
+                'user_uuid_v7' => $user->uuid_v7,
+                'normalized_name' => Str::lower($name),
+            ],
+            [
+                'name' => $name,
+            ]
+        );
+
+        $image->tags()->syncWithoutDetaching([$tag->uuid_v7]);
+
+        return redirect()->route('images.show', [$gallery, $image])->with('status', 'Tag added.');
+    }
+
+    public function removeTag(Request $request, Gallery $gallery, Image $image, Tag $tag)
+    {
+        $this->guardGalleryAccess($request, $gallery);
+        $this->ensureImageInGallery($gallery, $image);
+
+        $user = $request->user();
+        if (! $image->isManageableBy($user)) {
+            abort(403);
+        }
+
+        if ($tag->user_uuid_v7 !== $user->uuid_v7) {
+            abort(403);
+        }
+
+        $image->tags()->detach($tag->uuid_v7);
+
+        return redirect()->route('images.show', [$gallery, $image])->with('status', 'Tag removed.');
     }
 
     public function favorite(Request $request, Gallery $gallery, Image $image)
@@ -250,5 +310,13 @@ class ImageController extends Controller
         }
 
         return $items;
+    }
+
+    private function normalizedTagName(mixed $value): string
+    {
+        $tag = trim((string) $value);
+        $tag = preg_replace('/\s+/u', ' ', $tag) ?? $tag;
+
+        return Str::limit($tag, 80, '');
     }
 }

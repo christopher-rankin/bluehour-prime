@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Recycle Icon Preview</title>
+    <style>
+        :root {
+            --bg: #0e1715;
+            --grid: rgba(117, 194, 173, 0.12);
+            --panel: rgba(19, 31, 28, 0.94);
+            --frame: rgba(79, 123, 113, 0.7);
+            --header: rgba(90, 95, 92, 0.88);
+            --ink: #f2f6f3;
+            --muted: #bfd0c8;
+            --accent: #59d0b1;
+            --button-ink: #0f1a17;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+            color: var(--ink);
+            background:
+                linear-gradient(rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.18)),
+                linear-gradient(var(--grid) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+                radial-gradient(circle at top, rgba(89, 208, 177, 0.16), transparent 45%),
+                var(--bg);
+            background-size: auto, 34px 34px, 34px 34px, auto, auto;
+            padding: 40px;
+        }
+
+        .sheet {
+            max-width: 1440px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            margin: 0 0 8px;
+            font-size: 2rem;
+            font-weight: 700;
+        }
+
+        p {
+            margin: 0 0 28px;
+            color: var(--muted);
+            font-size: 1rem;
+        }
+
+        .grid {
+            display: grid;
+            gap: 22px;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+
+        .card {
+            border: 1px solid var(--frame);
+            border-radius: 18px;
+            overflow: hidden;
+            background: var(--panel);
+            box-shadow: 0 0 22px rgba(89, 208, 177, 0.12);
+        }
+
+        .card-head {
+            padding: 16px 18px;
+            background: var(--header);
+            border-bottom: 1px solid rgba(89, 208, 177, 0.18);
+        }
+
+        .card-head strong {
+            display: block;
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        .card-head span {
+            display: block;
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        .card-body {
+            padding: 18px;
+        }
+
+        .thumb-card {
+            border: 1px solid rgba(89, 208, 177, 0.14);
+            border-radius: 14px;
+            padding: 12px;
+            background: rgba(14, 23, 21, 0.95);
+        }
+
+        .thumb-shell {
+            position: relative;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 12px;
+            background: #0c1413;
+        }
+
+        .thumb-shell img {
+            display: block;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            object-fit: cover;
+        }
+
+        .delete-button {
+            position: absolute;
+            top: 0.45rem;
+            right: 0.45rem;
+            z-index: 2;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 1.35rem;
+            height: 1.35rem;
+            min-width: 1.35rem;
+            padding: 0;
+            border: 1px solid color-mix(in srgb, var(--accent) 68%, black 32%);
+            border-radius: 999px;
+            background: var(--accent);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+        }
+
+        .delete-icon {
+            display: block;
+            width: 0.9rem;
+            height: 0.9rem;
+            background: var(--button-ink);
+            -webkit-mask: center / contain no-repeat var(--mask);
+            mask: center / contain no-repeat var(--mask);
+        }
+
+        .variant-original {
+            --mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 6h8' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M10 4h4' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M6 6h12' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M8 6v11a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V6' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M10 10v5' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M14 10v5' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E");
+        }
+
+        .variant-classic {
+            --mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 3.75h6l.75 1.5H20a.75.75 0 0 1 0 1.5h-1.05l-.84 11.05A2.25 2.25 0 0 1 15.87 20H8.13a2.25 2.25 0 0 1-2.24-2.2L5.05 6.75H4a.75.75 0 0 1 0-1.5h4.25L9 3.75Zm-2.61 3 .82 10.94a.75.75 0 0 0 .75.69h7.08a.75.75 0 0 0 .75-.69l.82-10.94H6.39Zm3.11 2.5c.41 0 .75.34.75.75v5.25a.75.75 0 0 1-1.5 0V10c0-.41.34-.75.75-.75Zm5 0c.41 0 .75.34.75.75v5.25a.75.75 0 0 1-1.5 0V10c0-.41.34-.75.75-.75Z' fill='%23000'/%3E%3C/svg%3E");
+        }
+
+        .variant-basket {
+            --mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8.5 4.5h7L16 6h3a1 1 0 1 1 0 2h-.52l-.8 9.56A2.5 2.5 0 0 1 15.2 20H8.8a2.5 2.5 0 0 1-2.48-2.44L5.52 8H5a1 1 0 1 1 0-2h3l.5-1.5Zm-.98 3.5.79 9.43a.5.5 0 0 0 .49.46h6.4a.5.5 0 0 0 .49-.46L16.48 8H7.52Zm2.48 1.25c.41 0 .75.34.75.75v5.75a.75.75 0 0 1-1.5 0V10c0-.41.34-.75.75-.75Zm4 0c.41 0 .75.34.75.75v5.75a.75.75 0 0 1-1.5 0V10c0-.41.34-.75.75-.75Z' fill='%23000'/%3E%3C/svg%3E");
+        }
+
+        .variant-minimal {
+            --mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9.5 4h5l.5 1.5H19a1 1 0 1 1 0 2h-.8l-.7 9.64A2 2 0 0 1 15.5 19H8.5a2 2 0 0 1-1.99-1.86L5.8 7.5H5a1 1 0 1 1 0-2h4L9.5 4Zm-.69 4.5a.75.75 0 0 1 .75.75v6a.75.75 0 0 1-1.5 0v-6a.75.75 0 0 1 .75-.75Zm6.38 0a.75.75 0 0 1 .75.75v6a.75.75 0 0 1-1.5 0v-6a.75.75 0 0 1 .75-.75Z' fill='%23000'/%3E%3C/svg%3E");
+        }
+
+        .filename {
+            font-size: 1rem;
+            font-weight: 600;
+            line-height: 1.3;
+        }
+
+        .meta {
+            margin-top: 8px;
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 1100px) {
+            .grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="sheet">
+        <h1>Recycle Icon Preview</h1>
+        <p>Same button size, same top-right placement, four icon treatments. Left to right: original, classic, basket, minimal.</p>
+
+        <div class="grid">
+            <section class="card">
+                <div class="card-head">
+                    <strong>Original</strong>
+                    <span>Current outlined mask</span>
+                </div>
+                <div class="card-body">
+                    <article class="thumb-card">
+                        <div class="thumb-shell">
+                            <button class="delete-button" type="button" aria-label="Delete">
+                                <span class="delete-icon variant-original"></span>
+                            </button>
+                            <img src="https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=800&q=80" alt="">
+                        </div>
+                        <div class="filename">IMG_0610.jpeg</div>
+                        <div class="meta">5712x4284</div>
+                    </article>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="card-head">
+                    <strong>Classic</strong>
+                    <span>Balanced, most literal can shape</span>
+                </div>
+                <div class="card-body">
+                    <article class="thumb-card">
+                        <div class="thumb-shell">
+                            <button class="delete-button" type="button" aria-label="Delete">
+                                <span class="delete-icon variant-classic"></span>
+                            </button>
+                            <img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=800&q=80" alt="">
+                        </div>
+                        <div class="filename">connected-living.jpeg</div>
+                        <div class="meta">2512x1664</div>
+                    </article>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="card-head">
+                    <strong>Basket</strong>
+                    <span>Heavier silhouette, strongest readability</span>
+                </div>
+                <div class="card-body">
+                    <article class="thumb-card">
+                        <div class="thumb-shell">
+                            <button class="delete-button" type="button" aria-label="Delete">
+                                <span class="delete-icon variant-basket"></span>
+                            </button>
+                            <img src="https://images.unsplash.com/photo-1493246507139-91e8fad9978e?auto=format&fit=crop&w=800&q=80" alt="">
+                        </div>
+                        <div class="filename">Village Sign.png</div>
+                        <div class="meta">1536x1024</div>
+                    </article>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="card-head">
+                    <strong>Minimal</strong>
+                    <span>Simplest outline, lightest visual weight</span>
+                </div>
+                <div class="card-body">
+                    <article class="thumb-card">
+                        <div class="thumb-shell">
+                            <button class="delete-button" type="button" aria-label="Delete">
+                                <span class="delete-icon variant-minimal"></span>
+                            </button>
+                            <img src="https://images.unsplash.com/photo-1516026672322-bc52d61a55d5?auto=format&fit=crop&w=800&q=80" alt="">
+                        </div>
+                        <div class="filename">Portrait.png</div>
+                        <div class="meta">1536x1536</div>
+                    </article>
+                </div>
+            </section>
+        </div>
+    </div>
+</body>
+</html>

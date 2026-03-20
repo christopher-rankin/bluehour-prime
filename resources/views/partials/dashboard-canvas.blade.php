@@ -78,6 +78,7 @@
                         'recentUploads' => $recentUploads,
                         'myArchives' => $myArchives,
                         'myImagesGrid' => $myImagesGrid,
+                        'imageSearch' => $imageSearch,
                     ])
                 </div>
             </article>
@@ -102,6 +103,7 @@
                 'recentUploads' => $recentUploads,
                 'myArchives' => $myArchives,
                 'myImagesGrid' => $myImagesGrid,
+                'imageSearch' => $imageSearch,
             ])
         </div>
     </template>

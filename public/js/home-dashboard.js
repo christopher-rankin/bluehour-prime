@@ -1615,7 +1615,7 @@
                             ? 'Applied ' + payload.saved_count + ' upload' + (payload.saved_count === 1 ? '' : 's') + ' to ' + appliedGalleryTitle + '.'
                             : 'Uploads applied.'
                         , { reveal: true });
-                        refreshDashboardWidgets(['gallery_updates', 'my_images_grid']);
+                        refreshDashboardWidgets(['gallery_updates', 'my_images_grid', 'image_search']);
                         refreshWidgetInstancesByType(['recent_uploads', 'archive_viewer', 'image_of_day']);
                         refreshLiveStats();
                     })
@@ -1850,7 +1850,7 @@
                 })
                     .then(function () {
                         setToolbarStatus('');
-                        refreshDashboardWidgets(['gallery_updates', 'my_images_grid']);
+                        refreshDashboardWidgets(['gallery_updates', 'my_images_grid', 'image_search']);
                         refreshWidgetInstancesByType(['recent_uploads', 'archive_viewer', 'image_of_day']);
                         refreshLiveStats();
                     })
@@ -2016,7 +2016,12 @@
         }
 
         return Promise.all(visibleTypes.map(function (type) {
-            return fetch(widgetRefreshBaseUrl + '/' + encodeURIComponent(type), {
+            const refreshUrl = new URL(widgetRefreshBaseUrl + '/' + encodeURIComponent(type), window.location.origin);
+            new URLSearchParams(window.location.search).forEach(function (value, key) {
+                refreshUrl.searchParams.set(key, value);
+            });
+
+            return fetch(refreshUrl.toString(), {
                 headers: {
                     Accept: 'application/json',
                     'X-Requested-With': 'XMLHttpRequest',

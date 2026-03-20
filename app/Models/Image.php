@@ -85,6 +85,20 @@ class Image extends Model
         return $this->hasMany(AnonVote::class, 'image_uuid_v7', 'uuid_v7');
     }
 
+    public function tags()
+    {
+        return $this->belongsToMany(
+            Tag::class,
+            'image_tag_assignments',
+            'image_uuid_v7',
+            'tag_uuid_v7',
+            'uuid_v7',
+            'uuid_v7'
+        )->using(ImageTagAssignment::class)
+            ->withTimestamps()
+            ->orderBy('name');
+    }
+
     public function variant(string $type): ?ImageVariant
     {
         return $this->variants->firstWhere('variant_type', $type)

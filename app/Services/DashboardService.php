@@ -137,6 +137,17 @@ class DashboardService
             'has_refresh' => false,
             'single_instance' => true,
         ],
+        'image_search' => [
+            'title' => 'Image Search',
+            'defaultW' => 16,
+            'defaultH' => 14,
+            'minW' => 12,
+            'minH' => 12,
+            'order' => 80,
+            'has_settings' => false,
+            'has_refresh' => false,
+            'single_instance' => true,
+        ],
     ];
 
     private const PAGE_DEFAULT_WIDGET_TYPES = [
@@ -150,6 +161,7 @@ class DashboardService
         ],
         self::PAGE_MY_IMAGES => [
             'my_images_grid',
+            'image_search',
             'quick_upload',
             'recent_uploads',
             'gallery_updates',
@@ -166,9 +178,10 @@ class DashboardService
             ['id' => 'recent_uploads-1', 'type' => 'recent_uploads', 'x' => 0, 'y' => 16, 'w' => 48, 'h' => 28, 'grid_version' => self::GRID_VERSION],
         ],
         self::PAGE_MY_IMAGES => [
-            ['id' => 'my_images_grid-1', 'type' => 'my_images_grid', 'x' => 0, 'y' => 0, 'w' => 32, 'h' => 36, 'grid_version' => self::GRID_VERSION],
-            ['id' => 'quick_upload-1', 'type' => 'quick_upload', 'x' => 32, 'y' => 0, 'w' => 16, 'h' => 16, 'grid_version' => self::GRID_VERSION],
-            ['id' => 'recent_uploads-1', 'type' => 'recent_uploads', 'x' => 32, 'y' => 16, 'w' => 16, 'h' => 20, 'grid_version' => self::GRID_VERSION],
+            ['id' => 'my_images_grid-1', 'type' => 'my_images_grid', 'x' => 0, 'y' => 0, 'w' => 32, 'h' => 48, 'grid_version' => self::GRID_VERSION],
+            ['id' => 'image_search-1', 'type' => 'image_search', 'x' => 32, 'y' => 0, 'w' => 16, 'h' => 14, 'grid_version' => self::GRID_VERSION],
+            ['id' => 'quick_upload-1', 'type' => 'quick_upload', 'x' => 32, 'y' => 14, 'w' => 16, 'h' => 14, 'grid_version' => self::GRID_VERSION],
+            ['id' => 'recent_uploads-1', 'type' => 'recent_uploads', 'x' => 32, 'y' => 28, 'w' => 16, 'h' => 20, 'grid_version' => self::GRID_VERSION],
         ],
     ];
 
@@ -350,7 +363,7 @@ class DashboardService
         return $layout;
     }
 
-    public function dashboardViewData(User $user, string $pageKey): array
+    public function dashboardViewData(User $user, string $pageKey, array $context = []): array
     {
         $widgetCardStyles = $this->widgetCardStyles();
         $widgetPreferences = $this->widgetPreferences($user, $pageKey, $widgetCardStyles);
@@ -376,6 +389,7 @@ class DashboardService
             'quickUploadDrafts' => $this->quickUploadDrafts($user),
             'myArchives' => $this->myArchivesPayload($user, ['archive_source' => 'private']),
             'myImagesGrid' => $this->myImagesPayload($user),
+            'imageSearch' => $context['imageSearch'] ?? $this->buildImageSearchPayload($user),
         ];
     }
 
@@ -415,7 +429,7 @@ class DashboardService
         return null;
     }
 
-    public function widgetMarkup(User $user, string $pageKey, string $type): ?array
+    public function widgetMarkup(User $user, string $pageKey, string $type, array $context = []): ?array
     {
         if (! $this->isWidgetAllowedOnPage($pageKey, $type)) {
             return null;
@@ -425,7 +439,7 @@ class DashboardService
 
         return [
             'type' => $type,
-            'html' => $this->renderWidgetBody($user, $pageKey, $type, $preference),
+            'html' => $this->renderWidgetBody($user, $pageKey, $type, $preference, $context),
         ];
     }
 
@@ -435,6 +449,7 @@ class DashboardService
         string $widgetId,
         mixed $excludeImageId = null,
         mixed $excludeImageUuid = null,
+        array $context = [],
     ): ?array {
         $layout = $this->effectiveDashboardLayout($user, $pageKey);
         $widget = collect($layout)->firstWhere('id', $widgetId);
@@ -459,7 +474,7 @@ class DashboardService
                     $this->resolveModelPrimaryKey(Image::class, $excludeImageId, $excludeImageUuid)
                 ),
             ])->render()
-            : $this->renderWidgetBody($user, $pageKey, $widgetType, $preference);
+            : $this->renderWidgetBody($user, $pageKey, $widgetType, $preference, $context);
 
         return [
             'widget_id' => $widgetId,
@@ -558,7 +573,7 @@ class DashboardService
         return $this->archiveViewerWidgetTitle($settings, is_string($galleryTitle) ? $galleryTitle : null);
     }
 
-    public function renderWidgetBody(User $user, string $pageKey, string $widgetType, array $preference): string
+    public function renderWidgetBody(User $user, string $pageKey, string $widgetType, array $preference, array $context = []): string
     {
         if ($widgetType === 'archive_viewer') {
             return view('home.widgets.archive-viewer', [
@@ -606,6 +621,12 @@ class DashboardService
         if ($widgetType === 'my_images_grid') {
             return view('library.widgets.my-images-grid', [
                 'images' => $this->myImagesPayload($user),
+            ])->render();
+        }
+
+        if ($widgetType === 'image_search') {
+            return view('library.widgets.image-search', [
+                'imageSearch' => $context['imageSearch'] ?? $this->buildImageSearchPayload($user),
             ])->render();
         }
 
@@ -1064,14 +1085,7 @@ class DashboardService
             return [];
         }
 
-        $query = Gallery::query()
-            ->select(['id', 'title', 'owner_user_id', 'owner_user_uuid_v7', 'uuid_v7']);
-
-        if (! $user->isAdmin()) {
-            $query->where('owner_user_uuid_v7', $user->uuid_v7);
-        }
-
-        return $query
+        return $this->manageableGalleriesQuery($user)
             ->orderBy('title')
             ->get()
             ->reject(function (Gallery $gallery) use ($user): bool {
@@ -1087,6 +1101,50 @@ class DashboardService
             ->all();
     }
 
+    public function buildImageSearchPayload(User $user, array $filters = []): array
+    {
+        $galleryReference = $this->normalizedManageableGalleryReference(
+            $user,
+            $filters['gallery_id'] ?? null,
+            $filters['gallery_uuid_v7'] ?? null
+        );
+
+        $title = trim((string) ($filters['title'] ?? ''));
+        $hasFilters = $title !== '' || filled($galleryReference['uuid_v7']);
+        $images = collect();
+
+        if ($hasFilters) {
+            $query = $this->manageableImageListingQuery($user)
+                ->whereDoesntHave('themeBackgroundAssets')
+                ->with([
+                    'galleryImages.gallery:id,title,slug,uuid_v7',
+                ])
+                ->latest();
+
+            if ($title !== '') {
+                $query->where('original_filename', 'like', '%'.$title.'%');
+            }
+
+            if (filled($galleryReference['uuid_v7'])) {
+                $query->whereHas('galleryImages', function (Builder $galleryImageQuery) use ($galleryReference): void {
+                    $galleryImageQuery->where('gallery_uuid_v7', UuidV7::stringToBinary((string) $galleryReference['uuid_v7']));
+                });
+            }
+
+            $images = $query->limit(60)->get();
+        }
+
+        return [
+            'title' => $title,
+            'gallery_id' => $galleryReference['id'],
+            'gallery_uuid_v7' => $galleryReference['uuid_v7'],
+            'gallery_options' => $this->manageableGalleryOptions($user),
+            'has_filters' => $hasFilters,
+            'result_count' => $images->count(),
+            'images' => $images,
+        ];
+    }
+
     private function normalizedAccessibleGalleryReference(?User $user, mixed $galleryId, mixed $galleryUuid): array
     {
         if (! $user) {
@@ -1094,6 +1152,22 @@ class DashboardService
         }
 
         $query = $this->viewableGalleriesQuery($user)->select(['id', 'uuid_v7']);
+        $gallery = null;
+
+        if ($normalizedUuid = $this->normalizeUuidV7($galleryUuid)) {
+            $gallery = (clone $query)->where('uuid_v7', UuidV7::stringToBinary($normalizedUuid))->first();
+        } elseif ($normalizedId = $this->normalizePositiveInteger($galleryId)) {
+            $gallery = (clone $query)->where('id', $normalizedId)->first();
+        }
+
+        return $gallery
+            ? ['id' => (int) $gallery->id, 'uuid_v7' => (string) $gallery->uuid_v7_text]
+            : ['id' => null, 'uuid_v7' => null];
+    }
+
+    private function normalizedManageableGalleryReference(User $user, mixed $galleryId, mixed $galleryUuid): array
+    {
+        $query = $this->manageableGalleriesQuery($user)->select(['id', 'uuid_v7']);
         $gallery = null;
 
         if ($normalizedUuid = $this->normalizeUuidV7($galleryUuid)) {
@@ -1327,6 +1401,18 @@ class DashboardService
                 'created_at',
                 'deleted_at',
             ]);
+
+        if (! $user->isAdmin()) {
+            $query->where('owner_user_uuid_v7', $user->uuid_v7);
+        }
+
+        return $query;
+    }
+
+    private function manageableGalleriesQuery(User $user): Builder
+    {
+        $query = Gallery::query()
+            ->select(['id', 'title', 'owner_user_id', 'owner_user_uuid_v7', 'uuid_v7']);
 
         if (! $user->isAdmin()) {
             $query->where('owner_user_uuid_v7', $user->uuid_v7);

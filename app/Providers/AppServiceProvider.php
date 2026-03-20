@@ -14,10 +14,12 @@ use App\Models\ImageVariant;
 use App\Models\QuickUploadDraft;
 use App\Models\QuickUploadDraftVariant;
 use App\Models\StarRating;
+use App\Models\Tag;
 use App\Models\ThemeBackgroundAsset;
 use App\Models\ThemeDefinition;
 use App\Models\User;
 use App\Models\WidgetCardStyle;
+use App\Models\ImageTagAssignment;
 use App\Support\UuidV7;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
@@ -42,6 +44,8 @@ class AppServiceProvider extends ServiceProvider
         HomeWidgetPreference::class,
         ThemeBackgroundAsset::class,
         ThemeDefinition::class,
+        Tag::class,
+        ImageTagAssignment::class,
     ];
 
     private const UUID_V7_FOREIGN_KEY_MODELS = [
