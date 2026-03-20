@@ -65,6 +65,22 @@ class ExampleTest extends TestCase
         $response->assertSee('<title>Home | Bluehour Atlas</title>', false);
     }
 
+    public function test_admin_navigation_includes_dashboard_widgets_link_for_admins_only(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $user = User::factory()->create();
+
+        $adminResponse = $this->actingAs($admin)->get(route('home'));
+        $adminResponse->assertOk();
+        $adminResponse->assertSee('Dashboard Widgets');
+        $adminResponse->assertSee(route('admin.widgets'), false);
+
+        $userResponse = $this->actingAs($user)->get(route('home'));
+        $userResponse->assertOk();
+        $userResponse->assertDontSee('Dashboard Widgets');
+        $userResponse->assertDontSee(route('admin.widgets'), false);
+    }
+
     public function test_my_archives_page_title_appends_bluehour_atlas(): void
     {
         $user = User::factory()->create();

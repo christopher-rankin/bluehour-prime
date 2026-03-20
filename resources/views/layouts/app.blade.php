@@ -229,6 +229,7 @@
                                     <a role="menuitem" href="{{ route('admin.users') }}">User Accounts</a>
                                     <a role="menuitem" href="{{ route('admin.themes') }}">Theme Editor</a>
                                     <a role="menuitem" href="{{ route('admin.galleries') }}">Gallery Metadata Display</a>
+                                    <a role="menuitem" href="{{ route('admin.widgets') }}">Dashboard Widgets</a>
                                     <a role="menuitem" href="{{ route('library.system-images') }}">System Images</a>
                                 </span>
                             </span>
