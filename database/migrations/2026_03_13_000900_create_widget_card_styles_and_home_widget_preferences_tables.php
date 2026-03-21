@@ -39,8 +39,8 @@ return new class extends Migration
             [
                 'widget_type' => 'archive_updates',
                 'slug' => 'archive-strip',
-                'label' => 'Archive Strip',
-                'description' => 'Compact horizontal archive summary cards.',
+                'label' => '4:3 Preview - Horizontal',
+                'description' => 'Compact horizontal archive summary cards with a 4:3 cropped preview.',
                 'is_default' => true,
                 'created_at' => $now,
                 'updated_at' => $now,
@@ -48,8 +48,8 @@ return new class extends Migration
             [
                 'widget_type' => 'archive_updates',
                 'slug' => 'archive-panel',
-                'label' => 'Archive Panel',
-                'description' => 'Stacked archive cards with a larger preview.',
+                'label' => '4:3 Preview - Vertical',
+                'description' => 'Stacked archive cards with a larger 4:3 cropped preview.',
                 'is_default' => false,
                 'created_at' => $now,
                 'updated_at' => $now,

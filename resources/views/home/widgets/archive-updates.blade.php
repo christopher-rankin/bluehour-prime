@@ -30,9 +30,10 @@
                     </span>
                 </a>
                 <div class="gallery-update-body">
-                    <p class="gallery-update-owner">
+                    <p class="gallery-update-title">
                         <a href="{{ route('galleries.show', $gallery) }}"><strong>{{ $gallery->title }}</strong></a>
-                        <span>/</span>
+                    </p>
+                    <p class="gallery-update-owner">
                         <em title="{{ $ownerName }}">{{ $ownerName }}</em>
                     </p>
                     <p class="meta">{{ $updatedText }}</p>

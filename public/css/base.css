@@ -9,6 +9,11 @@
     --content-rail-edge: 18px;
     --content-rail-bleed: 140px;
     --dashboard-card-min-width: 207px;
+    --photo-thumb-landscape-height: 105px;
+    --photo-thumb-4x3-width: calc(var(--photo-thumb-landscape-height) * 4 / 3);
+    --photo-thumb-16x9-width: calc(var(--photo-thumb-landscape-height) * 16 / 9);
+    --photo-thumb-3x4-width: var(--photo-thumb-landscape-height);
+    --photo-thumb-3x4-height: var(--photo-thumb-4x3-width);
     --header-logo-size: 256px;
     --header-logo-left: max(
         -92px,
@@ -20,7 +25,10 @@
     --header-logo-top: -70px;
     --header-nav-offset: 133px;
     --header-stack-shift: 35px;
-    --header-stripe-height: 50px;
+    --nav-avatar-size: 44px;
+    --header-stripe-padding-y: 5px;
+    --header-stripe-padding-x: 12px;
+    --header-stripe-height: calc(var(--nav-avatar-size) + (var(--header-stripe-padding-y) * 2));
     --header-nav-padding-top: 0.8rem;
     --header-gradient-top: calc(var(--header-nav-padding-top) + var(--header-stripe-height));
     --header-gradient-bottom: calc(var(--header-logo-top) + var(--header-logo-size));
@@ -482,7 +490,7 @@ a:hover {
     gap: calc(1rem + 25px);
     width: 100%;
     min-height: var(--header-stripe-height);
-    padding: 5px 12px;
+    padding: var(--header-stripe-padding-y) var(--header-stripe-padding-x);
     margin-left: calc(-1 * var(--header-nav-offset));
     padding-left: calc(var(--header-nav-offset) - 8px);
     border: 0;
@@ -655,6 +663,8 @@ a:hover {
 }
 
 .nav-user .avatar {
+    width: var(--nav-avatar-size);
+    height: var(--nav-avatar-size);
     transition: border-color 0.15s ease;
 }
 

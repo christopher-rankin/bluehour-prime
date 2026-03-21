@@ -230,7 +230,7 @@
 .dash-widget[data-widget-type="archive_updates"][data-card-style="archive-panel"] .gallery-update-thumb {
     width: 100%;
     height: auto;
-    aspect-ratio: 16 / 9;
+    aspect-ratio: 4 / 3;
     border-radius: 0;
 }
 
@@ -251,6 +251,7 @@
     width: 72px;
     height: 54px;
     object-fit: cover;
+    object-position: center;
     display: block;
     border-radius: var(--box-radius-xs);
 }
@@ -331,15 +332,13 @@
 .gallery-update-title {
     font-size: 0.96rem;
     line-height: 1.35;
-    margin: 0 0 0.3rem;
+    margin: 0 0 0.18rem;
 }
 
 .gallery-update-owner {
-    display: flex;
-    align-items: baseline;
-    gap: 0.35rem;
-    margin: 0 0 0.16rem;
-    font-size: 0.96rem;
+    display: block;
+    margin: 0 0 0.18rem;
+    font-size: 0.84rem;
     line-height: 1.35;
     white-space: nowrap;
     min-width: 0;
@@ -367,13 +366,26 @@
 }
 
 .gallery-update-owner em {
-    flex: 1 1 auto;
+    display: inline-block;
+    max-width: 100%;
     font-style: italic;
-    font-size: calc(1em - 1pt);
-    min-width: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+.dash-widget[data-widget-type="archive_updates"][data-card-style="archive-strip"] .widget-media-overlay-title,
+.dash-widget[data-widget-type="archive_updates"][data-card-style="archive-panel"] .widget-media-overlay-title {
+    display: none;
+}
+
+.dash-widget[data-widget-type="archive_updates"][data-card-style="archive-strip"] .gallery-update-title,
+.dash-widget[data-widget-type="archive_updates"][data-card-style="archive-panel"] .gallery-update-title,
+.dash-widget[data-widget-type="archive_updates"][data-card-style="archive-strip"] .gallery-update-owner,
+.dash-widget[data-widget-type="archive_updates"][data-card-style="archive-panel"] .gallery-update-owner,
+.dash-widget[data-widget-type="archive_updates"][data-card-style="archive-strip"] .gallery-update-body .meta,
+.dash-widget[data-widget-type="archive_updates"][data-card-style="archive-panel"] .gallery-update-body .meta {
+    font-size: calc(1em - 1pt);
 }
 
 .gallery-update-body .meta,
@@ -1055,21 +1067,19 @@
     font-size: 0.95rem;
 }
 
-/* Shared fixed-size media cards used by overlay title styles. The 9:16
-   landscape label follows the requested product naming, but the rendered
-   card uses a landscape 16:9 crop. */
+/* Shared fixed-size media cards used by overlay title styles. */
 .dash-widget[data-card-style="landscape-4x3"] {
-    --widget-overlay-card-width: 140px;
+    --widget-overlay-card-width: var(--photo-thumb-4x3-width);
     --widget-overlay-card-ratio: 4 / 3;
 }
 
 .dash-widget[data-card-style="landscape-9x16"] {
-    --widget-overlay-card-width: 187px;
+    --widget-overlay-card-width: var(--photo-thumb-16x9-width);
     --widget-overlay-card-ratio: 16 / 9;
 }
 
 .dash-widget[data-card-style="portrait-3x4"] {
-    --widget-overlay-card-width: 105px;
+    --widget-overlay-card-width: var(--photo-thumb-3x4-width);
     --widget-overlay-card-ratio: 3 / 4;
 }
 

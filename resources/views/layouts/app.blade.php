@@ -243,7 +243,7 @@
                 @auth
                     <span class="nav-user">
                         <a class="nav-user-link nav-user-avatar-link" href="{{ route('account.edit') }}" aria-label="Open profile" title="{{ $avatarTooltip }}">
-                            <img class="avatar avatar-sm" src="{{ auth()->user()->avatarUrl(48) }}" alt="{{ auth()->user()->display_name }} avatar">
+                            <img class="avatar avatar-sm" src="{{ auth()->user()->avatarUrl(56) }}" alt="{{ auth()->user()->display_name }} avatar">
                         </a>
                     </span>
                 @endauth

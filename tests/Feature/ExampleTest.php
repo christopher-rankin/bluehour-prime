@@ -673,7 +673,12 @@ class ExampleTest extends TestCase
         $this->assertDatabaseHas('widget_card_styles', [
             'widget_type' => 'archive_updates',
             'slug' => 'archive-strip',
-            'label' => 'Archive Strip',
+            'label' => '4:3 Preview - Horizontal',
+        ]);
+        $this->assertDatabaseHas('widget_card_styles', [
+            'widget_type' => 'archive_updates',
+            'slug' => 'archive-panel',
+            'label' => '4:3 Preview - Vertical',
         ]);
         $this->assertDatabaseHas('widget_card_styles', [
             'widget_type' => 'archive_updates',
