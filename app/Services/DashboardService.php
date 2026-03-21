@@ -762,7 +762,7 @@ class DashboardService
             ->with([
                 'gallery:id,title,slug,visibility,owner_user_id,owner_user_uuid_v7,preview_image_mime_type,preview_image_size_bytes,uuid_v7',
                 'gallery.owner:id,uuid_v7,display_name',
-                'image:id,owner_user_id,owner_user_uuid_v7,original_filename,created_at,uuid_v7',
+                'image:id,owner_user_id,owner_user_uuid_v7,original_filename,width,height,created_at,uuid_v7',
                 'image.owner:id,uuid_v7,display_name',
                 'image.variants:id,image_uuid_v7,variant_type,stored_filename',
             ])
@@ -1123,7 +1123,9 @@ class DashboardService
             $query = $this->manageableImageListingQuery($user)
                 ->whereDoesntHave('themeBackgroundAssets')
                 ->with([
+                    'owner:id,uuid_v7,display_name',
                     'galleryImages.gallery:id,title,slug,uuid_v7',
+                    'galleryImages.gallery.owner:id,uuid_v7,display_name',
                 ])
                 ->latest();
 
@@ -1137,7 +1139,7 @@ class DashboardService
                 });
             }
 
-            $images = $query->limit(60)->get();
+            $images = $this->managedImageCardPayloads($query->limit(60)->get());
         }
 
         return [
@@ -1276,7 +1278,7 @@ class DashboardService
 
             $images = GalleryImage::query()
                 ->with([
-                    'image:id,owner_user_id,owner_user_uuid_v7,original_filename,created_at,uuid_v7',
+                    'image:id,owner_user_id,owner_user_uuid_v7,original_filename,width,height,created_at,uuid_v7',
                     'image.owner:id,uuid_v7,display_name',
                     'image.variants:id,image_uuid_v7,variant_type,stored_filename',
                 ])
@@ -1386,11 +1388,37 @@ class DashboardService
 
     private function myImagesPayload(User $user): Collection
     {
-        return $this->manageableImageListingQuery($user)
+        return $this->managedImageCardPayloads(
+            $this->manageableImageListingQuery($user)
             ->whereDoesntHave('themeBackgroundAssets')
+            ->with([
+                'owner:id,uuid_v7,display_name',
+                'galleryImages.gallery:id,title,slug,uuid_v7',
+                'galleryImages.gallery.owner:id,uuid_v7,display_name',
+            ])
             ->latest()
             ->limit(500)
-            ->get();
+            ->get()
+        );
+    }
+
+    private function managedImageCardPayloads(Collection $images): Collection
+    {
+        $ratingMap = $this->imageRatingSummaryMap($images);
+
+        return $images
+            ->map(function (Image $image) use ($ratingMap): array {
+                $galleries = $this->orderedImageGalleries($image);
+                $ratingSummary = $this->ratingSummaryForImage($image, $ratingMap);
+
+                return [
+                    'image' => $image,
+                    'tooltip' => $this->imageTooltip($image, $galleries->first(), $ratingSummary),
+                    'dimensions' => $this->formattedImageDimensions($image),
+                    'gallery_titles' => $galleries->pluck('title')->filter()->values(),
+                ];
+            })
+            ->values();
     }
 
     private function manageableImageListingQuery(User $user, bool $trashed = false): Builder
@@ -1433,7 +1461,7 @@ class DashboardService
             ->with([
                 'gallery:id,title,slug,visibility,owner_user_id,owner_user_uuid_v7,preview_image_mime_type,preview_image_size_bytes,uuid_v7',
                 'gallery.owner:id,uuid_v7,display_name',
-                'image:id,owner_user_id,owner_user_uuid_v7,original_filename,created_at,uuid_v7',
+                'image:id,owner_user_id,owner_user_uuid_v7,original_filename,width,height,created_at,uuid_v7',
                 'image.owner:id,uuid_v7,display_name',
                 'image.variants:id,image_uuid_v7,variant_type,stored_filename',
             ])
@@ -1554,18 +1582,40 @@ class DashboardService
         $filename = $image?->original_filename ?: 'Image';
         $galleryTitle = $gallery?->title ?: 'Unknown archive';
         $owner = $image?->owner?->display_name ?: $gallery?->owner?->display_name ?: 'Unknown owner';
-        $dimensions = $image ? $image->width.'x'.$image->height : 'Unknown size';
+        $dimensions = $this->formattedImageDimensions($image);
         $ratingText = $ratingSummary['count'] > 0
             ? ('Average rating: '.$ratingSummary['stars'].' '.number_format((float) $ratingSummary['average'], 2).' ('.$ratingSummary['count'].')')
             : 'No ratings yet';
 
-        return implode(' | ', [
+        return implode("\n", [
             'Image: '.$filename,
             'Archive: '.$galleryTitle,
             'Owner: '.$owner,
             'Dimensions: '.$dimensions,
             $ratingText,
         ]);
+    }
+
+    private function orderedImageGalleries(Image $image): Collection
+    {
+        return $image->galleryImages
+            ->map(fn (GalleryImage $galleryImage): ?Gallery => $galleryImage->gallery)
+            ->filter()
+            ->unique(fn (Gallery $gallery): int => (int) $gallery->id)
+            ->sortBy(fn (Gallery $gallery): string => Str::lower($gallery->title ?? ''))
+            ->values();
+    }
+
+    private function formattedImageDimensions(?Image $image): string
+    {
+        $width = (int) ($image?->width ?? 0);
+        $height = (int) ($image?->height ?? 0);
+
+        if ($width <= 0 || $height <= 0) {
+            return 'Unknown size';
+        }
+
+        return $width.'x'.$height;
     }
 
     private function normalizeUuidV7(mixed $uuid): ?string

@@ -39,13 +39,12 @@
     @else
         <p class="meta image-search-results-count">{{ $resultCount }} result{{ $resultCount === 1 ? '' : 's' }}</p>
         <div class="recent-upload-grid image-search-results" data-managed-image-grid>
-            @foreach ($images as $image)
+            @foreach ($images as $entry)
                 @php
-                    $galleryTitles = $image->galleryImages
-                        ->map(fn ($galleryImage) => $galleryImage->gallery?->title)
-                        ->filter()
-                        ->unique()
-                        ->values();
+                    $image = $entry['image'];
+                    $tooltip = $entry['tooltip'] ?? $image->original_filename;
+                    $dimensions = $entry['dimensions'] ?? 'Unknown size';
+                    $galleryTitles = collect($entry['gallery_titles'] ?? []);
                 @endphp
                 <article class="recent-upload-card">
                     <div class="recent-upload-thumb-shell">
@@ -66,17 +65,18 @@
                             class="recent-upload-thumb"
                             src="{{ route('library.images.thumb', $image) }}"
                             alt="{{ $image->original_filename }}"
+                            title="{{ $tooltip }}"
                             loading="lazy"
                             decoding="async"
                             fetchpriority="low"
                         >
                     </div>
                     <div class="recent-upload-body">
-                        <h3 class="recent-upload-title">{{ $image->original_filename }}</h3>
+                        <h3 class="recent-upload-title" title="{{ $tooltip }}">{{ $image->original_filename }}</h3>
                         @if ($galleryTitles->isNotEmpty())
                             <p class="meta">In {{ $galleryTitles->join(', ') }}</p>
                         @endif
-                        <p class="meta">{{ $image->width }}x{{ $image->height }}</p>
+                        <p class="meta">{{ $dimensions }}</p>
                         <div class="card-actions">
                             <a class="btn-link" href="{{ route('library.images.galleries.edit', $image) }}">Manage Archive Entries</a>
                         </div>

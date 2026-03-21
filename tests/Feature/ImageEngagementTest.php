@@ -52,7 +52,9 @@ class ImageEngagementTest extends TestCase
         $this->assertStringContainsString('Image: '.$image->original_filename, $html);
         $this->assertStringContainsString('Owner: '.$user->display_name, $html);
         $this->assertStringContainsString('Archive: '.$gallery->title, $html);
+        $this->assertStringContainsString('Dimensions: 1200x800', $html);
         $this->assertStringContainsString('Average rating: ★★★★☆', html_entity_decode($html, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        $this->assertStringNotContainsString(' | Archive: '.$gallery->title, $html);
 
         $image->refresh();
         $this->assertSame(1, data_get($image->metadata_json, '_bluehour.view_count'));
@@ -126,6 +128,24 @@ class ImageEngagementTest extends TestCase
         $response->assertSee('Average rating: ★★★★★', false);
         $response->assertSee('Archive: '.$gallery->title, false);
         $response->assertSee('Owner: '.$user->display_name, false);
+        $response->assertSee('Dimensions: 1200x800', false);
+        $response->assertDontSee(' | Archive: '.$gallery->title, false);
+    }
+
+    public function test_my_images_page_widgets_include_multiline_tooltips_with_dimensions(): void
+    {
+        [$user, $gallery, $image] = $this->seedViewableImage();
+
+        $response = $this->actingAs($user)->get(route('library.index', [
+            'search_title' => 'observation',
+        ]));
+
+        $response->assertOk();
+        $response->assertSee('Image: '.$image->original_filename, false);
+        $response->assertSee('Archive: '.$gallery->title, false);
+        $response->assertSee('Owner: '.$user->display_name, false);
+        $response->assertSee('Dimensions: 1200x800', false);
+        $response->assertDontSee(' | Archive: '.$gallery->title, false);
     }
 
     /**
