@@ -23,6 +23,10 @@
         data-row-height="7"
         data-grid-gap="6"
         data-grid-version="3"
+        data-page-id="{{ $dashboardPageId ?? '' }}"
+        data-layout-id="{{ $dashboardLayoutId ?? '' }}"
+        data-page-context='@json($dashboardPageContext ?? [])'
+        data-event-catalog='@json($dashboardEventCatalog ?? [])'
         data-storage-key="bluehour-atlas-dashboard-{{ auth()->id() ?? 'guest' }}-{{ $dashboardStorageKeySuffix }}"
         data-default-layout='@json($dashboardDefaultLayout)'
         data-initial-layout='@json($dashboardLayout)'
@@ -77,7 +81,9 @@
                         'manageableGalleries' => $manageableGalleries,
                         'recentUploads' => $recentUploads,
                         'myArchives' => $myArchives,
+                        'archiveSelector' => $archiveSelector,
                         'myImagesGrid' => $myImagesGrid,
+                        'imageInspector' => $imageInspector,
                         'imageSearch' => $imageSearch,
                     ])
                 </div>
@@ -102,9 +108,31 @@
                 'manageableGalleries' => $manageableGalleries,
                 'recentUploads' => $recentUploads,
                 'myArchives' => $myArchives,
+                'archiveSelector' => $archiveSelector,
                 'myImagesGrid' => $myImagesGrid,
+                'imageInspector' => $imageInspector,
                 'imageSearch' => $imageSearch,
             ])
         </div>
     </template>
 @endforeach
+
+@if (($dashboardPageId ?? null) === 'my-images')
+    <details class="widget-runtime-debug" data-widget-runtime-debug hidden>
+        <summary>Widget Runtime Debug</summary>
+        <div class="widget-runtime-debug-grid">
+            <section>
+                <h4>Shared Context</h4>
+                <pre data-widget-runtime-debug-context>{}</pre>
+            </section>
+            <section>
+                <h4>Recent Events</h4>
+                <pre data-widget-runtime-debug-events>[]</pre>
+            </section>
+            <section>
+                <h4>Registered Widgets</h4>
+                <pre data-widget-runtime-debug-registry>[]</pre>
+            </section>
+        </div>
+    </details>
+@endif

@@ -99,6 +99,17 @@ class DashboardService
             'has_refresh' => false,
             'single_instance' => true,
         ],
+        'archive_selector' => [
+            'title' => 'Archive Selector',
+            'defaultW' => 16,
+            'defaultH' => 20,
+            'minW' => 10,
+            'minH' => 14,
+            'order' => 35,
+            'has_settings' => false,
+            'has_refresh' => false,
+            'single_instance' => true,
+        ],
         'archive_viewer' => [
             'title' => 'Archive Viewer',
             'defaultW' => 24,
@@ -143,6 +154,17 @@ class DashboardService
             'has_refresh' => false,
             'single_instance' => true,
         ],
+        'image_inspector' => [
+            'title' => 'Image Inspector',
+            'defaultW' => 16,
+            'defaultH' => 28,
+            'minW' => 10,
+            'minH' => 16,
+            'order' => 75,
+            'has_settings' => false,
+            'has_refresh' => false,
+            'single_instance' => true,
+        ],
         'image_search' => [
             'title' => 'Image Search',
             'defaultW' => 16,
@@ -166,7 +188,9 @@ class DashboardService
             'my_archives',
         ],
         self::PAGE_MY_IMAGES => [
+            'archive_selector',
             'my_images_grid',
+            'image_inspector',
             'image_search',
             'quick_upload',
             'recent_uploads',
@@ -184,10 +208,37 @@ class DashboardService
             ['id' => 'recent_uploads-1', 'type' => 'recent_uploads', 'x' => 0, 'y' => 16, 'w' => 48, 'h' => 28, 'grid_version' => self::GRID_VERSION],
         ],
         self::PAGE_MY_IMAGES => [
-            ['id' => 'my_images_grid-1', 'type' => 'my_images_grid', 'x' => 0, 'y' => 0, 'w' => 32, 'h' => 48, 'grid_version' => self::GRID_VERSION],
-            ['id' => 'image_search-1', 'type' => 'image_search', 'x' => 32, 'y' => 0, 'w' => 16, 'h' => 14, 'grid_version' => self::GRID_VERSION],
-            ['id' => 'quick_upload-1', 'type' => 'quick_upload', 'x' => 32, 'y' => 14, 'w' => 16, 'h' => 14, 'grid_version' => self::GRID_VERSION],
-            ['id' => 'recent_uploads-1', 'type' => 'recent_uploads', 'x' => 32, 'y' => 28, 'w' => 16, 'h' => 20, 'grid_version' => self::GRID_VERSION],
+            ['id' => 'archive_selector-1', 'type' => 'archive_selector', 'x' => 0, 'y' => 0, 'w' => 16, 'h' => 20, 'grid_version' => self::GRID_VERSION],
+            ['id' => 'image_search-1', 'type' => 'image_search', 'x' => 0, 'y' => 20, 'w' => 16, 'h' => 14, 'grid_version' => self::GRID_VERSION],
+            ['id' => 'image_inspector-1', 'type' => 'image_inspector', 'x' => 0, 'y' => 34, 'w' => 16, 'h' => 24, 'grid_version' => self::GRID_VERSION],
+            ['id' => 'my_images_grid-1', 'type' => 'my_images_grid', 'x' => 16, 'y' => 0, 'w' => 32, 'h' => 58, 'grid_version' => self::GRID_VERSION],
+            ['id' => 'quick_upload-1', 'type' => 'quick_upload', 'x' => 0, 'y' => 58, 'w' => 16, 'h' => 14, 'grid_version' => self::GRID_VERSION],
+            ['id' => 'recent_uploads-1', 'type' => 'recent_uploads', 'x' => 16, 'y' => 58, 'w' => 32, 'h' => 20, 'grid_version' => self::GRID_VERSION],
+        ],
+    ];
+
+    private const PAGE_EVENT_CATALOGS = [
+        self::PAGE_MY_IMAGES => [
+            'archive.selected',
+            'archive.cleared',
+            'archive.created',
+            'archive.updated',
+            'image.selected',
+            'image.cleared',
+            'image.multiselect.changed',
+            'search.submitted',
+            'search.cleared',
+            'filters.changed',
+            'upload.started',
+            'upload.progress',
+            'upload.completed',
+            'upload.failed',
+            'batch.assignArchive.started',
+            'batch.assignArchive.completed',
+            'batch.delete.completed',
+            'batch.tag.completed',
+            'images.refresh.requested',
+            'images.refreshed',
         ],
     ];
 
@@ -343,10 +394,10 @@ class DashboardService
             ->all();
 
         if (count($defaultLayout) > 0) {
-            return $defaultLayout;
+            return $this->augmentLayoutForPage($pageKey, $defaultLayout, $allowedTypes);
         }
 
-        return $this->fallbackDefaultLayout($allowedTypes);
+        return $this->augmentLayoutForPage($pageKey, $this->fallbackDefaultLayout($allowedTypes), $allowedTypes);
     }
 
     public function effectiveDashboardLayout(User $user, string $pageKey): array
@@ -366,7 +417,7 @@ class DashboardService
             return $this->defaultLayoutForPage($pageKey);
         }
 
-        return $layout;
+        return $this->augmentLayoutForPage($pageKey, $layout, $this->availableWidgetTypes($pageKey));
     }
 
     public function dashboardViewData(User $user, string $pageKey, array $context = []): array
@@ -377,6 +428,10 @@ class DashboardService
         return [
             'dashboardPageKey' => $pageKey,
             'dashboardPageLabel' => $this->pageLabel($pageKey),
+            'dashboardPageId' => $this->pageIdentifier($pageKey),
+            'dashboardLayoutId' => $this->pageLayoutIdentifier($user, $pageKey),
+            'dashboardPageContext' => $this->initialPageContext($user, $pageKey, $context),
+            'dashboardEventCatalog' => self::PAGE_EVENT_CATALOGS[$pageKey] ?? [],
             'dashboardStorageKeySuffix' => $this->pageDefinition($pageKey)['storage_suffix'],
             'dashboardLayout' => $this->effectiveDashboardLayout($user, $pageKey),
             'dashboardDefaultLayout' => $this->defaultLayoutForPage($pageKey),
@@ -394,7 +449,9 @@ class DashboardService
             'recentUploads' => $this->recentUploadLinks($user, $this->singleInstanceWidgetSettings($widgetPreferences, 'recent_uploads')),
             'quickUploadDrafts' => $this->quickUploadDrafts($user),
             'myArchives' => $this->myArchivesPayload($user, ['archive_source' => 'private']),
+            'archiveSelector' => $this->archiveSelectorPayload($user),
             'myImagesGrid' => $this->myImagesPayload($user),
+            'imageInspector' => $this->imageInspectorPayload(),
             'imageSearch' => $context['imageSearch'] ?? $this->buildImageSearchPayload($user),
         ];
     }
@@ -433,6 +490,69 @@ class DashboardService
         }
 
         return null;
+    }
+
+    private function pageIdentifier(string $pageKey): string
+    {
+        return str_replace('_', '-', $pageKey);
+    }
+
+    private function pageLayoutIdentifier(User $user, string $pageKey): string
+    {
+        $layoutId = DashboardLayout::query()
+            ->where('user_uuid_v7', $user->uuid_v7)
+            ->where('page_key', $pageKey)
+            ->value('id');
+
+        return $layoutId
+            ? 'user-layout-'.$layoutId
+            : 'default-layout-'.$this->pageIdentifier($pageKey).'-'.$user->id;
+    }
+
+    private function initialPageContext(User $user, string $pageKey, array $context = []): array
+    {
+        if ($pageKey !== self::PAGE_MY_IMAGES) {
+            return [];
+        }
+
+        $imageSearch = $context['imageSearch'] ?? $this->buildImageSearchPayload($user);
+        $archiveId = isset($imageSearch['gallery_id']) ? (int) $imageSearch['gallery_id'] : null;
+        $searchText = trim((string) ($imageSearch['title'] ?? ''));
+
+        return [
+            'page' => [
+                'id' => $this->pageIdentifier($pageKey),
+                'layoutId' => $this->pageLayoutIdentifier($user, $pageKey),
+            ],
+            'selection' => [
+                'archiveId' => $archiveId ?: null,
+                'imageId' => null,
+                'imageIds' => [],
+            ],
+            'search' => [
+                'text' => $searchText,
+                'archiveId' => $archiveId ?: null,
+                'filters' => [
+                    'extensions' => [],
+                    'filenameContains' => $searchText,
+                    'dateTakenFrom' => null,
+                    'dateTakenTo' => null,
+                    'cameraModel' => [],
+                    'lensModel' => [],
+                    'tags' => [],
+                ],
+            ],
+            'view' => [
+                'sortBy' => 'date_uploaded',
+                'sortDirection' => 'desc',
+                'page' => 1,
+                'pageSize' => 50,
+                'layoutMode' => 'grid',
+            ],
+            'upload' => [
+                'targetArchiveId' => null,
+            ],
+        ];
     }
 
     public function widgetMarkup(User $user, string $pageKey, string $type, array $context = []): ?array
@@ -587,6 +707,12 @@ class DashboardService
             ])->render();
         }
 
+        if ($widgetType === 'archive_selector') {
+            return view('library.widgets.archive-selector', [
+                'archives' => $this->archiveSelectorPayload($user),
+            ])->render();
+        }
+
         if ($widgetType === 'gallery_updates') {
             return view('home.widgets.archive-updates', [
                 'galleryUpdates' => $this->galleryUpdatesPayload($user, (array) ($preference['settings'] ?? [])),
@@ -627,6 +753,12 @@ class DashboardService
         if ($widgetType === 'my_images_grid') {
             return view('library.widgets.my-images-grid', [
                 'images' => $this->myImagesPayload($user),
+            ])->render();
+        }
+
+        if ($widgetType === 'image_inspector') {
+            return view('library.widgets.image-inspector', [
+                'imageInspector' => $this->imageInspectorPayload(),
             ])->render();
         }
 
@@ -695,6 +827,42 @@ class DashboardService
             if (count($layout) >= 3) {
                 break;
             }
+        }
+
+        return $layout;
+    }
+
+    private function augmentLayoutForPage(string $pageKey, array $layout, array $allowedTypes): array
+    {
+        if ($pageKey !== self::PAGE_MY_IMAGES) {
+            return $layout;
+        }
+
+        $requiredWidgets = ['archive_selector', 'image_inspector'];
+        $presentTypes = collect($layout)->pluck('type')->filter()->all();
+        $nextY = collect($layout)
+            ->map(fn (array $widget): int => (int) ($widget['y'] ?? 0) + (int) ($widget['h'] ?? 0))
+            ->max() ?? 0;
+
+        foreach ($requiredWidgets as $widgetType) {
+            if (! in_array($widgetType, $allowedTypes, true) || in_array($widgetType, $presentTypes, true)) {
+                continue;
+            }
+
+            $definition = self::WIDGET_DEFINITIONS[$widgetType] ?? null;
+            if (! $definition) {
+                continue;
+            }
+
+            $layout[] = [
+                'id' => $widgetType.'-poc',
+                'type' => $widgetType,
+                'x' => $widgetType === 'archive_selector' ? 0 : 24,
+                'y' => $nextY,
+                'w' => $widgetType === 'archive_selector' ? 24 : 24,
+                'h' => (int) ($definition['defaultH'] ?? 16),
+                'grid_version' => self::GRID_VERSION,
+            ];
         }
 
         return $layout;
@@ -1386,6 +1554,55 @@ class DashboardService
             ->get();
     }
 
+    private function archiveSelectorPayload(User $user): Collection
+    {
+        return $this->manageableGalleriesQuery($user)
+            ->select([
+                'id',
+                'uuid_v7',
+                'title',
+                'slug',
+                'visibility',
+                'preview_image_mime_type',
+                'preview_image_size_bytes',
+                'updated_at',
+            ])
+            ->withCount([
+                'galleryImages as image_count' => function (Builder $query): void {
+                    $query->whereHas('image');
+                },
+            ])
+            ->orderBy('title')
+            ->get()
+            ->map(function (Gallery $gallery): array {
+                $visibilityLabel = $gallery->visibility === 'public' ? 'Public archive' : 'Private archive';
+
+                return [
+                    'id' => (int) $gallery->id,
+                    'title' => $gallery->title,
+                    'slug' => $gallery->slug,
+                    'visibility' => $gallery->visibility,
+                    'visibility_label' => $visibilityLabel,
+                    'image_count' => (int) ($gallery->image_count ?? 0),
+                    'preview_url' => $gallery->hasPreviewImage() ? route('galleries.preview', $gallery) : null,
+                    'tooltip' => implode("\n", [
+                        'Archive: '.$gallery->title,
+                        'Visibility: '.$visibilityLabel,
+                        'Images: '.(int) ($gallery->image_count ?? 0),
+                        'Updated: '.($gallery->updated_at?->diffForHumans() ?? 'recently'),
+                    ]),
+                ];
+            })
+            ->values();
+    }
+
+    private function imageInspectorPayload(): array
+    {
+        return [
+            'empty_message' => 'Select an image to inspect it here.',
+        ];
+    }
+
     private function myImagesPayload(User $user): Collection
     {
         return $this->managedImageCardPayloads(
@@ -1415,7 +1632,16 @@ class DashboardService
                     'image' => $image,
                     'tooltip' => $this->imageTooltip($image, $galleries->first(), $ratingSummary),
                     'dimensions' => $this->formattedImageDimensions($image),
+                    'image_id' => (int) $image->id,
+                    'image_uuid_v7' => $image->uuid_v7_text,
+                    'thumb_url' => route('library.images.thumb', $image),
+                    'manage_url' => route('library.images.galleries.edit', $image),
+                    'delete_url' => route('library.images.destroy', $image),
                     'gallery_titles' => $galleries->pluck('title')->filter()->values(),
+                    'gallery_ids' => $galleries->pluck('id')->map(fn ($id): int => (int) $id)->values()->all(),
+                    'owner_name' => $image->owner?->display_name ?: 'Unknown owner',
+                    'uploaded_at_iso' => $image->created_at?->toIso8601String(),
+                    'uploaded_at_label' => $image->created_at?->diffForHumans() ?? 'recently',
                 ];
             })
             ->values();

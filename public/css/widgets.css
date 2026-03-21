@@ -1228,3 +1228,180 @@
 .dash-widget[data-widget-type="image_of_day"][data-card-style="portrait-3x4"] .image-of-day-body {
     display: none;
 }
+
+.archive-selector-widget,
+.image-inspector-widget {
+    display: grid;
+    gap: 0.75rem;
+    min-height: 100%;
+    align-content: start;
+}
+
+.archive-selector-toolbar {
+    display: grid;
+    gap: 0.55rem;
+}
+
+.archive-selector-filter {
+    display: grid;
+    gap: 0.3rem;
+}
+
+.archive-selector-filter input {
+    width: 100%;
+}
+
+.archive-selector-clear,
+.image-inspector-clear {
+    justify-self: start;
+}
+
+.archive-selector-list {
+    display: grid;
+    gap: 0.55rem;
+    align-content: start;
+    max-height: 100%;
+    overflow: auto;
+    padding-right: 0.15rem;
+}
+
+.archive-selector-item {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 0.65rem;
+    align-items: center;
+    width: 100%;
+    padding: 0.5rem;
+    text-align: left;
+    border: 1px solid var(--border);
+    border-radius: var(--box-radius-md);
+    background: color-mix(in srgb, var(--card) 94%, white 6%);
+    color: inherit;
+    box-shadow: none;
+}
+
+.archive-selector-item:hover,
+.archive-selector-item:focus-visible,
+.archive-selector-item.is-selected {
+    border-color: color-mix(in srgb, var(--accent) 62%, white 38%);
+    background: color-mix(in srgb, var(--card) 82%, var(--accent) 18%);
+    box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.archive-selector-item[hidden] {
+    display: none !important;
+}
+
+.archive-selector-thumb {
+    display: block;
+    width: 64px;
+    height: 48px;
+    border: 1px solid var(--border);
+    border-radius: var(--box-radius-sm);
+    overflow: hidden;
+    background: color-mix(in srgb, var(--card) 88%, black 12%);
+}
+
+.archive-selector-thumb img,
+.archive-selector-thumb .archive-ghost-thumb {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.archive-ghost-thumb--selector .archive-ghost-thumb-logo {
+    width: min(52%, 34px);
+}
+
+.archive-selector-copy {
+    min-width: 0;
+    display: grid;
+    gap: 0.16rem;
+}
+
+.archive-selector-name {
+    font-weight: 700;
+    line-height: 1.25;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.image-inspector-empty {
+    padding: 0.2rem 0;
+}
+
+.image-inspector-card {
+    display: grid;
+    gap: 0.75rem;
+    align-content: start;
+}
+
+.image-inspector-thumb-shell {
+    border: 1px solid var(--border);
+    border-radius: var(--box-radius-lg);
+    overflow: hidden;
+    background: color-mix(in srgb, var(--card) 88%, black 12%);
+}
+
+.image-inspector-thumb {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+}
+
+.image-inspector-copy {
+    display: grid;
+    gap: 0.18rem;
+}
+
+.image-inspector-title {
+    margin: 0 0 0.18rem;
+    line-height: 1.25;
+    word-break: break-word;
+}
+
+.image-inspector-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+}
+
+.widget-runtime-debug {
+    margin-top: 1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--box-radius-md);
+    background: var(--card);
+    padding: 0.85rem;
+}
+
+.widget-runtime-debug summary {
+    cursor: pointer;
+    font-weight: 700;
+}
+
+.widget-runtime-debug-grid {
+    display: grid;
+    gap: 0.9rem;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    margin-top: 0.8rem;
+}
+
+.widget-runtime-debug-grid h4 {
+    margin: 0 0 0.4rem;
+}
+
+.widget-runtime-debug-grid pre {
+    margin: 0;
+    max-height: 260px;
+    overflow: auto;
+    padding: 0.7rem;
+    border: 1px solid var(--border);
+    border-radius: var(--box-radius-sm);
+    background: color-mix(in srgb, var(--page-bg) 82%, black 18%);
+    font-size: 0.76rem;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    word-break: break-word;
+}

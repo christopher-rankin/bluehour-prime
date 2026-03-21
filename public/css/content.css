@@ -1292,6 +1292,45 @@ p {
     position: relative;
 }
 
+.library-thumb-select {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+.library-thumb-select:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--accent) 72%, white 28%);
+    outline-offset: 3px;
+    border-radius: var(--box-radius-sm);
+}
+
+.managed-image-card {
+    transition:
+        border-color 180ms ease,
+        box-shadow 180ms ease,
+        transform 180ms ease,
+        opacity 160ms ease;
+}
+
+.managed-image-card.is-page-selected {
+    border-color: color-mix(in srgb, var(--accent) 70%, white 30%);
+    box-shadow:
+        0 0 0 1px color-mix(in srgb, var(--accent) 52%, transparent),
+        0 0 20px color-mix(in srgb, var(--accent) 28%, transparent);
+    transform: translateY(-1px);
+}
+
+.managed-image-card[hidden] {
+    display: none !important;
+}
+
+.managed-image-grid-summary {
+    margin: 0 0 0.7rem;
+}
+
 .library-thumb-delete-form,
 .library-thumb-restore-form {
     position: absolute;

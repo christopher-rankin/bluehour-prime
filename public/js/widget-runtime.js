@@ -1,0 +1,960 @@
+(function () {
+    function isPlainObject(value) {
+        return value !== null && typeof value === 'object' && !Array.isArray(value);
+    }
+
+    function cloneValue(value) {
+        if (Array.isArray(value)) {
+            return value.map(cloneValue);
+        }
+
+        if (isPlainObject(value)) {
+            return Object.keys(value).reduce(function (result, key) {
+                result[key] = cloneValue(value[key]);
+                return result;
+            }, {});
+        }
+
+        return value;
+    }
+
+    function deepEqual(a, b) {
+        if (a === b) {
+            return true;
+        }
+
+        if (Array.isArray(a) && Array.isArray(b)) {
+            if (a.length !== b.length) {
+                return false;
+            }
+
+            return a.every(function (entry, index) {
+                return deepEqual(entry, b[index]);
+            });
+        }
+
+        if (isPlainObject(a) && isPlainObject(b)) {
+            const keys = new Set(Object.keys(a).concat(Object.keys(b)));
+
+            return Array.from(keys).every(function (key) {
+                return deepEqual(a[key], b[key]);
+            });
+        }
+
+        return false;
+    }
+
+    function mergeDeep(target, patch) {
+        if (Array.isArray(patch)) {
+            return patch.map(cloneValue);
+        }
+
+        if (!isPlainObject(patch)) {
+            return cloneValue(patch);
+        }
+
+        const base = isPlainObject(target) ? cloneValue(target) : {};
+
+        Object.keys(patch).forEach(function (key) {
+            const nextValue = patch[key];
+            if (isPlainObject(nextValue) && isPlainObject(base[key])) {
+                base[key] = mergeDeep(base[key], nextValue);
+                return;
+            }
+
+            base[key] = mergeDeep(base[key], nextValue);
+        });
+
+        return base;
+    }
+
+    function collectChangedPaths(previousValue, nextValue, basePath, changedPaths) {
+        if (deepEqual(previousValue, nextValue)) {
+            return;
+        }
+
+        if (!isPlainObject(previousValue) || !isPlainObject(nextValue)) {
+            if (basePath) {
+                changedPaths.add(basePath);
+            }
+            return;
+        }
+
+        const keys = new Set(Object.keys(previousValue).concat(Object.keys(nextValue)));
+        keys.forEach(function (key) {
+            const childPath = basePath ? basePath + '.' + key : key;
+            collectChangedPaths(previousValue[key], nextValue[key], childPath, changedPaths);
+        });
+    }
+
+    function getValueAtPath(source, path) {
+        if (!path) {
+            return source;
+        }
+
+        return String(path).split('.').reduce(function (value, key) {
+            if (value === null || value === undefined) {
+                return undefined;
+            }
+
+            return value[key];
+        }, source);
+    }
+
+    function pathIntersects(subscribedPath, changedPath) {
+        return subscribedPath === changedPath
+            || subscribedPath.indexOf(changedPath + '.') === 0
+            || changedPath.indexOf(subscribedPath + '.') === 0;
+    }
+
+    function widgetIdForElement(element) {
+        return element.closest('.dash-widget')?.dataset.widgetId || '';
+    }
+
+    function parseJsonAttribute(value, fallback) {
+        if (!value) {
+            return fallback;
+        }
+
+        try {
+            return JSON.parse(value);
+        } catch (_error) {
+            return fallback;
+        }
+    }
+
+    class PageContextStore {
+        constructor(pageId, initialState, onChanged) {
+            this.pageId = pageId;
+            this.state = cloneValue(initialState || {});
+            this.onChanged = typeof onChanged === 'function' ? onChanged : function () {};
+            this.subscribers = new Set();
+        }
+
+        getState() {
+            return cloneValue(this.state);
+        }
+
+        get(path) {
+            return cloneValue(getValueAtPath(this.state, path));
+        }
+
+        patch(partial, meta) {
+            if (!isPlainObject(partial) || Object.keys(partial).length === 0) {
+                return [];
+            }
+
+            const previousState = this.getState();
+            const nextState = mergeDeep(this.state, partial);
+            const changedPaths = new Set();
+            collectChangedPaths(this.state, nextState, '', changedPaths);
+            if (changedPaths.size === 0) {
+                return [];
+            }
+
+            this.state = nextState;
+            const changedPathList = Array.from(changedPaths).filter(Boolean);
+            const details = {
+                pageId: this.pageId,
+                sourceWidgetId: meta?.sourceWidgetId || 'runtime.system',
+                changedPaths: changedPathList,
+                previousState: previousState,
+                nextState: this.getState(),
+            };
+
+            this.subscribers.forEach(function (subscriber) {
+                const shouldNotify = subscriber.paths.length === 0
+                    || subscriber.paths.some(function (path) {
+                        return changedPathList.some(function (changedPath) {
+                            return pathIntersects(path, changedPath);
+                        });
+                    });
+
+                if (!shouldNotify) {
+                    return;
+                }
+
+                subscriber.callback(details);
+            });
+
+            this.onChanged(details);
+
+            return changedPathList;
+        }
+
+        subscribe(paths, callback, meta) {
+            const subscriber = {
+                widgetId: meta?.widgetId || '',
+                paths: Array.isArray(paths) ? paths.filter(Boolean) : [],
+                callback: callback,
+            };
+            this.subscribers.add(subscriber);
+
+            return () => {
+                this.subscribers.delete(subscriber);
+            };
+        }
+    }
+
+    class WidgetEventBus {
+        constructor(pageId, onEmitted) {
+            this.pageId = pageId;
+            this.onEmitted = typeof onEmitted === 'function' ? onEmitted : function () {};
+            this.subscribers = new Map();
+            this.recentEvents = [];
+            this.recentSignatures = new Map();
+        }
+
+        subscribe(eventName, callback, meta) {
+            const listeners = this.subscribers.get(eventName) || new Set();
+            const listener = {
+                widgetId: meta?.widgetId || '',
+                callback: callback,
+            };
+
+            listeners.add(listener);
+            this.subscribers.set(eventName, listeners);
+
+            return () => {
+                listeners.delete(listener);
+                if (listeners.size === 0) {
+                    this.subscribers.delete(eventName);
+                }
+            };
+        }
+
+        emit(eventName, payload, meta) {
+            const event = {
+                event: eventName,
+                timestamp: new Date().toISOString(),
+                sourceWidgetId: meta?.sourceWidgetId || 'runtime.system',
+                pageId: this.pageId,
+                payload: cloneValue(payload || {}),
+                correlationId: meta?.correlationId || ('evt-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8)),
+                scope: meta?.scope || 'page',
+                userInitiated: meta?.userInitiated === true,
+            };
+
+            const signature = [
+                event.event,
+                event.sourceWidgetId,
+                JSON.stringify(event.payload || {}),
+            ].join('|');
+            const now = Date.now();
+            const lastSeen = this.recentSignatures.get(signature) || 0;
+
+            if (now - lastSeen < 250) {
+                return null;
+            }
+
+            this.recentSignatures.set(signature, now);
+            this.recentEvents.unshift(event);
+            this.recentEvents = this.recentEvents.slice(0, 25);
+            this.onEmitted(event);
+
+            const listeners = this.subscribers.get(eventName);
+            if (listeners) {
+                listeners.forEach(function (listener) {
+                    listener.callback(cloneValue(event));
+                });
+            }
+
+            return cloneValue(event);
+        }
+
+        getRecentEvents() {
+            return cloneValue(this.recentEvents);
+        }
+    }
+
+    class WidgetRegistry {
+        constructor(pageId, onChanged) {
+            this.pageId = pageId;
+            this.onChanged = typeof onChanged === 'function' ? onChanged : function () {};
+            this.widgets = new Map();
+        }
+
+        register(metadata) {
+            this.widgets.set(metadata.widgetId, cloneValue(metadata));
+            this.onChanged(this.list());
+        }
+
+        unregister(widgetId) {
+            this.widgets.delete(widgetId);
+            this.onChanged(this.list());
+        }
+
+        list() {
+            return Array.from(this.widgets.values()).sort(function (left, right) {
+                return String(left.widgetId).localeCompare(String(right.widgetId));
+            });
+        }
+    }
+
+    class WidgetContract {
+        constructor(runtime, element) {
+            this.runtime = runtime;
+            this.element = element;
+            this.widgetId = widgetIdForElement(element) || element.dataset.pageWidget || ('widget-' + Math.random().toString(36).slice(2, 8));
+            this.widgetType = element.dataset.pageWidget || 'widget';
+            this.localState = {};
+            this.unsubscribers = [];
+        }
+
+        contract() {
+            return {
+                consumedContextPaths: [],
+                producedContextPaths: [],
+                emittedEvents: [],
+                subscribedEvents: [],
+            };
+        }
+
+        mount() {
+            const contract = this.contract();
+
+            this.runtime.registry.register({
+                widgetId: this.widgetId,
+                widgetType: this.widgetType,
+                consumedContextPaths: contract.consumedContextPaths || [],
+                producedContextPaths: contract.producedContextPaths || [],
+                emittedEvents: contract.emittedEvents || [],
+                subscribedEvents: contract.subscribedEvents || [],
+            });
+
+            this.unsubscribers.push(this.runtime.contextStore.subscribe(
+                contract.consumedContextPaths || [],
+                this.onContextChanged.bind(this),
+                { widgetId: this.widgetId }
+            ));
+
+            (contract.subscribedEvents || []).forEach((eventName) => {
+                this.unsubscribers.push(this.runtime.eventBus.subscribe(
+                    eventName,
+                    this.onEvent.bind(this),
+                    { widgetId: this.widgetId }
+                ));
+            });
+
+            this.bindEvents();
+            this.onMount();
+            this.onContextChanged({
+                pageId: this.runtime.pageId,
+                sourceWidgetId: 'runtime.system',
+                changedPaths: [],
+                previousState: this.runtime.contextStore.getState(),
+                nextState: this.runtime.contextStore.getState(),
+            });
+        }
+
+        unmount() {
+            this.unsubscribers.forEach(function (unsubscribe) {
+                if (typeof unsubscribe === 'function') {
+                    unsubscribe();
+                }
+            });
+            this.unsubscribers = [];
+            this.onUnmount();
+            this.runtime.registry.unregister(this.widgetId);
+        }
+
+        setLocalState(partial) {
+            this.localState = mergeDeep(this.localState, partial || {});
+            this.render();
+        }
+
+        readContext(path) {
+            return this.runtime.contextStore.get(path);
+        }
+
+        patchContext(partial) {
+            return this.runtime.contextStore.patch(partial, { sourceWidgetId: this.widgetId });
+        }
+
+        emitEvent(eventName, payload, meta) {
+            return this.runtime.eventBus.emit(eventName, payload, Object.assign({}, meta || {}, {
+                sourceWidgetId: this.widgetId,
+            }));
+        }
+
+        getResource(type, id) {
+            return this.runtime.getResource(type, id);
+        }
+
+        bindEvents() {}
+
+        onMount() {}
+
+        onUnmount() {}
+
+        onRuntimeSync() {}
+
+        onContextChanged() {
+            this.render();
+        }
+
+        onEvent() {
+            this.render();
+        }
+
+        render() {}
+    }
+
+    class ArchiveSelectorWidget extends WidgetContract {
+        contract() {
+            return {
+                consumedContextPaths: ['selection.archiveId'],
+                producedContextPaths: ['selection.archiveId', 'selection.imageId', 'selection.imageIds', 'search.archiveId'],
+                emittedEvents: ['archive.selected', 'archive.cleared'],
+                subscribedEvents: ['images.refreshed'],
+            };
+        }
+
+        bindEvents() {
+            this.filterInput = this.element.querySelector('[data-archive-selector-filter]');
+            this.clearButton = this.element.querySelector('[data-archive-selector-clear]');
+            this.list = this.element.querySelector('[data-archive-selector-list]');
+
+            this.filterInput?.addEventListener('input', () => {
+                this.setLocalState({
+                    filterText: this.filterInput.value || '',
+                });
+            });
+
+            this.clearButton?.addEventListener('click', () => {
+                this.patchContext({
+                    selection: {
+                        archiveId: null,
+                        imageId: null,
+                        imageIds: [],
+                    },
+                    search: {
+                        archiveId: null,
+                    },
+                });
+                this.emitEvent('archive.cleared', {
+                    archiveId: null,
+                }, {
+                    userInitiated: true,
+                });
+            });
+
+            this.list?.addEventListener('click', (event) => {
+                const button = event.target.closest('[data-archive-selector-item]');
+                if (!button) {
+                    return;
+                }
+
+                const archiveId = Number.parseInt(button.dataset.archiveId || '', 10) || null;
+                const currentArchiveId = this.readContext('selection.archiveId');
+
+                if (archiveId && currentArchiveId === archiveId) {
+                    this.clearButton?.click();
+                    return;
+                }
+
+                this.patchContext({
+                    selection: {
+                        archiveId: archiveId,
+                        imageId: null,
+                        imageIds: [],
+                    },
+                    search: {
+                        archiveId: archiveId,
+                    },
+                    view: {
+                        page: 1,
+                    },
+                });
+
+                this.emitEvent('archive.selected', {
+                    archiveId: archiveId,
+                }, {
+                    userInitiated: true,
+                });
+            });
+        }
+
+        onRuntimeSync() {
+            this.list = this.element.querySelector('[data-archive-selector-list]');
+        }
+
+        render() {
+            const selectedArchiveId = this.readContext('selection.archiveId');
+            const filterText = String(this.localState.filterText || '').trim().toLowerCase();
+
+            this.element.querySelectorAll('[data-archive-selector-item]').forEach(function (item) {
+                const archiveId = Number.parseInt(item.dataset.archiveId || '', 10) || null;
+                const archiveTitle = String(item.dataset.archiveTitle || '').toLowerCase();
+                const matchesFilter = filterText === '' || archiveTitle.indexOf(filterText) !== -1;
+
+                item.hidden = !matchesFilter;
+                item.classList.toggle('is-selected', selectedArchiveId !== null && archiveId === selectedArchiveId);
+                item.setAttribute('aria-pressed', archiveId === selectedArchiveId ? 'true' : 'false');
+            });
+        }
+    }
+
+    class ImageGridWidget extends WidgetContract {
+        contract() {
+            return {
+                consumedContextPaths: ['selection.archiveId', 'selection.imageId', 'selection.imageIds', 'search.text'],
+                producedContextPaths: ['selection.imageId', 'selection.imageIds'],
+                emittedEvents: ['image.selected', 'image.cleared', 'image.multiselect.changed'],
+                subscribedEvents: ['archive.selected', 'archive.cleared', 'images.refreshed', 'search.submitted', 'search.cleared'],
+            };
+        }
+
+        bindEvents() {
+            this.summary = this.element.querySelector('[data-page-image-grid-summary]');
+            this.emptyMessage = this.element.querySelector('[data-page-image-grid-empty]');
+
+            this.element.addEventListener('click', (event) => {
+                const selectButton = event.target.closest('[data-image-select]');
+                if (!selectButton) {
+                    return;
+                }
+
+                event.preventDefault();
+
+                const imageId = Number.parseInt(selectButton.dataset.imageId || '', 10) || null;
+                if (!imageId) {
+                    return;
+                }
+
+                const currentSelection = Array.isArray(this.readContext('selection.imageIds'))
+                    ? this.readContext('selection.imageIds')
+                    : [];
+                const isMultiSelect = event.metaKey || event.ctrlKey;
+
+                if (isMultiSelect) {
+                    const nextSelection = currentSelection.includes(imageId)
+                        ? currentSelection.filter(function (entry) {
+                            return entry !== imageId;
+                        })
+                        : currentSelection.concat([imageId]);
+
+                    this.patchContext({
+                        selection: {
+                            imageId: nextSelection[0] || null,
+                            imageIds: nextSelection,
+                        },
+                    });
+                    this.emitEvent('image.multiselect.changed', {
+                        imageIds: nextSelection,
+                    }, {
+                        userInitiated: true,
+                    });
+                    return;
+                }
+
+                this.patchContext({
+                    selection: {
+                        imageId: imageId,
+                        imageIds: [imageId],
+                    },
+                });
+                this.emitEvent('image.selected', {
+                    imageId: imageId,
+                }, {
+                    userInitiated: true,
+                });
+            });
+        }
+
+        render() {
+            const selectedArchiveId = this.readContext('selection.archiveId');
+            const selectedImageId = this.readContext('selection.imageId');
+            const selectedImageIds = Array.isArray(this.readContext('selection.imageIds'))
+                ? this.readContext('selection.imageIds')
+                : [];
+            const searchText = String(this.readContext('search.text') || '').trim().toLowerCase();
+            let visibleCount = 0;
+            let selectedImageStillVisible = false;
+
+            this.element.querySelectorAll('[data-managed-image-card]').forEach((card) => {
+                const cardArchiveIds = parseJsonAttribute(card.dataset.imageArchiveIds, []);
+                const cardImageId = Number.parseInt(card.dataset.imageId || '', 10) || null;
+                const imageTitle = String(card.dataset.imageTitle || '').toLowerCase();
+                const matchesArchive = selectedArchiveId === null || cardArchiveIds.includes(selectedArchiveId);
+                const matchesSearch = searchText === '' || imageTitle.indexOf(searchText) !== -1;
+                const isVisible = matchesArchive && matchesSearch;
+                const isSelected = selectedImageIds.includes(cardImageId) || (selectedImageId !== null && cardImageId === selectedImageId);
+
+                card.hidden = !isVisible;
+                card.classList.toggle('is-page-selected', isVisible && isSelected);
+
+                const selectButton = card.querySelector('[data-image-select]');
+                if (selectButton) {
+                    selectButton.setAttribute('aria-pressed', isVisible && isSelected ? 'true' : 'false');
+                }
+
+                if (isVisible) {
+                    visibleCount += 1;
+                }
+
+                if (isVisible && selectedImageId !== null && cardImageId === selectedImageId) {
+                    selectedImageStillVisible = true;
+                }
+            });
+
+            if (this.summary) {
+                if (visibleCount > 0) {
+                    this.summary.hidden = false;
+                    this.summary.textContent = visibleCount + ' image' + (visibleCount === 1 ? '' : 's') + ' visible';
+                } else {
+                    this.summary.hidden = true;
+                    this.summary.textContent = '';
+                }
+            }
+
+            if (this.emptyMessage) {
+                this.emptyMessage.hidden = visibleCount !== 0;
+                if (visibleCount === 0) {
+                    this.emptyMessage.textContent = 'No images match the current page context.';
+                }
+            }
+
+            if (selectedImageId !== null && !selectedImageStillVisible) {
+                this.patchContext({
+                    selection: {
+                        imageId: null,
+                        imageIds: [],
+                    },
+                });
+                this.emitEvent('image.cleared', {
+                    imageId: selectedImageId,
+                });
+            }
+        }
+    }
+
+    class ImageInspectorWidget extends WidgetContract {
+        contract() {
+            return {
+                consumedContextPaths: ['selection.imageId'],
+                producedContextPaths: ['selection.imageId', 'selection.imageIds'],
+                emittedEvents: ['image.cleared'],
+                subscribedEvents: ['image.selected', 'image.cleared', 'images.refreshed'],
+            };
+        }
+
+        bindEvents() {
+            this.emptyState = this.element.querySelector('[data-image-inspector-empty]');
+            this.card = this.element.querySelector('[data-image-inspector-card]');
+            this.thumb = this.element.querySelector('[data-image-inspector-thumb]');
+            this.title = this.element.querySelector('[data-image-inspector-title]');
+            this.dimensions = this.element.querySelector('[data-image-inspector-dimensions]');
+            this.uploaded = this.element.querySelector('[data-image-inspector-uploaded]');
+            this.owner = this.element.querySelector('[data-image-inspector-owner]');
+            this.archives = this.element.querySelector('[data-image-inspector-archives]');
+            this.manage = this.element.querySelector('[data-image-inspector-manage]');
+            this.clearButton = this.element.querySelector('[data-image-inspector-clear]');
+
+            this.clearButton?.addEventListener('click', () => {
+                const imageId = this.readContext('selection.imageId');
+                this.patchContext({
+                    selection: {
+                        imageId: null,
+                        imageIds: [],
+                    },
+                });
+                this.emitEvent('image.cleared', {
+                    imageId: imageId,
+                }, {
+                    userInitiated: true,
+                });
+            });
+        }
+
+        render() {
+            const imageId = this.readContext('selection.imageId');
+            const image = imageId !== null ? this.getResource('image', imageId) : null;
+
+            if (!image) {
+                if (this.card) {
+                    this.card.hidden = true;
+                }
+                if (this.emptyState) {
+                    this.emptyState.hidden = false;
+                    this.emptyState.querySelector('p').textContent = imageId
+                        ? 'The selected image is no longer available on this page.'
+                        : 'Select an image to inspect it here.';
+                }
+                return;
+            }
+
+            if (this.emptyState) {
+                this.emptyState.hidden = true;
+            }
+            if (this.card) {
+                this.card.hidden = false;
+            }
+
+            if (this.thumb) {
+                this.thumb.src = image.thumbUrl;
+                this.thumb.alt = image.title;
+            }
+            if (this.title) {
+                this.title.textContent = image.title;
+            }
+            if (this.dimensions) {
+                this.dimensions.textContent = 'Dimensions: ' + image.dimensions;
+            }
+            if (this.uploaded) {
+                this.uploaded.textContent = 'Uploaded: ' + image.uploadedLabel;
+            }
+            if (this.owner) {
+                this.owner.textContent = 'Owner: ' + image.ownerName;
+            }
+            if (this.archives) {
+                const archiveNames = Array.isArray(image.archiveTitles) && image.archiveTitles.length > 0
+                    ? image.archiveTitles.join(', ')
+                    : 'No archive assignments';
+                this.archives.textContent = 'Archives: ' + archiveNames;
+            }
+            if (this.manage) {
+                this.manage.href = image.manageUrl;
+            }
+        }
+    }
+
+    class PageWidgetRuntime {
+        constructor(options) {
+            this.grid = options.grid;
+            this.pageId = options.pageId;
+            this.eventCatalog = Array.isArray(options.eventCatalog) ? options.eventCatalog.slice() : [];
+            this.debugPanel = options.debugPanel || null;
+            this.resources = {
+                archivesById: new Map(),
+                imagesById: new Map(),
+            };
+            this.instances = new Map();
+            this.factories = {
+                'archive-selector': ArchiveSelectorWidget,
+                'image-grid': ImageGridWidget,
+                'image-inspector': ImageInspectorWidget,
+            };
+
+            this.contextStore = new PageContextStore(this.pageId, options.initialContext || {}, () => {
+                this.renderDebug();
+            });
+            this.eventBus = new WidgetEventBus(this.pageId, () => {
+                this.renderDebug();
+            });
+            this.registry = new WidgetRegistry(this.pageId, () => {
+                this.renderDebug();
+            });
+        }
+
+        getResource(type, id) {
+            if (type === 'archive') {
+                return cloneValue(this.resources.archivesById.get(Number(id)) || null);
+            }
+
+            if (type === 'image') {
+                return cloneValue(this.resources.imagesById.get(Number(id)) || null);
+            }
+
+            return null;
+        }
+
+        scanResources() {
+            const archivesById = new Map();
+            const imagesById = new Map();
+
+            this.grid.querySelectorAll('[data-archive-selector-item]').forEach(function (item) {
+                const archiveId = Number.parseInt(item.dataset.archiveId || '', 10) || null;
+                if (!archiveId) {
+                    return;
+                }
+
+                archivesById.set(archiveId, {
+                    id: archiveId,
+                    title: item.dataset.archiveTitle || '',
+                });
+            });
+
+            this.grid.querySelectorAll('[data-managed-image-card]').forEach(function (card) {
+                const imageId = Number.parseInt(card.dataset.imageId || '', 10) || null;
+                if (!imageId) {
+                    return;
+                }
+
+                imagesById.set(imageId, {
+                    id: imageId,
+                    title: card.dataset.imageTitle || '',
+                    dimensions: card.dataset.imageDimensions || 'Unknown size',
+                    ownerName: card.dataset.imageOwner || 'Unknown owner',
+                    uploadedLabel: card.dataset.imageUploadedLabel || 'recently',
+                    uploadedIso: card.dataset.imageUploadedIso || '',
+                    thumbUrl: card.dataset.imageThumbUrl || '',
+                    manageUrl: card.dataset.imageManageUrl || '#',
+                    deleteUrl: card.dataset.imageDeleteUrl || '',
+                    archiveIds: parseJsonAttribute(card.dataset.imageArchiveIds, []),
+                    archiveTitles: parseJsonAttribute(card.dataset.imageArchiveTitles, []),
+                });
+            });
+
+            this.resources = {
+                archivesById: archivesById,
+                imagesById: imagesById,
+            };
+        }
+
+        sync() {
+            this.scanResources();
+
+            this.instances.forEach((instance, key) => {
+                if (!document.body.contains(instance.element)) {
+                    instance.unmount();
+                    this.instances.delete(key);
+                }
+            });
+
+            this.grid.querySelectorAll('[data-page-widget]').forEach((element) => {
+                const widgetType = element.dataset.pageWidget || '';
+                const factory = this.factories[widgetType];
+                if (!factory) {
+                    return;
+                }
+
+                const widgetKey = (widgetIdForElement(element) || widgetType) + '::' + widgetType;
+                const existing = this.instances.get(widgetKey);
+
+                if (existing && existing.element === element) {
+                    existing.onRuntimeSync();
+                    return;
+                }
+
+                if (existing) {
+                    existing.unmount();
+                    this.instances.delete(widgetKey);
+                }
+
+                const instance = new factory(this, element);
+                instance.mount();
+                this.instances.set(widgetKey, instance);
+            });
+
+            this.validateSelections();
+            this.renderDebug();
+        }
+
+        validateSelections() {
+            const selectedArchiveId = this.contextStore.get('selection.archiveId');
+            const selectedImageId = this.contextStore.get('selection.imageId');
+            let didPatch = false;
+
+            if (selectedArchiveId !== null && !this.resources.archivesById.has(Number(selectedArchiveId))) {
+                this.contextStore.patch({
+                    selection: {
+                        archiveId: null,
+                    },
+                    search: {
+                        archiveId: null,
+                    },
+                }, {
+                    sourceWidgetId: 'runtime.system',
+                });
+                this.eventBus.emit('archive.cleared', {
+                    archiveId: selectedArchiveId,
+                }, {
+                    sourceWidgetId: 'runtime.system',
+                });
+                didPatch = true;
+            }
+
+            if (selectedImageId !== null && !this.resources.imagesById.has(Number(selectedImageId))) {
+                this.contextStore.patch({
+                    selection: {
+                        imageId: null,
+                        imageIds: [],
+                    },
+                }, {
+                    sourceWidgetId: 'runtime.system',
+                });
+                this.eventBus.emit('image.cleared', {
+                    imageId: selectedImageId,
+                }, {
+                    sourceWidgetId: 'runtime.system',
+                });
+                didPatch = true;
+            }
+
+            if (didPatch) {
+                this.renderDebug();
+            }
+        }
+
+        patchContext(partial, meta) {
+            return this.contextStore.patch(partial, meta);
+        }
+
+        emit(eventName, payload, meta) {
+            return this.eventBus.emit(eventName, payload, meta);
+        }
+
+        debugSnapshot() {
+            return {
+                pageId: this.pageId,
+                eventCatalog: this.eventCatalog.slice(),
+                context: this.contextStore.getState(),
+                recentEvents: this.eventBus.getRecentEvents(),
+                widgets: this.registry.list(),
+            };
+        }
+
+        renderDebug() {
+            if (!this.debugPanel) {
+                return;
+            }
+
+            this.debugPanel.hidden = false;
+            const snapshot = this.debugSnapshot();
+            const contextTarget = this.debugPanel.querySelector('[data-widget-runtime-debug-context]');
+            const eventsTarget = this.debugPanel.querySelector('[data-widget-runtime-debug-events]');
+            const registryTarget = this.debugPanel.querySelector('[data-widget-runtime-debug-registry]');
+
+            if (contextTarget) {
+                contextTarget.textContent = JSON.stringify(snapshot.context, null, 2);
+            }
+            if (eventsTarget) {
+                eventsTarget.textContent = JSON.stringify(snapshot.recentEvents, null, 2);
+            }
+            if (registryTarget) {
+                registryTarget.textContent = JSON.stringify(snapshot.widgets, null, 2);
+            }
+        }
+    }
+
+    window.BluehourWidgetRuntime = {
+        boot: function (grid) {
+            if (!grid) {
+                return null;
+            }
+
+            const pageId = grid.dataset.pageId || '';
+            const initialContext = parseJsonAttribute(grid.dataset.pageContext, {});
+            const eventCatalog = parseJsonAttribute(grid.dataset.eventCatalog, []);
+            if (!pageId || !isPlainObject(initialContext) || Object.keys(initialContext).length === 0) {
+                return null;
+            }
+
+            const runtime = new PageWidgetRuntime({
+                grid: grid,
+                pageId: pageId,
+                initialContext: initialContext,
+                eventCatalog: eventCatalog,
+                debugPanel: document.querySelector('[data-widget-runtime-debug]'),
+            });
+
+            window.BluehourWidgetPages = window.BluehourWidgetPages || {};
+            window.BluehourWidgetPages[pageId] = runtime;
+
+            runtime.sync();
+
+            return runtime;
+        },
+    };
+})();

@@ -94,6 +94,7 @@
     let isRenderRecovery = false;
     let editStartLayout = cloneLayout(layout);
     let activeWidgetSettingsRequest = null;
+    let pageWidgetRuntime = null;
     let quickUploadProgressState = {
         active: false,
         percent: 0,
@@ -101,6 +102,7 @@
 
     applyEditMode();
     render();
+    pageWidgetRuntime = bootPageWidgetRuntime();
     bindScrollTopButton();
 
     window.addEventListener('pageshow', function () {
@@ -413,6 +415,9 @@
         syncInteractionOverlay();
         if (!isEditMode) {
             refreshDynamicWidgetInstances();
+        }
+        if (pageWidgetRuntime) {
+            pageWidgetRuntime.sync();
         }
         syncEditActionState();
     }
@@ -832,6 +837,35 @@
         bindQuickUploadWidgets();
         bindManagedImageDeleteWidgets();
         bindWidgetSettingsButtons();
+        pageWidgetRuntime?.sync();
+    }
+
+    function bootPageWidgetRuntime() {
+        if (!window.BluehourWidgetRuntime || typeof window.BluehourWidgetRuntime.boot !== 'function') {
+            return null;
+        }
+
+        return window.BluehourWidgetRuntime.boot(grid);
+    }
+
+    function widgetRuntimePatchContext(partial, meta) {
+        if (!pageWidgetRuntime || typeof pageWidgetRuntime.patchContext !== 'function') {
+            return [];
+        }
+
+        return pageWidgetRuntime.patchContext(partial, meta || {});
+    }
+
+    function widgetRuntimeEmit(eventName, payload, meta) {
+        if (!pageWidgetRuntime || typeof pageWidgetRuntime.emit !== 'function') {
+            return null;
+        }
+
+        return pageWidgetRuntime.emit(eventName, payload, meta || {});
+    }
+
+    function dashboardWidgetIdForElement(element) {
+        return element?.closest('.dash-widget')?.dataset.widgetId || 'runtime.system';
     }
 
     function parseJsonObject(value) {
@@ -1520,6 +1554,13 @@
                     saveQuickUploadTarget(targetSelect.value || '');
                     syncQuickUploadTargetSelections(targetSelect.value || '', targetSelect);
                     updateQuickUploadDestinationName(targetSelect.value || '');
+                    widgetRuntimePatchContext({
+                        upload: {
+                            targetArchiveId: targetSelect.value ? Number.parseInt(targetSelect.value, 10) || null : null,
+                        },
+                    }, {
+                        sourceWidgetId: dashboardWidgetIdForElement(form),
+                    });
                 });
             } else if (statusField) {
                 setQuickUploadFeedbackMode(widget, 'status');
@@ -1549,11 +1590,22 @@
                 setQuickUploadBusy(true);
                 setQuickUploadHeaderProgress(true, 0);
                 updateQuickUploadStatus('Uploading image...', { reveal: true });
+                widgetRuntimeEmit('upload.started', {
+                    filename: input.files[0]?.name || '',
+                }, {
+                    sourceWidgetId: dashboardWidgetIdForElement(form),
+                    userInitiated: true,
+                });
 
                 const preservedTarget = targetSelect?.value || '';
 
                 uploadQuickUploadFile(form, function (percent) {
                     setQuickUploadHeaderProgress(true, percent);
+                    widgetRuntimeEmit('upload.progress', {
+                        percent: Math.round(percent),
+                    }, {
+                        sourceWidgetId: dashboardWidgetIdForElement(form),
+                    });
                 })
                     .then(function (payload) {
                         if (payload && payload.item) {
@@ -1568,9 +1620,20 @@
                             syncQuickUploadTargetSelections(preservedTarget, targetSelect);
                         }
                         updateQuickUploadStatus(describeQuickUploadQueue(payload && payload.draft_count ? payload.draft_count : 1), { reveal: true });
+                        widgetRuntimeEmit('upload.completed', {
+                            draftCount: payload && typeof payload.draft_count === 'number' ? payload.draft_count : countQuickUploadItems(),
+                            targetArchiveId: preservedTarget ? Number.parseInt(preservedTarget, 10) || null : null,
+                        }, {
+                            sourceWidgetId: dashboardWidgetIdForElement(form),
+                        });
                     })
                     .catch(function (error) {
                         updateQuickUploadStatus(error.message || 'Quick upload failed.', { reveal: true });
+                        widgetRuntimeEmit('upload.failed', {
+                            message: error.message || 'Quick upload failed.',
+                        }, {
+                            sourceWidgetId: dashboardWidgetIdForElement(form),
+                        });
                     })
                     .finally(function () {
                         setQuickUploadHeaderProgress(false, 0);
@@ -1615,8 +1678,16 @@
                             ? 'Applied ' + payload.saved_count + ' upload' + (payload.saved_count === 1 ? '' : 's') + ' to ' + appliedGalleryTitle + '.'
                             : 'Uploads applied.'
                         , { reveal: true });
-                        refreshDashboardWidgets(['gallery_updates', 'my_images_grid', 'image_search']);
-                        refreshWidgetInstancesByType(['recent_uploads', 'archive_viewer', 'image_of_day']);
+                        widgetRuntimeEmit('batch.assignArchive.completed', {
+                            archiveId: payload?.gallery?.id || (selectedGalleryId ? Number.parseInt(selectedGalleryId, 10) || null : null),
+                            savedCount: payload?.saved_count || 0,
+                        }, {
+                            sourceWidgetId: dashboardWidgetIdForElement(widget),
+                        });
+                        refreshManagedImageWidgets('quick-upload-apply', {
+                            archiveId: payload?.gallery?.id || (selectedGalleryId ? Number.parseInt(selectedGalleryId, 10) || null : null),
+                            savedCount: payload?.saved_count || 0,
+                        });
                         refreshLiveStats();
                     })
                     .catch(function (error) {
@@ -1850,8 +1921,15 @@
                 })
                     .then(function () {
                         setToolbarStatus('');
-                        refreshDashboardWidgets(['gallery_updates', 'my_images_grid', 'image_search']);
-                        refreshWidgetInstancesByType(['recent_uploads', 'archive_viewer', 'image_of_day']);
+                        widgetRuntimeEmit('batch.delete.completed', {
+                            filename: filename,
+                        }, {
+                            sourceWidgetId: dashboardWidgetIdForElement(gridElement),
+                            userInitiated: true,
+                        });
+                        refreshManagedImageWidgets('managed-image-delete', {
+                            filename: filename,
+                        });
                         refreshLiveStats();
                     })
                     .catch(function (error) {
@@ -2043,11 +2121,32 @@
                     });
                     bindQuickUploadWidgets();
                     bindManagedImageDeleteWidgets();
+                    pageWidgetRuntime?.sync();
                 })
                 .catch(function () {
                     // Keep the current widget contents if refresh fails.
                 });
         }));
+    }
+
+    function refreshManagedImageWidgets(reason, payload) {
+        widgetRuntimeEmit('images.refresh.requested', Object.assign({
+            reason: reason || 'manual',
+        }, payload || {}), {
+            sourceWidgetId: 'runtime.system',
+        });
+
+        return Promise.all([
+            refreshDashboardWidgets(['gallery_updates', 'my_images_grid', 'image_search', 'archive_selector', 'image_inspector']),
+            refreshWidgetInstancesByType(['recent_uploads', 'archive_viewer', 'image_of_day']),
+        ]).finally(function () {
+            pageWidgetRuntime?.sync();
+            widgetRuntimeEmit('images.refreshed', Object.assign({
+                reason: reason || 'manual',
+            }, payload || {}), {
+                sourceWidgetId: 'runtime.system',
+            });
+        });
     }
 
     function refreshDynamicWidgetInstances() {
@@ -2130,6 +2229,7 @@
                     }
                     bindQuickUploadWidgets();
                     bindManagedImageDeleteWidgets();
+                    pageWidgetRuntime?.sync();
                 })
                 .catch(function () {
                     // Keep current widget contents if per-widget refresh fails.

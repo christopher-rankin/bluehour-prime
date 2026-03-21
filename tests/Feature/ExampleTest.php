@@ -221,8 +221,17 @@ class ExampleTest extends TestCase
         $response->assertOk();
         $response->assertSee('Edit Layout');
         $response->assertSee('id="dashboard-grid"', false);
+        $response->assertSee('data-page-id="my-images"', false);
         $response->assertSee('data-widget-type="my_images_grid"', false);
+        $response->assertSee('data-widget-type="archive_selector"', false);
+        $response->assertSee('data-widget-type="image_inspector"', false);
+        $response->assertSee('value="archive_selector"', false);
+        $response->assertSee('value="image_inspector"', false);
         $response->assertSee('value="my_images_grid"', false);
+        $response->assertSee('data-page-widget="archive-selector"', false);
+        $response->assertSee('data-page-widget="image-grid"', false);
+        $response->assertSee('data-page-widget="image-inspector"', false);
+        $response->assertSee('Widget Runtime Debug');
         $response->assertSee('Quick Upload');
         $response->assertSee('Recent Uploads');
         $response->assertDontSee('My Recent Image Uploads');

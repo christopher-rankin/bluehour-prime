@@ -1,7 +1,8 @@
-<div data-managed-image-grid>
+<div data-managed-image-grid data-page-widget="image-grid">
     @if ($images->isEmpty())
-        <p>No images uploaded yet.</p>
+        <p data-page-image-grid-empty>No images uploaded yet.</p>
     @else
+        <p class="meta managed-image-grid-summary" data-page-image-grid-summary></p>
         <div class="thumb-grid">
             @foreach ($images as $entry)
                 @php
@@ -9,7 +10,22 @@
                     $tooltip = $entry['tooltip'] ?? $image->original_filename;
                     $dimensions = $entry['dimensions'] ?? 'Unknown size';
                 @endphp
-                <article class="thumb-card">
+                <article
+                    class="thumb-card managed-image-card"
+                    data-managed-image-card
+                    data-image-id="{{ $entry['image_id'] ?? $image->id }}"
+                    data-image-uuid-v7="{{ $entry['image_uuid_v7'] ?? $image->uuid_v7_text }}"
+                    data-image-title="{{ $image->original_filename }}"
+                    data-image-dimensions="{{ $dimensions }}"
+                    data-image-owner="{{ $entry['owner_name'] ?? 'Unknown owner' }}"
+                    data-image-uploaded-label="{{ $entry['uploaded_at_label'] ?? 'recently' }}"
+                    data-image-uploaded-iso="{{ $entry['uploaded_at_iso'] ?? '' }}"
+                    data-image-thumb-url="{{ $entry['thumb_url'] ?? route('library.images.thumb', $image) }}"
+                    data-image-manage-url="{{ $entry['manage_url'] ?? route('library.images.galleries.edit', $image) }}"
+                    data-image-delete-url="{{ $entry['delete_url'] ?? route('library.images.destroy', $image) }}"
+                    data-image-archive-ids='@json($entry['gallery_ids'] ?? [])'
+                    data-image-archive-titles='@json(($entry['gallery_titles'] ?? collect())->values()->all())'
+                >
                     <div class="library-thumb-shell">
                         @if (auth()->id() === (int) $image->owner_user_id)
                             <button
@@ -24,19 +40,21 @@
                                 <span class="library-thumb-delete-icon library-thumb-delete-icon--classic" aria-hidden="true"></span>
                             </button>
                         @endif
-                        <img
-                            src="{{ route('library.images.thumb', $image) }}"
-                            alt="{{ $image->original_filename }}"
-                            title="{{ $tooltip }}"
-                            loading="lazy"
-                            decoding="async"
-                            fetchpriority="low"
-                        >
+                        <button type="button" class="library-thumb-select" data-image-select data-image-id="{{ $entry['image_id'] ?? $image->id }}" title="{{ $tooltip }}">
+                            <img
+                                src="{{ $entry['thumb_url'] ?? route('library.images.thumb', $image) }}"
+                                alt="{{ $image->original_filename }}"
+                                title="{{ $tooltip }}"
+                                loading="lazy"
+                                decoding="async"
+                                fetchpriority="low"
+                            >
+                        </button>
                     </div>
                     <p title="{{ $tooltip }}">{{ $image->original_filename }}</p>
                     <p class="meta">{{ $dimensions }}</p>
                     <div class="card-actions">
-                        <a class="btn-link" href="{{ route('library.images.galleries.edit', $image) }}">Manage Archive Entries</a>
+                        <a class="btn-link" href="{{ $entry['manage_url'] ?? route('library.images.galleries.edit', $image) }}">Manage Archive Entries</a>
                     </div>
                 </article>
             @endforeach

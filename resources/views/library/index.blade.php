@@ -37,5 +37,6 @@
 @endsection
 
 @section('scripts')
+    <script src="{{ asset('js/widget-runtime.js') }}?v={{ filemtime(public_path('js/widget-runtime.js')) }}"></script>
     <script src="{{ asset('js/home-dashboard.js') }}?v={{ filemtime(public_path('js/home-dashboard.js')) }}"></script>
 @endsection

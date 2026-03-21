@@ -17,6 +17,12 @@
         ])
         @break
 
+    @case('archive_selector')
+        @include('library.widgets.archive-selector', [
+            'archives' => $archiveSelector,
+        ])
+        @break
+
     @case('archive_viewer')
         @include('home.widgets.archive-viewer', [
             'archiveViewer' => [
@@ -48,6 +54,10 @@
 
     @case('my_images_grid')
         @include('library.widgets.my-images-grid', ['images' => $myImagesGrid])
+        @break
+
+    @case('image_inspector')
+        @include('library.widgets.image-inspector', ['imageInspector' => $imageInspector])
         @break
 
     @case('image_search')
