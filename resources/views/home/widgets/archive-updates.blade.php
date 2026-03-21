@@ -25,6 +25,9 @@
                     @else
                         @include('partials.archive-ghost-thumb', ['class' => 'gallery-update-thumb archive-ghost-thumb--widget'])
                     @endif
+                    <span class="widget-media-overlay-title" aria-hidden="true">
+                        <span class="widget-media-overlay-title-text">{{ $gallery->title }}</span>
+                    </span>
                 </a>
                 <div class="gallery-update-body">
                     <p class="gallery-update-owner">

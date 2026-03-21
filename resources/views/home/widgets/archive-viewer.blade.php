@@ -57,6 +57,9 @@
                                     decoding="async"
                                     fetchpriority="low"
                                 >
+                                <span class="widget-media-overlay-title" aria-hidden="true">
+                                    <span class="widget-media-overlay-title-text">{{ $image->original_filename }}</span>
+                                </span>
                             </a>
                         </div>
                         <div class="archive-viewer-body">

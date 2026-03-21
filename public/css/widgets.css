@@ -1054,3 +1054,177 @@
 .image-search-results .recent-upload-title {
     font-size: 0.95rem;
 }
+
+/* Shared fixed-size media cards used by overlay title styles. The 9:16
+   landscape label follows the requested product naming, but the rendered
+   card uses a landscape 16:9 crop. */
+.dash-widget[data-card-style="landscape-4x3"] {
+    --widget-overlay-card-width: 140px;
+    --widget-overlay-card-ratio: 4 / 3;
+}
+
+.dash-widget[data-card-style="landscape-9x16"] {
+    --widget-overlay-card-width: 187px;
+    --widget-overlay-card-ratio: 16 / 9;
+}
+
+.dash-widget[data-card-style="portrait-3x4"] {
+    --widget-overlay-card-width: 105px;
+    --widget-overlay-card-ratio: 3 / 4;
+}
+
+.widget-media-overlay-title {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 0.48rem 0.6rem;
+    background: rgb(var(--overlay-rgb, 0 0 0) / 0.55);
+    color: var(--overlay-ink, #f3f0ff);
+    transform: translateY(100%);
+    opacity: 0;
+    transition: transform 180ms ease, opacity 180ms ease;
+    pointer-events: none;
+}
+
+.widget-media-overlay-title-text {
+    display: block;
+    font-size: 0.92rem;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.gallery-update-thumb-link,
+.archive-viewer-thumb-link,
+.image-of-day-hero {
+    position: relative;
+}
+
+.recent-upload-thumb-link:hover .widget-media-overlay-title,
+.recent-upload-thumb-link:focus-visible .widget-media-overlay-title,
+.gallery-update-thumb-link:hover .widget-media-overlay-title,
+.gallery-update-thumb-link:focus-visible .widget-media-overlay-title,
+.archive-viewer-thumb-link:hover .widget-media-overlay-title,
+.archive-viewer-thumb-link:focus-visible .widget-media-overlay-title,
+.image-of-day-hero:hover .widget-media-overlay-title,
+.image-of-day-hero:focus-visible .widget-media-overlay-title {
+    transform: translateY(0);
+    opacity: 1;
+}
+
+.dash-widget[data-widget-type="recent_uploads"][data-card-style="landscape-4x3"] .recent-upload-grid,
+.dash-widget[data-widget-type="recent_uploads"][data-card-style="landscape-9x16"] .recent-upload-grid,
+.dash-widget[data-widget-type="recent_uploads"][data-card-style="portrait-3x4"] .recent-upload-grid,
+.dash-widget[data-widget-type="archive_viewer"][data-card-style="landscape-4x3"] .archive-viewer-grid,
+.dash-widget[data-widget-type="archive_viewer"][data-card-style="landscape-9x16"] .archive-viewer-grid,
+.dash-widget[data-widget-type="archive_viewer"][data-card-style="portrait-3x4"] .archive-viewer-grid,
+.dash-widget[data-widget-type="gallery_updates"][data-card-style="landscape-4x3"] .gallery-update-grid,
+.dash-widget[data-widget-type="gallery_updates"][data-card-style="landscape-9x16"] .gallery-update-grid,
+.dash-widget[data-widget-type="gallery_updates"][data-card-style="portrait-3x4"] .gallery-update-grid {
+    grid-template-columns: repeat(auto-fill, minmax(var(--widget-overlay-card-width), var(--widget-overlay-card-width)));
+    gap: 0.55rem;
+    justify-content: flex-start;
+}
+
+.dash-widget[data-widget-type="recent_uploads"][data-card-style="landscape-4x3"] .recent-upload-card,
+.dash-widget[data-widget-type="recent_uploads"][data-card-style="landscape-9x16"] .recent-upload-card,
+.dash-widget[data-widget-type="recent_uploads"][data-card-style="portrait-3x4"] .recent-upload-card,
+.dash-widget[data-widget-type="archive_viewer"][data-card-style="landscape-4x3"] .archive-viewer-card,
+.dash-widget[data-widget-type="archive_viewer"][data-card-style="landscape-9x16"] .archive-viewer-card,
+.dash-widget[data-widget-type="archive_viewer"][data-card-style="portrait-3x4"] .archive-viewer-card,
+.dash-widget[data-widget-type="gallery_updates"][data-card-style="landscape-4x3"] .gallery-update-card,
+.dash-widget[data-widget-type="gallery_updates"][data-card-style="landscape-9x16"] .gallery-update-card,
+.dash-widget[data-widget-type="gallery_updates"][data-card-style="portrait-3x4"] .gallery-update-card {
+    display: block;
+    border: 0;
+    border-radius: var(--box-radius-lg);
+    background: transparent;
+    overflow: visible;
+}
+
+.dash-widget[data-widget-type="recent_uploads"][data-card-style="landscape-4x3"] .recent-upload-thumb-link,
+.dash-widget[data-widget-type="recent_uploads"][data-card-style="landscape-9x16"] .recent-upload-thumb-link,
+.dash-widget[data-widget-type="recent_uploads"][data-card-style="portrait-3x4"] .recent-upload-thumb-link,
+.dash-widget[data-widget-type="archive_viewer"][data-card-style="landscape-4x3"] .archive-viewer-thumb-link,
+.dash-widget[data-widget-type="archive_viewer"][data-card-style="landscape-9x16"] .archive-viewer-thumb-link,
+.dash-widget[data-widget-type="archive_viewer"][data-card-style="portrait-3x4"] .archive-viewer-thumb-link,
+.dash-widget[data-widget-type="gallery_updates"][data-card-style="landscape-4x3"] .gallery-update-thumb-link,
+.dash-widget[data-widget-type="gallery_updates"][data-card-style="landscape-9x16"] .gallery-update-thumb-link,
+.dash-widget[data-widget-type="gallery_updates"][data-card-style="portrait-3x4"] .gallery-update-thumb-link {
+    display: block;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--box-radius-lg);
+    overflow: hidden;
+    background: color-mix(in srgb, var(--card) 90%, black 10%);
+    box-shadow: 0 10px 24px rgb(var(--shadow-rgb, 5 4 16) / 0.14);
+}
+
+.dash-widget[data-widget-type="recent_uploads"][data-card-style="landscape-4x3"] .recent-upload-thumb,
+.dash-widget[data-widget-type="recent_uploads"][data-card-style="landscape-9x16"] .recent-upload-thumb,
+.dash-widget[data-widget-type="recent_uploads"][data-card-style="portrait-3x4"] .recent-upload-thumb,
+.dash-widget[data-widget-type="archive_viewer"][data-card-style="landscape-4x3"] .archive-viewer-thumb,
+.dash-widget[data-widget-type="archive_viewer"][data-card-style="landscape-9x16"] .archive-viewer-thumb,
+.dash-widget[data-widget-type="archive_viewer"][data-card-style="portrait-3x4"] .archive-viewer-thumb,
+.dash-widget[data-widget-type="gallery_updates"][data-card-style="landscape-4x3"] .gallery-update-thumb,
+.dash-widget[data-widget-type="gallery_updates"][data-card-style="landscape-9x16"] .gallery-update-thumb,
+.dash-widget[data-widget-type="gallery_updates"][data-card-style="portrait-3x4"] .gallery-update-thumb,
+.dash-widget[data-widget-type="gallery_updates"][data-card-style="landscape-4x3"] .gallery-update-thumb.archive-ghost-thumb--widget,
+.dash-widget[data-widget-type="gallery_updates"][data-card-style="landscape-9x16"] .gallery-update-thumb.archive-ghost-thumb--widget,
+.dash-widget[data-widget-type="gallery_updates"][data-card-style="portrait-3x4"] .gallery-update-thumb.archive-ghost-thumb--widget {
+    width: 100%;
+    height: auto;
+    aspect-ratio: var(--widget-overlay-card-ratio);
+    object-fit: cover;
+    object-position: center;
+    border-radius: 0;
+}
+
+.dash-widget[data-widget-type="recent_uploads"][data-card-style="landscape-4x3"] .recent-upload-body,
+.dash-widget[data-widget-type="recent_uploads"][data-card-style="landscape-4x3"] .recent-upload-hover-preview,
+.dash-widget[data-widget-type="recent_uploads"][data-card-style="landscape-9x16"] .recent-upload-body,
+.dash-widget[data-widget-type="recent_uploads"][data-card-style="landscape-9x16"] .recent-upload-hover-preview,
+.dash-widget[data-widget-type="recent_uploads"][data-card-style="portrait-3x4"] .recent-upload-body,
+.dash-widget[data-widget-type="recent_uploads"][data-card-style="portrait-3x4"] .recent-upload-hover-preview,
+.dash-widget[data-widget-type="archive_viewer"][data-card-style="landscape-4x3"] .archive-viewer-body,
+.dash-widget[data-widget-type="archive_viewer"][data-card-style="landscape-9x16"] .archive-viewer-body,
+.dash-widget[data-widget-type="archive_viewer"][data-card-style="portrait-3x4"] .archive-viewer-body,
+.dash-widget[data-widget-type="gallery_updates"][data-card-style="landscape-4x3"] .gallery-update-body,
+.dash-widget[data-widget-type="gallery_updates"][data-card-style="landscape-9x16"] .gallery-update-body,
+.dash-widget[data-widget-type="gallery_updates"][data-card-style="portrait-3x4"] .gallery-update-body {
+    display: none;
+}
+
+.dash-widget[data-widget-type="image_of_day"][data-card-style="landscape-4x3"] .image-of-day-widget,
+.dash-widget[data-widget-type="image_of_day"][data-card-style="landscape-9x16"] .image-of-day-widget,
+.dash-widget[data-widget-type="image_of_day"][data-card-style="portrait-3x4"] .image-of-day-widget {
+    gap: 0;
+    justify-items: start;
+}
+
+.dash-widget[data-widget-type="image_of_day"][data-card-style="landscape-4x3"] .image-of-day-hero,
+.dash-widget[data-widget-type="image_of_day"][data-card-style="landscape-9x16"] .image-of-day-hero,
+.dash-widget[data-widget-type="image_of_day"][data-card-style="portrait-3x4"] .image-of-day-hero {
+    width: var(--widget-overlay-card-width);
+    aspect-ratio: var(--widget-overlay-card-ratio);
+    border-radius: var(--box-radius-lg);
+    box-shadow: 0 10px 24px rgb(var(--shadow-rgb, 5 4 16) / 0.14);
+}
+
+.dash-widget[data-widget-type="image_of_day"][data-card-style="landscape-4x3"] .image-of-day-image,
+.dash-widget[data-widget-type="image_of_day"][data-card-style="landscape-9x16"] .image-of-day-image,
+.dash-widget[data-widget-type="image_of_day"][data-card-style="portrait-3x4"] .image-of-day-image {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    object-fit: cover;
+}
+
+.dash-widget[data-widget-type="image_of_day"][data-card-style="landscape-4x3"] .image-of-day-body,
+.dash-widget[data-widget-type="image_of_day"][data-card-style="landscape-9x16"] .image-of-day-body,
+.dash-widget[data-widget-type="image_of_day"][data-card-style="portrait-3x4"] .image-of-day-body {
+    display: none;
+}

@@ -641,6 +641,21 @@ class ExampleTest extends TestCase
             'label' => 'Archive Preview',
         ]);
         $this->assertDatabaseHas('widget_card_styles', [
+            'widget_type' => 'gallery_updates',
+            'slug' => 'landscape-4x3',
+            'label' => '4:3 Landscape',
+        ]);
+        $this->assertDatabaseHas('widget_card_styles', [
+            'widget_type' => 'gallery_updates',
+            'slug' => 'landscape-9x16',
+            'label' => '16:9 Landscape',
+        ]);
+        $this->assertDatabaseHas('widget_card_styles', [
+            'widget_type' => 'gallery_updates',
+            'slug' => 'portrait-3x4',
+            'label' => '3:4 Portrait',
+        ]);
+        $this->assertDatabaseHas('widget_card_styles', [
             'widget_type' => 'recent_uploads',
             'slug' => 'image-poster',
             'label' => 'Image Poster',
@@ -649,6 +664,21 @@ class ExampleTest extends TestCase
             'widget_type' => 'recent_uploads',
             'slug' => 'image-only',
             'label' => 'Image only',
+        ]);
+        $this->assertDatabaseHas('widget_card_styles', [
+            'widget_type' => 'recent_uploads',
+            'slug' => 'landscape-4x3',
+            'label' => '4:3 Landscape',
+        ]);
+        $this->assertDatabaseHas('widget_card_styles', [
+            'widget_type' => 'recent_uploads',
+            'slug' => 'landscape-9x16',
+            'label' => '16:9 Landscape',
+        ]);
+        $this->assertDatabaseHas('widget_card_styles', [
+            'widget_type' => 'recent_uploads',
+            'slug' => 'portrait-3x4',
+            'label' => '3:4 Portrait',
         ]);
         $this->assertDatabaseHas('widget_card_styles', [
             'widget_type' => 'quick_upload',
@@ -666,6 +696,21 @@ class ExampleTest extends TestCase
             'label' => 'Image only',
         ]);
         $this->assertDatabaseHas('widget_card_styles', [
+            'widget_type' => 'archive_viewer',
+            'slug' => 'landscape-4x3',
+            'label' => '4:3 Landscape',
+        ]);
+        $this->assertDatabaseHas('widget_card_styles', [
+            'widget_type' => 'archive_viewer',
+            'slug' => 'landscape-9x16',
+            'label' => '16:9 Landscape',
+        ]);
+        $this->assertDatabaseHas('widget_card_styles', [
+            'widget_type' => 'archive_viewer',
+            'slug' => 'portrait-3x4',
+            'label' => '3:4 Portrait',
+        ]);
+        $this->assertDatabaseHas('widget_card_styles', [
             'widget_type' => 'image_of_day',
             'slug' => 'image-poster',
             'label' => 'Image Poster',
@@ -679,6 +724,21 @@ class ExampleTest extends TestCase
             'widget_type' => 'image_of_day',
             'slug' => 'image-only',
             'label' => 'Image only',
+        ]);
+        $this->assertDatabaseHas('widget_card_styles', [
+            'widget_type' => 'image_of_day',
+            'slug' => 'landscape-4x3',
+            'label' => '4:3 Landscape',
+        ]);
+        $this->assertDatabaseHas('widget_card_styles', [
+            'widget_type' => 'image_of_day',
+            'slug' => 'landscape-9x16',
+            'label' => '16:9 Landscape',
+        ]);
+        $this->assertDatabaseHas('widget_card_styles', [
+            'widget_type' => 'image_of_day',
+            'slug' => 'portrait-3x4',
+            'label' => '3:4 Portrait',
         ]);
     }
 

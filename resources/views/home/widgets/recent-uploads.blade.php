@@ -43,6 +43,9 @@
                             fetchpriority="low"
                         >
                     </span>
+                    <span class="widget-media-overlay-title" aria-hidden="true">
+                        <span class="widget-media-overlay-title-text">{{ $image->original_filename }}</span>
+                    </span>
                     </a>
                 </div>
                 <div class="recent-upload-body">
