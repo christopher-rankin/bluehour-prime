@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\DashboardLayout;
+use App\Models\DashboardWidgetSetting;
 use App\Models\Gallery;
 use App\Models\GalleryImage;
 use App\Models\HomeWidgetPreference;
@@ -66,7 +67,7 @@ class DashboardService
     ];
 
     private const WIDGET_DEFINITIONS = [
-        'gallery_updates' => [
+        'archive_updates' => [
             'title' => 'My Recent Archive Updates',
             'defaultW' => 24,
             'defaultH' => 16,
@@ -180,7 +181,7 @@ class DashboardService
 
     private const PAGE_DEFAULT_WIDGET_TYPES = [
         self::PAGE_HOME => [
-            'gallery_updates',
+            'archive_updates',
             'quick_upload',
             'recent_uploads',
             'archive_viewer',
@@ -194,7 +195,7 @@ class DashboardService
             'image_search',
             'quick_upload',
             'recent_uploads',
-            'gallery_updates',
+            'archive_updates',
             'archive_viewer',
             'image_of_day',
             'my_archives',
@@ -203,7 +204,7 @@ class DashboardService
 
     private const PAGE_DEFAULT_LAYOUTS = [
         self::PAGE_HOME => [
-            ['id' => 'gallery_updates-1', 'type' => 'gallery_updates', 'x' => 0, 'y' => 0, 'w' => 24, 'h' => 16, 'grid_version' => self::GRID_VERSION],
+            ['id' => 'archive_updates-1', 'type' => 'archive_updates', 'x' => 0, 'y' => 0, 'w' => 24, 'h' => 16, 'grid_version' => self::GRID_VERSION],
             ['id' => 'quick_upload-1', 'type' => 'quick_upload', 'x' => 24, 'y' => 0, 'w' => 24, 'h' => 16, 'grid_version' => self::GRID_VERSION],
             ['id' => 'recent_uploads-1', 'type' => 'recent_uploads', 'x' => 0, 'y' => 16, 'w' => 48, 'h' => 28, 'grid_version' => self::GRID_VERSION],
         ],
@@ -242,6 +243,12 @@ class DashboardService
         ],
     ];
 
+    private const WIDGET_TYPE_ALIASES = [
+        'gallery_updates' => 'archive_updates',
+    ];
+
+    private ?array $widgetCustomTitleMap = null;
+
     public function __construct(
         private readonly ImageEngagementService $imageEngagementService,
     ) {
@@ -260,6 +267,24 @@ class DashboardService
     public function widgetDefinitions(): array
     {
         return self::WIDGET_DEFINITIONS;
+    }
+
+    public function adminWidgetCatalog(): array
+    {
+        $customTitles = $this->widgetCustomTitleMap();
+
+        return collect(self::WIDGET_DEFINITIONS)
+            ->map(function (array $definition, string $widgetType) use ($customTitles): array {
+                return [
+                    'type' => $widgetType,
+                    'title' => $this->defaultWidgetTitle($widgetType),
+                    'default_title' => (string) ($definition['title'] ?? 'Widget'),
+                    'custom_title' => $customTitles[$widgetType] ?? null,
+                ];
+            })
+            ->sortBy(fn (array $widget): int => (int) (self::WIDGET_DEFINITIONS[$widget['type']]['order'] ?? 999))
+            ->values()
+            ->all();
     }
 
     public function widgetMeta(?string $pageKey = null): array
@@ -314,6 +339,7 @@ class DashboardService
         $configuredTypes = WidgetPageAssignment::query()
             ->where('page_key', $pageKey)
             ->pluck('widget_type')
+            ->map(fn ($type): string => $this->canonicalWidgetType((string) $type))
             ->filter(fn ($type): bool => is_string($type) && isset(self::WIDGET_DEFINITIONS[$type]))
             ->values()
             ->all();
@@ -355,6 +381,7 @@ class DashboardService
     {
         foreach ($this->pageKeys() as $pageKey) {
             $widgetTypes = collect($assignments[$pageKey] ?? [])
+                ->map(fn ($type): string => $this->canonicalWidgetType((string) $type))
                 ->filter(fn ($type): bool => is_string($type) && isset(self::WIDGET_DEFINITIONS[$type]))
                 ->unique()
                 ->values()
@@ -369,6 +396,34 @@ class DashboardService
                 ]);
             }
         }
+    }
+
+    public function updateWidgetCustomTitles(array $customTitles): void
+    {
+        $normalized = collect($customTitles)
+            ->mapWithKeys(function ($title, $widgetType): array {
+                return [
+                    $this->canonicalWidgetType((string) $widgetType) => trim((string) $title),
+                ];
+            })
+            ->filter(fn (string $title, string $widgetType): bool => isset(self::WIDGET_DEFINITIONS[$widgetType]))
+            ->all();
+
+        foreach (array_keys(self::WIDGET_DEFINITIONS) as $widgetType) {
+            $title = $normalized[$widgetType] ?? '';
+
+            if ($title === '') {
+                DashboardWidgetSetting::query()->where('widget_type', $widgetType)->delete();
+                continue;
+            }
+
+            DashboardWidgetSetting::query()->updateOrCreate(
+                ['widget_type' => $widgetType],
+                ['custom_title' => Str::limit($title, 120, '')]
+            );
+        }
+
+        $this->widgetCustomTitleMap = null;
     }
 
     public function singleInstanceMessagesForPage(string $pageKey): array
@@ -445,7 +500,7 @@ class DashboardService
             'widgetPreferences' => $widgetPreferences,
             'viewableGalleries' => $this->viewableGalleryOptions($user),
             'manageableGalleries' => $this->manageableGalleryOptions($user),
-            'galleryUpdates' => $this->galleryUpdatesPayload($user, $this->singleInstanceWidgetSettings($widgetPreferences, 'gallery_updates')),
+            'galleryUpdates' => $this->galleryUpdatesPayload($user, $this->singleInstanceWidgetSettings($widgetPreferences, 'archive_updates')),
             'recentUploads' => $this->recentUploadLinks($user, $this->singleInstanceWidgetSettings($widgetPreferences, 'recent_uploads')),
             'quickUploadDrafts' => $this->quickUploadDrafts($user),
             'myArchives' => $this->myArchivesPayload($user, ['archive_source' => 'private']),
@@ -458,7 +513,27 @@ class DashboardService
 
     public function saveLayout(User $user, string $pageKey, array $layout): void
     {
-        $normalizedLayout = array_values($layout);
+        $normalizedLayout = array_values(collect($layout)
+            ->map(function ($widget): array {
+                if (! is_array($widget)) {
+                    return [];
+                }
+
+                $widgetType = $this->canonicalWidgetType((string) ($widget['type'] ?? ''));
+                $widgetId = (string) ($widget['id'] ?? '');
+
+                if ($widgetId !== '' && str_starts_with($widgetId, 'gallery_updates-')) {
+                    $widgetId = 'archive_updates-'.substr($widgetId, strlen('gallery_updates-'));
+                }
+
+                return [
+                    ...$widget,
+                    'id' => $widgetId,
+                    'type' => $widgetType,
+                ];
+            })
+            ->filter(fn (array $widget): bool => ($widget['type'] ?? '') !== '')
+            ->all());
 
         DashboardLayout::query()->updateOrCreate(
             [
@@ -483,7 +558,9 @@ class DashboardService
         $messages = $this->singleInstanceMessagesForPage($pageKey);
 
         foreach ($messages as $widgetType => $message) {
-            $count = collect($layout)->where('type', $widgetType)->count();
+            $count = collect($layout)
+                ->filter(fn ($widget): bool => $this->canonicalWidgetType((string) ($widget['type'] ?? '')) === $widgetType)
+                ->count();
             if ($count > 1) {
                 return $message;
             }
@@ -557,6 +634,8 @@ class DashboardService
 
     public function widgetMarkup(User $user, string $pageKey, string $type, array $context = []): ?array
     {
+        $type = $this->canonicalWidgetType($type);
+
         if (! $this->isWidgetAllowedOnPage($pageKey, $type)) {
             return null;
         }
@@ -586,12 +665,12 @@ class DashboardService
         $preferences = $this->widgetPreferences($user, $pageKey, $this->widgetCardStyles());
         $preference = $preferences[$widgetId] ?? [
             'widget_id' => $widgetId,
-            'widget_type' => $widget['type'] ?? '',
+            'widget_type' => $this->canonicalWidgetType((string) ($widget['type'] ?? '')),
             'style_slug' => null,
             'settings' => $this->normalizedWidgetSettings($user, (string) ($widget['type'] ?? ''), []),
         ];
 
-        $widgetType = (string) ($widget['type'] ?? '');
+        $widgetType = $this->canonicalWidgetType((string) ($widget['type'] ?? ''));
         $html = $widgetType === 'image_of_day'
             ? view('home.widgets.image-of-day', [
                 'imageOfDay' => $this->imageOfDayPayload(
@@ -624,7 +703,7 @@ class DashboardService
             return null;
         }
 
-        $widgetType = (string) ($widget['type'] ?? '');
+        $widgetType = $this->canonicalWidgetType((string) ($widget['type'] ?? ''));
         $settings = $this->normalizedWidgetSettings($user, $widgetType, $settings);
 
         $style = $styleSlug
@@ -682,6 +761,8 @@ class DashboardService
 
     public function widgetTitle(User $user, string $pageKey, string $widgetType, array $preference): string
     {
+        $widgetType = $this->canonicalWidgetType($widgetType);
+
         if ($widgetType !== 'archive_viewer') {
             return $this->defaultWidgetTitle($widgetType, $pageKey);
         }
@@ -701,6 +782,8 @@ class DashboardService
 
     public function renderWidgetBody(User $user, string $pageKey, string $widgetType, array $preference, array $context = []): string
     {
+        $widgetType = $this->canonicalWidgetType($widgetType);
+
         if ($widgetType === 'archive_viewer') {
             return view('home.widgets.archive-viewer', [
                 'archiveViewer' => $this->archiveViewerPayload($user, $preference),
@@ -713,7 +796,7 @@ class DashboardService
             ])->render();
         }
 
-        if ($widgetType === 'gallery_updates') {
+        if ($widgetType === 'archive_updates') {
             return view('home.widgets.archive-updates', [
                 'galleryUpdates' => $this->galleryUpdatesPayload($user, (array) ($preference['settings'] ?? [])),
             ])->render();
@@ -776,6 +859,18 @@ class DashboardService
         $allowedTypes = $this->availableWidgetTypes($pageKey);
 
         $clean = collect(is_array($layout) ? $layout : [])
+            ->map(function ($item) {
+                if (! is_array($item)) {
+                    return $item;
+                }
+
+                $item['type'] = $this->canonicalWidgetType((string) ($item['type'] ?? ''));
+                if (is_string($item['id'] ?? null) && str_starts_with((string) $item['id'], 'gallery_updates-')) {
+                    $item['id'] = 'archive_updates-'.substr((string) $item['id'], strlen('gallery_updates-'));
+                }
+
+                return $item;
+            })
             ->filter(fn ($item): bool => is_array($item) && in_array((string) ($item['type'] ?? ''), $allowedTypes, true))
             ->map(function (array $item): array {
                 $widgetType = (string) ($item['type'] ?? '');
@@ -895,7 +990,7 @@ class DashboardService
 
     private function isWidgetAllowedOnPage(string $pageKey, string $widgetType): bool
     {
-        return in_array($widgetType, $this->availableWidgetTypes($pageKey), true);
+        return in_array($this->canonicalWidgetType($widgetType), $this->availableWidgetTypes($pageKey), true);
     }
 
     private function viewableGalleriesQuery(?User $user): Builder
@@ -1030,7 +1125,7 @@ class DashboardService
             ->orderByDesc('is_default')
             ->orderBy('label')
             ->get()
-            ->groupBy('widget_type')
+            ->groupBy(fn (WidgetCardStyle $style): string => $this->canonicalWidgetType((string) $style->widget_type))
             ->map(fn (Collection $group): array => $group->map(function (WidgetCardStyle $style): array {
                 return [
                     'slug' => $style->slug,
@@ -1050,11 +1145,12 @@ class DashboardService
             ->get()
             ->keyBy('widget_id')
             ->map(function (HomeWidgetPreference $preference) use ($user): array {
-                $settings = $this->normalizedWidgetSettings($user, $preference->widget_type, (array) ($preference->settings_json ?? []));
+                $widgetType = $this->canonicalWidgetType((string) $preference->widget_type);
+                $settings = $this->normalizedWidgetSettings($user, $widgetType, (array) ($preference->settings_json ?? []));
 
                 return [
                     'widget_id' => $preference->widget_id,
-                    'widget_type' => $preference->widget_type,
+                    'widget_type' => $widgetType,
                     'style_slug' => $preference->cardStyle?->slug,
                     'settings' => $settings,
                 ];
@@ -1084,13 +1180,13 @@ class DashboardService
         $widgetIds = collect($layout)->pluck('id')->filter()->values();
 
         $stylesByType = WidgetCardStyle::query()
-            ->whereIn('widget_type', collect($layout)->pluck('type')->filter()->unique()->values())
+            ->whereIn('widget_type', collect($layout)->pluck('type')->filter()->map(fn ($type): string => $this->canonicalWidgetType((string) $type))->unique()->values())
             ->get()
-            ->groupBy('widget_type');
+            ->groupBy(fn (WidgetCardStyle $style): string => $this->canonicalWidgetType((string) $style->widget_type));
 
         foreach ($layout as $widget) {
             $widgetId = (string) ($widget['id'] ?? '');
-            $widgetType = (string) ($widget['type'] ?? '');
+            $widgetType = $this->canonicalWidgetType((string) ($widget['type'] ?? ''));
             if ($widgetId === '' || $widgetType === '') {
                 continue;
             }
@@ -1126,6 +1222,8 @@ class DashboardService
 
     private function defaultWidgetCardStyle(string $widgetType): ?WidgetCardStyle
     {
+        $widgetType = $this->canonicalWidgetType($widgetType);
+
         return WidgetCardStyle::query()
             ->where('widget_type', $widgetType)
             ->orderByDesc('is_default')
@@ -1135,6 +1233,8 @@ class DashboardService
 
     private function defaultWidgetCardStyleSlug(string $widgetType, array $widgetCardStyles): ?string
     {
+        $widgetType = $this->canonicalWidgetType($widgetType);
+
         foreach (($widgetCardStyles[$widgetType] ?? []) as $style) {
             if (($style['is_default'] ?? false) === true) {
                 return $style['slug'] ?? null;
@@ -1146,6 +1246,7 @@ class DashboardService
 
     private function normalizedWidgetSettings(?User $user, string $widgetType, array $settings): array
     {
+        $widgetType = $this->canonicalWidgetType($widgetType);
         $showShadow = $this->normalizedWidgetShowShadow($settings['show_shadow'] ?? null);
 
         if ($widgetType === 'archive_viewer') {
@@ -1171,7 +1272,7 @@ class DashboardService
             ];
         }
 
-        if ($widgetType === 'gallery_updates') {
+        if ($widgetType === 'archive_updates') {
             return [
                 'recent_days' => $this->normalizedRecentUploadDays($settings['recent_days'] ?? null),
                 'show_shadow' => $showShadow,
@@ -1370,6 +1471,7 @@ class DashboardService
 
     private function singleInstanceWidgetPreferenceByType(User $user, string $pageKey, string $widgetType): array
     {
+        $widgetType = $this->canonicalWidgetType($widgetType);
         $widgetCardStyles = $this->widgetCardStyles();
         $preferences = $this->widgetPreferences($user, $pageKey, $widgetCardStyles);
 
@@ -1729,11 +1831,40 @@ class DashboardService
 
     private function defaultWidgetTitle(string $widgetType, ?string $pageKey = null): string
     {
+        $widgetType = $this->canonicalWidgetType($widgetType);
+
+        $customTitle = $this->widgetCustomTitleMap()[$widgetType] ?? null;
+        if (is_string($customTitle) && $customTitle !== '') {
+            return $customTitle;
+        }
+
         $override = $pageKey
             ? (self::PAGE_WIDGET_TITLE_OVERRIDES[$pageKey][$widgetType] ?? null)
             : null;
 
         return (string) ($override ?? self::WIDGET_DEFINITIONS[$widgetType]['title'] ?? 'Widget');
+    }
+
+    private function canonicalWidgetType(string $widgetType): string
+    {
+        return self::WIDGET_TYPE_ALIASES[$widgetType] ?? $widgetType;
+    }
+
+    private function widgetCustomTitleMap(): array
+    {
+        if (is_array($this->widgetCustomTitleMap)) {
+            return $this->widgetCustomTitleMap;
+        }
+
+        $this->widgetCustomTitleMap = DashboardWidgetSetting::query()
+            ->whereNotNull('custom_title')
+            ->pluck('custom_title', 'widget_type')
+            ->mapWithKeys(fn ($title, $widgetType): array => [
+                $this->canonicalWidgetType((string) $widgetType) => trim((string) $title),
+            ])
+            ->all();
+
+        return $this->widgetCustomTitleMap;
     }
 
     private function archiveViewerWidgetTitle(array $settings, ?string $galleryTitle): string

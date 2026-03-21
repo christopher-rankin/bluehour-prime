@@ -37,7 +37,7 @@ return new class extends Migration
         $now = now();
         DB::table('widget_card_styles')->insert([
             [
-                'widget_type' => 'gallery_updates',
+                'widget_type' => 'archive_updates',
                 'slug' => 'archive-strip',
                 'label' => 'Archive Strip',
                 'description' => 'Compact horizontal archive summary cards.',
@@ -46,7 +46,7 @@ return new class extends Migration
                 'updated_at' => $now,
             ],
             [
-                'widget_type' => 'gallery_updates',
+                'widget_type' => 'archive_updates',
                 'slug' => 'archive-panel',
                 'label' => 'Archive Panel',
                 'description' => 'Stacked archive cards with a larger preview.',

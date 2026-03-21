@@ -70,7 +70,7 @@ return new class extends Migration
 
         $now = now();
         DB::table('widget_page_assignments')->insert([
-            ['page_key' => 'home', 'widget_type' => 'gallery_updates', 'created_at' => $now, 'updated_at' => $now],
+            ['page_key' => 'home', 'widget_type' => 'archive_updates', 'created_at' => $now, 'updated_at' => $now],
             ['page_key' => 'home', 'widget_type' => 'quick_upload', 'created_at' => $now, 'updated_at' => $now],
             ['page_key' => 'home', 'widget_type' => 'recent_uploads', 'created_at' => $now, 'updated_at' => $now],
             ['page_key' => 'home', 'widget_type' => 'archive_viewer', 'created_at' => $now, 'updated_at' => $now],
@@ -79,7 +79,7 @@ return new class extends Migration
             ['page_key' => 'my_images', 'widget_type' => 'my_images_grid', 'created_at' => $now, 'updated_at' => $now],
             ['page_key' => 'my_images', 'widget_type' => 'quick_upload', 'created_at' => $now, 'updated_at' => $now],
             ['page_key' => 'my_images', 'widget_type' => 'recent_uploads', 'created_at' => $now, 'updated_at' => $now],
-            ['page_key' => 'my_images', 'widget_type' => 'gallery_updates', 'created_at' => $now, 'updated_at' => $now],
+            ['page_key' => 'my_images', 'widget_type' => 'archive_updates', 'created_at' => $now, 'updated_at' => $now],
             ['page_key' => 'my_images', 'widget_type' => 'archive_viewer', 'created_at' => $now, 'updated_at' => $now],
             ['page_key' => 'my_images', 'widget_type' => 'image_of_day', 'created_at' => $now, 'updated_at' => $now],
             ['page_key' => 'my_images', 'widget_type' => 'my_archives', 'created_at' => $now, 'updated_at' => $now],

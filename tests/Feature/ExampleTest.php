@@ -352,8 +352,39 @@ class ExampleTest extends TestCase
         $response->assertSee('>Save</button>', false);
         $response->assertSee('id="admin-widget-availability-save"', false);
         $response->assertSee('form="admin-widget-availability-form"', false);
+        $response->assertSee('Widget Settings');
+        $response->assertSee('Page Availability');
+        $response->assertSee('name="custom_titles[archive_updates]"', false);
         $response->assertSee('disabled', false);
         $response->assertDontSee('Save Widget Availability');
+    }
+
+    public function test_admin_can_save_custom_widget_title_and_it_is_used_site_wide(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($admin)->put(route('admin.widgets.update'), [
+            'custom_titles' => [
+                'archive_updates' => 'Archive Updates',
+            ],
+            'enabled_widgets' => [
+                'home' => ['archive_updates', 'quick_upload', 'recent_uploads', 'archive_viewer', 'image_of_day', 'my_archives'],
+                'my_images' => ['archive_selector', 'my_images_grid', 'image_inspector', 'image_search', 'quick_upload', 'recent_uploads', 'archive_updates', 'archive_viewer', 'image_of_day', 'my_archives'],
+            ],
+        ]);
+
+        $response->assertRedirect(route('admin.widgets'));
+        $this->assertDatabaseHas('dashboard_widget_settings', [
+            'widget_type' => 'archive_updates',
+            'custom_title' => 'Archive Updates',
+        ]);
+
+        $homeResponse = $this->actingAs($user)->get(route('home'));
+
+        $homeResponse->assertOk();
+        $homeResponse->assertSee('Archive Updates');
+        $homeResponse->assertDontSee('My Recent Archive Updates');
     }
 
     public function test_library_page_does_not_query_image_or_variant_blobs(): void
@@ -451,7 +482,7 @@ class ExampleTest extends TestCase
         $payload = [
             'layout' => [
                 ['id' => 'archive_stats-1', 'type' => 'archive_stats', 'x' => 0, 'y' => 0, 'w' => 4, 'h' => 3],
-                ['id' => 'gallery_updates-1', 'type' => 'gallery_updates', 'x' => 4, 'y' => 0, 'w' => 8, 'h' => 6],
+                ['id' => 'archive_updates-1', 'type' => 'archive_updates', 'x' => 4, 'y' => 0, 'w' => 8, 'h' => 6],
                 ['id' => 'quick_upload-1', 'type' => 'quick_upload', 'x' => 0, 'y' => 6, 'w' => 4, 'h' => 4],
             ],
         ];
@@ -497,8 +528,8 @@ class ExampleTest extends TestCase
 
         $response = $this->actingAs($user)->putJson(route('home.layout.update'), [
             'layout' => [
-                ['id' => 'gallery_updates-1', 'type' => 'gallery_updates', 'x' => 0, 'y' => 0, 'w' => 6, 'h' => 4],
-                ['id' => 'gallery_updates-2', 'type' => 'gallery_updates', 'x' => 6, 'y' => 0, 'w' => 6, 'h' => 4],
+                ['id' => 'archive_updates-1', 'type' => 'archive_updates', 'x' => 0, 'y' => 0, 'w' => 6, 'h' => 4],
+                ['id' => 'archive_updates-2', 'type' => 'archive_updates', 'x' => 6, 'y' => 0, 'w' => 6, 'h' => 4],
                 ['id' => 'quick_upload-1', 'type' => 'quick_upload', 'x' => 0, 'y' => 4, 'w' => 6, 'h' => 4],
             ],
         ]);
@@ -531,11 +562,11 @@ class ExampleTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $style = WidgetCardStyle::where('widget_type', 'gallery_updates')
+        $style = WidgetCardStyle::where('widget_type', 'archive_updates')
             ->where('slug', 'archive-panel')
             ->firstOrFail();
 
-        $response = $this->actingAs($user)->putJson(route('home.widget.settings', ['widgetId' => 'gallery_updates-1']), [
+        $response = $this->actingAs($user)->putJson(route('home.widget.settings', ['widgetId' => 'archive_updates-1']), [
             'style_slug' => 'archive-panel',
             'settings' => [],
         ]);
@@ -545,8 +576,8 @@ class ExampleTest extends TestCase
 
         $this->assertDatabaseHas('home_widget_preferences', [
             'user_id' => $user->id,
-            'widget_id' => 'gallery_updates-1',
-            'widget_type' => 'gallery_updates',
+            'widget_id' => 'archive_updates-1',
+            'widget_type' => 'archive_updates',
             'widget_card_style_id' => $style->id,
         ]);
     }
@@ -559,18 +590,18 @@ class ExampleTest extends TestCase
             'user_uuid_v7' => $user->uuid_v7,
             'page_key' => 'my_images',
             'layout_json' => [
-                ['id' => 'gallery_updates-1', 'type' => 'gallery_updates', 'x' => 0, 'y' => 0, 'w' => 24, 'h' => 16],
+                ['id' => 'archive_updates-1', 'type' => 'archive_updates', 'x' => 0, 'y' => 0, 'w' => 24, 'h' => 16],
                 ['id' => 'my_images_grid-1', 'type' => 'my_images_grid', 'x' => 0, 'y' => 16, 'w' => 48, 'h' => 24],
             ],
         ]);
 
-        $responseHome = $this->actingAs($user)->putJson(route('home.widget.settings', ['widgetId' => 'gallery_updates-1']), [
+        $responseHome = $this->actingAs($user)->putJson(route('home.widget.settings', ['widgetId' => 'archive_updates-1']), [
             'settings' => [
                 'recent_days' => 1,
             ],
         ]);
 
-        $responseLibrary = $this->actingAs($user)->putJson(route('library.widget.settings', ['widgetId' => 'gallery_updates-1']), [
+        $responseLibrary = $this->actingAs($user)->putJson(route('library.widget.settings', ['widgetId' => 'archive_updates-1']), [
             'settings' => [
                 'recent_days' => 14,
             ],
@@ -582,24 +613,24 @@ class ExampleTest extends TestCase
         $this->assertDatabaseHas('home_widget_preferences', [
             'user_id' => $user->id,
             'page_key' => 'home',
-            'widget_id' => 'gallery_updates-1',
+            'widget_id' => 'archive_updates-1',
         ]);
         $this->assertDatabaseHas('home_widget_preferences', [
             'user_id' => $user->id,
             'page_key' => 'my_images',
-            'widget_id' => 'gallery_updates-1',
+            'widget_id' => 'archive_updates-1',
         ]);
 
         $homePreference = HomeWidgetPreference::query()
             ->where('user_id', $user->id)
             ->where('page_key', 'home')
-            ->where('widget_id', 'gallery_updates-1')
+            ->where('widget_id', 'archive_updates-1')
             ->firstOrFail();
 
         $libraryPreference = HomeWidgetPreference::query()
             ->where('user_id', $user->id)
             ->where('page_key', 'my_images')
-            ->where('widget_id', 'gallery_updates-1')
+            ->where('widget_id', 'archive_updates-1')
             ->firstOrFail();
 
         $this->assertSame(1, $homePreference->settings_json['recent_days'] ?? null);
@@ -613,7 +644,7 @@ class ExampleTest extends TestCase
 
         $response = $this->actingAs($admin)->put(route('admin.widgets.update'), [
             'enabled_widgets' => [
-                'home' => ['gallery_updates', 'quick_upload', 'recent_uploads', 'archive_viewer', 'image_of_day', 'my_archives'],
+                'home' => ['archive_updates', 'quick_upload', 'recent_uploads', 'archive_viewer', 'image_of_day', 'my_archives'],
                 'my_images' => ['my_images_grid', 'quick_upload'],
             ],
         ]);
@@ -640,27 +671,27 @@ class ExampleTest extends TestCase
     public function test_widget_card_styles_are_seeded_for_dashboard_widgets(): void
     {
         $this->assertDatabaseHas('widget_card_styles', [
-            'widget_type' => 'gallery_updates',
+            'widget_type' => 'archive_updates',
             'slug' => 'archive-strip',
             'label' => 'Archive Strip',
         ]);
         $this->assertDatabaseHas('widget_card_styles', [
-            'widget_type' => 'gallery_updates',
+            'widget_type' => 'archive_updates',
             'slug' => 'archive-preview',
             'label' => 'Archive Preview',
         ]);
         $this->assertDatabaseHas('widget_card_styles', [
-            'widget_type' => 'gallery_updates',
+            'widget_type' => 'archive_updates',
             'slug' => 'landscape-4x3',
             'label' => '4:3 Landscape',
         ]);
         $this->assertDatabaseHas('widget_card_styles', [
-            'widget_type' => 'gallery_updates',
+            'widget_type' => 'archive_updates',
             'slug' => 'landscape-9x16',
             'label' => '16:9 Landscape',
         ]);
         $this->assertDatabaseHas('widget_card_styles', [
-            'widget_type' => 'gallery_updates',
+            'widget_type' => 'archive_updates',
             'slug' => 'portrait-3x4',
             'label' => '3:4 Portrait',
         ]);
@@ -1060,7 +1091,7 @@ class ExampleTest extends TestCase
         $this->assertTrue((bool) ($preference->settings_json['show_shadow'] ?? false));
     }
 
-    public function test_gallery_updates_widget_can_filter_by_recent_days(): void
+    public function test_archive_updates_widget_can_filter_by_recent_days(): void
     {
         $user = User::factory()->create();
 
@@ -1089,12 +1120,12 @@ class ExampleTest extends TestCase
         ])->save();
 
         $user->homepage_widget_layout = [
-            ['id' => 'gallery_updates-1', 'type' => 'gallery_updates', 'x' => 0, 'y' => 0, 'w' => 12, 'h' => 8],
+            ['id' => 'archive_updates-1', 'type' => 'archive_updates', 'x' => 0, 'y' => 0, 'w' => 12, 'h' => 8],
             ['id' => 'quick_upload-1', 'type' => 'quick_upload', 'x' => 12, 'y' => 0, 'w' => 6, 'h' => 4],
         ];
         $user->save();
 
-        $response = $this->actingAs($user)->putJson(route('home.widget.settings', ['widgetId' => 'gallery_updates-1']), [
+        $response = $this->actingAs($user)->putJson(route('home.widget.settings', ['widgetId' => 'archive_updates-1']), [
             'style_slug' => 'archive-preview',
             'settings' => [
                 'recent_days' => 1,

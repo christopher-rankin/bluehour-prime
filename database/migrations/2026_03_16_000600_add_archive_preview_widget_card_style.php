@@ -10,7 +10,7 @@ return new class extends Migration
     {
         $style = [
             'uuid_v7' => UuidV7::generateBinary(),
-            'widget_type' => 'gallery_updates',
+            'widget_type' => 'archive_updates',
             'slug' => 'archive-preview',
             'label' => 'Archive Preview',
             'description' => 'Preview-image only archive cards with hover details.',
@@ -32,7 +32,7 @@ return new class extends Migration
     public function down(): void
     {
         DB::table('widget_card_styles')
-            ->where('widget_type', 'gallery_updates')
+            ->where('widget_type', 'archive_updates')
             ->where('slug', 'archive-preview')
             ->delete();
     }

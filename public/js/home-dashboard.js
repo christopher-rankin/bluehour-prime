@@ -54,6 +54,9 @@
     const fallbackMarkup = grid.innerHTML;
     const maxQuickUploadItems = 10;
     const quickUploadTargetStorageKey = (grid.dataset.storageKey || 'bluehour-atlas-dashboard') + '-quick-upload-target';
+    const widgetTypeAliases = {
+        gallery_updates: 'archive_updates',
+    };
     const widgetMeta = parseJsonObject(widgetMetaRaw);
     const defaultLayout = normalizeDefaultLayout(parseJsonArray(defaultLayoutRaw));
     const singleInstanceWidgetMessages = parseJsonObject(singleInstanceMessagesRaw);
@@ -612,6 +615,21 @@
         }
 
         const clean = upgradedLayout
+            .map(function (item) {
+                if (!item || typeof item !== 'object') {
+                    return item;
+                }
+
+                const canonicalType = canonicalWidgetType(item.type);
+                const canonicalId = typeof item.id === 'string' && item.id.indexOf('gallery_updates-') === 0
+                    ? 'archive_updates-' + item.id.slice('gallery_updates-'.length)
+                    : item.id;
+
+                return Object.assign({}, item, {
+                    id: canonicalId,
+                    type: canonicalType,
+                });
+            })
             .filter(function (item) {
                 return item && typeof item === 'object' && widgetMeta[item.type] && availableWidgetTypeSet.has(item.type);
             })
@@ -705,6 +723,15 @@
         }
 
         return layoutItems
+            .map(function (item) {
+                if (!item || typeof item !== 'object') {
+                    return item;
+                }
+
+                return Object.assign({}, item, {
+                    type: canonicalWidgetType(item.type),
+                });
+            })
             .filter(function (item) {
                 return item && typeof item === 'object' && widgetMeta[item.type];
             })
@@ -886,6 +913,10 @@
         }
     }
 
+    function canonicalWidgetType(widgetType) {
+        return widgetTypeAliases[widgetType] || widgetType;
+    }
+
     function setToolbarStatus(message) {
         if (toolbarStatus) {
             toolbarStatus.textContent = message || '';
@@ -968,7 +999,7 @@
 
     function widgetSupportsImmediateStyleApply(widgetType) {
         return widgetType === 'archive_viewer'
-            || widgetType === 'gallery_updates'
+            || widgetType === 'archive_updates'
             || widgetType === 'recent_uploads'
             || widgetType === 'image_of_day';
     }
@@ -982,7 +1013,7 @@
     }
 
     function widgetSupportsImmediateRecentDaysApply(widgetType) {
-        return widgetType === 'recent_uploads' || widgetType === 'gallery_updates';
+        return widgetType === 'recent_uploads' || widgetType === 'archive_updates';
     }
 
     function widgetSupportsImmediateImageScopeApply(widgetType) {
@@ -1014,7 +1045,7 @@
             };
         }
 
-        if (widgetType === 'gallery_updates') {
+        if (widgetType === 'archive_updates') {
             return {
                 fields: {
                     style: true,
@@ -1127,7 +1158,7 @@
     }
 
     function recentDaysLegendLabel(widgetType) {
-        if (widgetType === 'gallery_updates') {
+        if (widgetType === 'archive_updates') {
             return 'Days of Recent Archive Updates';
         }
 
@@ -1155,7 +1186,7 @@
             return normalizedArchiveViewerSettings(settings);
         }
 
-        if (widgetType === 'recent_uploads' || widgetType === 'gallery_updates') {
+        if (widgetType === 'recent_uploads' || widgetType === 'archive_updates') {
             return normalizedRecentUploadsSettings(settings);
         }
 
@@ -2137,7 +2168,7 @@
         });
 
         return Promise.all([
-            refreshDashboardWidgets(['gallery_updates', 'my_images_grid', 'image_search', 'archive_selector', 'image_inspector']),
+            refreshDashboardWidgets(['archive_updates', 'my_images_grid', 'image_search', 'archive_selector', 'image_inspector']),
             refreshWidgetInstancesByType(['recent_uploads', 'archive_viewer', 'image_of_day']),
         ]).finally(function () {
             pageWidgetRuntime?.sync();
@@ -2195,7 +2226,7 @@
                     if (payload.preference && payload.preference.widget_id) {
                         if (payload.preference.widget_type === 'archive_viewer') {
                             payload.preference.settings = normalizedArchiveViewerSettings(payload.preference.settings || {});
-                        } else if (payload.preference.widget_type === 'recent_uploads' || payload.preference.widget_type === 'gallery_updates') {
+                        } else if (payload.preference.widget_type === 'recent_uploads' || payload.preference.widget_type === 'archive_updates') {
                             payload.preference.settings = normalizedRecentUploadsSettings(payload.preference.settings || {});
                         } else if (payload.preference.widget_type === 'image_of_day') {
                             payload.preference.settings = normalizedImageOfDaySettings(payload.preference.settings || {});
@@ -2359,7 +2390,7 @@
             return width <= 8;
         }
 
-        if (widget.type === 'gallery_updates') {
+        if (widget.type === 'archive_updates') {
             return width <= 8;
         }
 
@@ -3095,7 +3126,7 @@
             draft.settings.gallery_uuid_v7 = archiveSelect?.selectedOptions?.[0]?.dataset.galleryUuidV7 || '';
             draft.settings.title_mode = normalizedArchiveViewerTitleMode(titleModeSelect?.value);
             draft.settings.custom_title = (customTitleInput?.value || '').trim().replace(/\s+/g, ' ').slice(0, 120);
-        } else if (widgetType === 'recent_uploads' || widgetType === 'gallery_updates') {
+        } else if (widgetType === 'recent_uploads' || widgetType === 'archive_updates') {
             draft.settings.recent_days = normalizedRecentUploadsSettings({
                 recent_days: recentDaysInput?.value,
             }).recent_days;
@@ -3146,7 +3177,7 @@
             payload.settings.gallery_uuid_v7 = currentDraft.settings?.gallery_uuid_v7 || '';
             payload.settings.title_mode = currentDraft.settings?.title_mode || 'default';
             payload.settings.custom_title = savedDraft.settings?.custom_title || '';
-        } else if (widgetType === 'recent_uploads' || widgetType === 'gallery_updates') {
+        } else if (widgetType === 'recent_uploads' || widgetType === 'archive_updates') {
             payload.settings.recent_days = currentDraft.settings?.recent_days || 7;
         } else if (widgetType === 'image_of_day') {
             payload.settings.image_scope = currentDraft.settings?.image_scope || 'owned';
@@ -3291,7 +3322,7 @@
                 requestPayload.settings.title_mode = normalizedArchiveViewerTitleMode(titleModeSelect?.value);
                 requestPayload.settings.custom_title = (customTitleInput?.value || '').trim().replace(/\s+/g, ' ').slice(0, 120);
             }
-            if ((widgetType === 'recent_uploads' || widgetType === 'gallery_updates') && recentDaysField && recentDaysField.hidden === false) {
+            if ((widgetType === 'recent_uploads' || widgetType === 'archive_updates') && recentDaysField && recentDaysField.hidden === false) {
                 requestPayload.settings.recent_days = normalizedRecentUploadsSettings({
                     recent_days: recentDaysInput?.value,
                 }).recent_days;

@@ -1,5 +1,5 @@
 @switch($widgetType)
-    @case('gallery_updates')
+    @case('archive_updates')
         @include('home.widgets.archive-updates', ['galleryUpdates' => $galleryUpdates])
         @break
 

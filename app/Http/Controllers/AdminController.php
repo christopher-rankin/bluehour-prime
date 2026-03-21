@@ -157,25 +157,33 @@ class AdminController extends Controller
     {
         return view('admin.widgets.index', [
             'pages' => $this->dashboardService->pageDefinitions(),
-            'widgets' => $this->dashboardService->widgetDefinitions(),
+            'widgets' => $this->dashboardService->adminWidgetCatalog(),
             'assignments' => $this->dashboardService->widgetAssignmentsByPage(),
         ]);
     }
 
     public function updateWidgets(Request $request)
     {
-        $rules = [];
+        $widgetTypes = array_keys($this->dashboardService->widgetDefinitions());
+        $rules = [
+            'custom_titles' => ['nullable', 'array'],
+        ];
+
+        foreach ($widgetTypes as $widgetType) {
+            $rules["custom_titles.{$widgetType}"] = ['nullable', 'string', 'max:120'];
+        }
 
         foreach ($this->dashboardService->pageKeys() as $pageKey) {
             $rules["enabled_widgets.{$pageKey}"] = ['required', 'array', 'min:1'];
-            $rules["enabled_widgets.{$pageKey}.*"] = ['string', Rule::in(array_keys($this->dashboardService->widgetDefinitions()))];
+            $rules["enabled_widgets.{$pageKey}.*"] = ['string', Rule::in($widgetTypes)];
         }
 
         $data = $request->validate($rules);
 
+        $this->dashboardService->updateWidgetCustomTitles($data['custom_titles'] ?? []);
         $this->dashboardService->updateWidgetAssignments($data['enabled_widgets'] ?? []);
 
-        return redirect()->route('admin.widgets')->with('status', 'Widget availability updated.');
+        return redirect()->route('admin.widgets')->with('status', 'Dashboard widget settings updated.');
     }
 
     public function editTheme(ThemeDefinition $theme)

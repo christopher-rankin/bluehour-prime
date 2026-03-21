@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         $now = now();
-        $widgetTypes = ['archive_viewer', 'image_of_day', 'recent_uploads', 'gallery_updates'];
+        $widgetTypes = ['archive_viewer', 'image_of_day', 'recent_uploads', 'archive_updates'];
         $styles = [
             [
                 'slug' => 'landscape-4x3',
@@ -65,7 +65,7 @@ return new class extends Migration
     public function down(): void
     {
         DB::table('widget_card_styles')
-            ->whereIn('widget_type', ['archive_viewer', 'image_of_day', 'recent_uploads', 'gallery_updates'])
+            ->whereIn('widget_type', ['archive_viewer', 'image_of_day', 'recent_uploads', 'archive_updates'])
             ->whereIn('slug', ['landscape-4x3', 'landscape-9x16', 'portrait-3x4'])
             ->delete();
     }

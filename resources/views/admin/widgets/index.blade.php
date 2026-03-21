@@ -17,45 +17,91 @@
         <h1>Dashboard Widgets</h1>
     </div>
 
-    <p class="meta">Choose which widgets are allowed on each configurable page.</p>
+    <p class="meta">Customize widget display settings and choose which widgets are allowed on each configurable page.</p>
 
     <form method="post" action="{{ route('admin.widgets.update') }}" class="stack-form" id="admin-widget-availability-form">
         @csrf
         @method('PUT')
 
-        <table>
-            <thead>
-                <tr>
-                    <th>Widget</th>
-                    @foreach ($pages as $pageKey => $page)
-                        <th>{{ $page['label'] }}</th>
-                    @endforeach
-                </tr>
-            </thead>
-            <tbody>
-                @foreach ($widgets as $widgetType => $widget)
+        <div class="panel">
+            <div class="section-head">
+                <h2>Widget Settings</h2>
+            </div>
+            <p class="meta">Set a custom display title for any widget. If left blank, the default title is used.</p>
+
+            <table>
+                <thead>
                     <tr>
-                        <td>
-                            <strong>{{ $widget['title'] }}</strong>
-                            <div class="meta">{{ $widgetType }}</div>
-                        </td>
-                        @foreach ($pages as $pageKey => $page)
+                        <th>Widget</th>
+                        <th>Custom Display Title</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($widgets as $widget)
+                        <tr>
                             <td>
-                                <label>
-                                    <input
-                                        type="checkbox"
-                                        name="enabled_widgets[{{ $pageKey }}][]"
-                                        value="{{ $widgetType }}"
-                                        @checked(in_array($widgetType, $assignments[$pageKey] ?? [], true))
-                                    >
-                                    Enabled
-                                </label>
+                                <strong>{{ $widget['default_title'] }}</strong>
+                                <div class="meta">Current display name: {{ $widget['title'] }}</div>
                             </td>
+                            <td>
+                                <label class="sr-only" for="custom-title-{{ $widget['type'] }}">Custom title for {{ $widget['default_title'] }}</label>
+                                <input
+                                    id="custom-title-{{ $widget['type'] }}"
+                                    type="text"
+                                    name="custom_titles[{{ $widget['type'] }}]"
+                                    maxlength="120"
+                                    value="{{ $widget['custom_title'] ?? '' }}"
+                                    placeholder="{{ $widget['default_title'] }}"
+                                >
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+
+        <div class="panel">
+            <div class="section-head">
+                <h2>Page Availability</h2>
+            </div>
+            <p class="meta">Choose which widgets can be added to each configurable page.</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Widget</th>
+                        @foreach ($pages as $pageKey => $page)
+                            <th>{{ $page['label'] }}</th>
                         @endforeach
                     </tr>
-                @endforeach
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    @foreach ($widgets as $widget)
+                        <tr>
+                            <td>
+                                <strong>{{ $widget['title'] }}</strong>
+                                @if (!empty($widget['custom_title']))
+                                    <div class="meta">Default: {{ $widget['default_title'] }}</div>
+                                @endif
+                            </td>
+                            @foreach ($pages as $pageKey => $page)
+                                <td>
+                                    <label>
+                                        <input
+                                            type="checkbox"
+                                            name="enabled_widgets[{{ $pageKey }}][]"
+                                            value="{{ $widget['type'] }}"
+                                            @checked(in_array($widget['type'], $assignments[$pageKey] ?? [], true))
+                                        >
+                                        Enabled
+                                    </label>
+                                </td>
+                            @endforeach
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
 
     </form>
 </section>
@@ -71,12 +117,19 @@
                 return;
             }
 
-            const checkboxSelector = 'input[type="checkbox"][name^="enabled_widgets["]';
+            const trackedFieldSelector = [
+                'input[type="checkbox"][name^="enabled_widgets["]',
+                'input[type="text"][name^="custom_titles["]',
+            ].join(', ');
 
             function currentState() {
-                return Array.from(form.querySelectorAll(checkboxSelector))
+                return Array.from(form.querySelectorAll(trackedFieldSelector))
                     .map(function (input) {
-                        return input.name + ':' + input.value + ':' + (input.checked ? '1' : '0');
+                        if (input.type === 'checkbox') {
+                            return input.name + ':' + input.value + ':' + (input.checked ? '1' : '0');
+                        }
+
+                        return input.name + ':' + (input.value || '');
                     })
                     .join('|');
             }
@@ -87,8 +140,8 @@
                 saveButton.disabled = currentState() === initialState;
             }
 
-            form.querySelectorAll(checkboxSelector).forEach(function (input) {
-                input.addEventListener('change', syncSaveState);
+            form.querySelectorAll(trackedFieldSelector).forEach(function (input) {
+                input.addEventListener(input.type === 'checkbox' ? 'change' : 'input', syncSaveState);
             });
 
             form.addEventListener('submit', function () {
