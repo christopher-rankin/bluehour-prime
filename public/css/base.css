@@ -101,12 +101,6 @@ body::after {
     background-attachment: fixed;
 }
 
-body.is-dashboard-edit-mode {
-    --site-background-header-layer: none;
-    --site-background-image-layer: none;
-    --site-background-layer: none;
-}
-
 .texture-swatch {
     display: block;
     background-color: var(--page-bg, rgb(19, 13, 48));
@@ -1244,9 +1238,7 @@ section {
         100% 100%;
     background-position: 0 0, 0 0, 0 0;
     border-radius: var(--box-radius-lg);
-    box-shadow:
-        inset 0 0 0 1px color-mix(in srgb, var(--border) 58%, transparent),
-        0 0 0 1px rgb(255 255 255 / 0.03);
+    box-shadow: none;
 }
 
 .dashboard-grid-overlay {
