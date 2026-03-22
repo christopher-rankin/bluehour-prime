@@ -960,6 +960,18 @@ section {
     border: 2px solid color-mix(in srgb, var(--page-bg, #130d30) 86%, black 14%);
 }
 
+body.is-dashboard-edit-mode .content-shell {
+    scrollbar-color: var(--card) transparent;
+}
+
+body.is-dashboard-edit-mode .content-shell::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+body.is-dashboard-edit-mode .content-shell::-webkit-scrollbar-thumb {
+    border-color: transparent;
+}
+
 .dashboard-shell {
     margin-top: 0;
     position: relative;
