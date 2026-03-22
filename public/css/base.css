@@ -1386,6 +1386,9 @@ body.is-dashboard-edit-mode .content-shell {
 }
 
 .dash-widget-gear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     min-width: 0;
     padding: 0.26rem 0.44rem;
     border: 1px solid color-mix(in srgb, var(--border) 74%, black 26%);
@@ -1393,10 +1396,64 @@ body.is-dashboard-edit-mode .content-shell {
     color: var(--ink);
     font-size: 1.02rem;
     line-height: 1;
+    transition:
+        background 220ms ease,
+        border-color 220ms ease,
+        color 220ms ease;
 }
 
 .dash-widget-gear:hover {
     background: color-mix(in srgb, var(--card) 68%, black 32%);
+}
+
+.dash-widget-gear[data-widget-copy-button] {
+    min-width: 2rem;
+}
+
+.dash-widget-copy-icon-stack {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: 1em;
+    height: 1em;
+}
+
+.dash-widget-copy-icon {
+    grid-area: 1 / 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition:
+        opacity 320ms ease,
+        transform 320ms ease,
+        filter 320ms ease;
+}
+
+.dash-widget-copy-icon--copy {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+
+.dash-widget-copy-icon--check {
+    opacity: 0;
+    transform: translateY(0.24em) scale(0.84);
+    filter: blur(0.04em);
+}
+
+.dash-widget-gear[data-widget-copy-button][data-copy-state="confirmed"] {
+    color: color-mix(in srgb, var(--accent) 72%, white 28%);
+}
+
+.dash-widget-gear[data-widget-copy-button][data-copy-state="confirmed"] .dash-widget-copy-icon--copy {
+    opacity: 0;
+    transform: translateY(-0.24em) scale(0.84);
+    filter: blur(0.04em);
+}
+
+.dash-widget-gear[data-widget-copy-button][data-copy-state="confirmed"] .dash-widget-copy-icon--check {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
 }
 
 .widget-settings-popover {

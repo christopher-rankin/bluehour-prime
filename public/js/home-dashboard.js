@@ -84,6 +84,7 @@
     let widgetPreferences = normalizeWidgetPreferencesPayload(parseJsonObject(initialWidgetPreferencesRaw));
     let savedWorkspaces = parseJsonArray(workspacesRaw);
     let activeWorkspaceId = initialActiveWorkspaceId;
+    const copyFeedbackDelayMs = 3000;
 
     let layout = cloneLayout(defaultLayout);
     try {
@@ -2862,8 +2863,70 @@
         button.dataset.widgetCopyButton = '';
         button.setAttribute('aria-label', 'Copy ' + titleText + ' widget contents');
         button.title = 'Copy contents';
-        button.textContent = '⧉';
+        button.appendChild(createWidgetCopyButtonIconStack());
         return button;
+    }
+
+    function createWidgetCopyButtonIconStack() {
+        const stack = document.createElement('span');
+        stack.className = 'dash-widget-copy-icon-stack';
+        stack.setAttribute('aria-hidden', 'true');
+
+        const copyIcon = document.createElement('span');
+        copyIcon.className = 'dash-widget-copy-icon dash-widget-copy-icon--copy';
+        copyIcon.dataset.widgetCopyIconCopy = '';
+        copyIcon.textContent = '⧉';
+
+        const checkIcon = document.createElement('span');
+        checkIcon.className = 'dash-widget-copy-icon dash-widget-copy-icon--check';
+        checkIcon.dataset.widgetCopyIconCheck = '';
+        checkIcon.textContent = '✓';
+
+        stack.append(copyIcon, checkIcon);
+
+        return stack;
+    }
+
+    function ensureWidgetCopyButtonMarkup(button) {
+        if (!(button instanceof HTMLElement)) {
+            return;
+        }
+
+        if (button.querySelector('[data-widget-copy-icon-copy]')) {
+            return;
+        }
+
+        button.textContent = '';
+        button.appendChild(createWidgetCopyButtonIconStack());
+    }
+
+    function setWidgetCopyFeedbackState(button, state) {
+        if (!(button instanceof HTMLElement)) {
+            return;
+        }
+
+        if (state) {
+            button.dataset.copyState = state;
+            return;
+        }
+
+        delete button.dataset.copyState;
+    }
+
+    function showWidgetCopySuccess(button) {
+        if (!(button instanceof HTMLElement)) {
+            return;
+        }
+
+        if (button.copyFeedbackResetTimer) {
+            window.clearTimeout(button.copyFeedbackResetTimer);
+        }
+
+        setWidgetCopyFeedbackState(button, 'confirmed');
+        button.copyFeedbackResetTimer = window.setTimeout(function () {
+            setWidgetCopyFeedbackState(button, '');
+            button.copyFeedbackResetTimer = null;
+        }, copyFeedbackDelayMs);
     }
 
     function createWidgetRefreshButton(titleText) {
@@ -2923,6 +2986,8 @@
 
     function bindWidgetCopyButtons() {
         document.querySelectorAll('[data-widget-copy-button]').forEach(function (button) {
+            ensureWidgetCopyButtonMarkup(button);
+
             if (button.dataset.widgetCopyBound === 'true') {
                 return;
             }
@@ -2944,6 +3009,7 @@
 
                 copyTextToClipboard(text)
                     .then(function () {
+                        showWidgetCopySuccess(button);
                         setToolbarStatus(titleText + ' copied to clipboard.');
                     })
                     .catch(function () {

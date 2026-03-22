@@ -73,7 +73,12 @@
                                         data-widget-copy-button
                                         aria-label="Copy {{ $widgetTitle }} widget contents"
                                         title="Copy contents"
-                                    >&#10697;</button>
+                                    >
+                                        <span class="dash-widget-copy-icon-stack" aria-hidden="true">
+                                            <span class="dash-widget-copy-icon dash-widget-copy-icon--copy" data-widget-copy-icon-copy>&#10697;</span>
+                                            <span class="dash-widget-copy-icon dash-widget-copy-icon--check" data-widget-copy-icon-check>&#10003;</span>
+                                        </span>
+                                    </button>
                                 @endif
                                 @if (in_array($widgetType, $settingsWidgetTypes, true))
                                     <button
