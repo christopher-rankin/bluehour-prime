@@ -798,18 +798,24 @@ a:hover {
 
 .footer-panel-host {
     position: absolute;
-    right: max(var(--content-rail-edge), calc((100vw - var(--container-shell-width)) / 2));
+    left: var(--content-rail-edge);
+    right: var(--content-rail-edge);
     bottom: calc(100% - 1px);
     z-index: 3;
+    display: flex;
+    justify-content: center;
     pointer-events: none;
 }
 
 .footer-workspace-drawer {
     pointer-events: auto;
     position: relative;
-    min-width: min(760px, calc(100vw - (var(--content-rail-edge) * 2)));
-    max-width: min(960px, calc(100vw - (var(--content-rail-edge) * 2)));
-    transform: translateY(calc(100% - 18px));
+    width: min(
+        calc(var(--content-width) + var(--content-right-bleed) + (var(--content-rail-bleed) * 2)),
+        calc(100vw - (var(--content-rail-edge) * 2))
+    );
+    max-width: 100%;
+    transform: translateY(calc(100% - 18px - 1px));
     opacity: 0.72;
     transition:
         transform 220ms ease,
@@ -827,8 +833,7 @@ a:hover {
 .footer-workspace-drawer-tab {
     width: 120px;
     height: 18px;
-    margin-left: auto;
-    margin-right: 1rem;
+    margin: 0 auto;
     border: 1px solid color-mix(in srgb, var(--border) 76%, transparent);
     border-bottom: 0;
     border-radius: 14px 14px 0 0;
@@ -843,8 +848,9 @@ a:hover {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: center;
     gap: 0.55rem;
-    margin-left: auto;
+    width: 100%;
     padding: 0.7rem 0.9rem 0.85rem;
     border: 1px solid color-mix(in srgb, var(--border) 76%, transparent);
     border-radius: var(--box-radius-lg) var(--box-radius-lg) 0 0;
@@ -857,8 +863,8 @@ a:hover {
 
 .footer-workspace-drawer-body select,
 .footer-workspace-drawer-body input {
-    width: auto;
-    min-width: 200px;
+    width: min(100%, 240px);
+    min-width: min(100%, 200px);
 }
 
 .footer-workspace-drawer-body input {
@@ -957,9 +963,10 @@ section {
 }
 
 .dashboard-workspace-status {
-    min-width: min(100%, 16rem);
-    margin: 0 0 0 auto;
-    text-align: right;
+    flex-basis: 100%;
+    min-width: 0;
+    margin: 0;
+    text-align: center;
 }
 
 .header-stats-row {
