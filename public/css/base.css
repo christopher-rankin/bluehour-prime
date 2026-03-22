@@ -804,6 +804,7 @@ a:hover {
     z-index: 3;
     display: flex;
     justify-content: center;
+    overflow: hidden;
     pointer-events: none;
 }
 
