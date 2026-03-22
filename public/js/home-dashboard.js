@@ -158,7 +158,15 @@
     editToggleButton?.addEventListener('click', handleEditToggleClick);
     cancelButton?.addEventListener('click', handleCancelClick);
 
-    addButton?.addEventListener('click', function () {
+    widgetTypeSelect?.addEventListener('change', function () {
+        refreshWidgetPickerState();
+    });
+
+    addButton?.addEventListener('click', function (event) {
+        if (event) {
+            event.preventDefault();
+        }
+
         if (!isEditMode) {
             return;
         }
@@ -1222,6 +1230,65 @@
 
         if (workspaceSaveButton) {
             workspaceSaveButton.disabled = saveInFlight || isEditMode;
+        }
+
+        refreshWidgetPickerState();
+    }
+
+    function widgetTypeCanBeAdded(type) {
+        const widgetType = canonicalWidgetType(type || '');
+
+        if (!widgetMeta[widgetType] || !availableWidgetTypeSet.has(widgetType)) {
+            return false;
+        }
+
+        if (!singleInstanceWidgetMessages[widgetType]) {
+            return true;
+        }
+
+        return !layout.some(function (widget) {
+            return widget.type === widgetType;
+        });
+    }
+
+    function refreshWidgetPickerState() {
+        if (!widgetTypeSelect) {
+            if (addButton) {
+                addButton.disabled = saveInFlight || !isEditMode;
+            }
+            return;
+        }
+
+        const options = Array.from(widgetTypeSelect.options || []);
+        let hasAddableOption = false;
+        let selectedOptionIsAddable = false;
+
+        options.forEach(function (option) {
+            const canAdd = widgetTypeCanBeAdded(option.value || '');
+            option.disabled = !canAdd;
+            if (canAdd) {
+                hasAddableOption = true;
+                if (option.value === widgetTypeSelect.value) {
+                    selectedOptionIsAddable = true;
+                }
+            }
+        });
+
+        if (!selectedOptionIsAddable) {
+            const firstAddableOption = options.find(function (option) {
+                return option.disabled !== true;
+            });
+
+            if (firstAddableOption) {
+                widgetTypeSelect.value = firstAddableOption.value;
+                selectedOptionIsAddable = true;
+            }
+        }
+
+        widgetTypeSelect.disabled = saveInFlight || !isEditMode || !hasAddableOption;
+
+        if (addButton) {
+            addButton.disabled = saveInFlight || !isEditMode || !hasAddableOption || !selectedOptionIsAddable;
         }
     }
 

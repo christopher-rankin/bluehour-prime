@@ -176,8 +176,14 @@
     <link rel="stylesheet" href="{{ asset('css/components.css') }}?v={{ filemtime(public_path('css/components.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/responsive.css') }}?v={{ filemtime(public_path('css/responsive.css')) }}">
 </head>
+@php
+    $bodyClasses = array_values(array_filter([
+        $isGuestHome ? 'is-guest-home' : null,
+        $routeName !== '' ? 'route-'.str_replace(['.', '_'], '-', $routeName) : null,
+    ]));
+@endphp
 <body
-    class="{{ $isGuestHome ? 'is-guest-home' : '' }}"
+    class="{{ implode(' ', $bodyClasses) }}"
     data-background-source="{{ $activeBackgroundSource }}"
     data-background-image="{{ $activeBackgroundImageUrl ? 'true' : 'false' }}"
     data-background-texture="{{ $activeBackgroundTexture ?? '' }}"

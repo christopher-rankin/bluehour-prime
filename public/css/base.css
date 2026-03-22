@@ -75,6 +75,10 @@ body {
     overflow: hidden;
 }
 
+body.route-library-index {
+    --header-min-height: calc(var(--header-gradient-bottom) + 2px);
+}
+
 body::before {
     content: "";
     position: fixed;
@@ -436,6 +440,7 @@ a:hover {
     display: block;
     z-index: 9;
     isolation: isolate;
+    clip-path: circle(39% at 50% 50%);
 }
 
 .header-logo-link::after {
