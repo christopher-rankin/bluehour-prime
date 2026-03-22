@@ -833,20 +833,6 @@ a:hover {
         visibility 0s linear 0s;
 }
 
-.footer-workspace-drawer-tab {
-    width: 120px;
-    height: 18px;
-    margin: 0 auto;
-    border: 1px solid color-mix(in srgb, var(--border) 76%, transparent);
-    border-bottom: 0;
-    border-radius: 14px 14px 0 0;
-    background: color-mix(in srgb, var(--page-bg) 56%, var(--card) 44%);
-    box-shadow:
-        0 -6px 18px rgb(var(--shadow-rgb, 7 4 18) / 0.18),
-        inset 0 1px 0 rgb(255 255 255 / 0.08);
-    backdrop-filter: blur(10px);
-}
-
 .footer-workspace-drawer-body {
     display: flex;
     flex-wrap: wrap;
@@ -1124,7 +1110,7 @@ section {
 
 .dashboard-shell.is-edit-mode .dashboard-toolbar {
     position: sticky;
-    top: 0.45rem;
+    top: calc((var(--header-content-offset) * -1) + 0.45rem);
     z-index: 12;
     padding: 0.55rem 0.7rem;
     border: 1px solid color-mix(in srgb, var(--border) 76%, transparent);

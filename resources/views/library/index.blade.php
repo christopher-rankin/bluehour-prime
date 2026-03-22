@@ -42,7 +42,6 @@
 @section('footer_panel')
     @if (!empty($dashboardWorkspaceEnabled))
         <div class="footer-workspace-drawer" id="dashboard-workspace-drawer">
-            <div class="footer-workspace-drawer-tab" aria-hidden="true"></div>
             <div class="footer-workspace-drawer-body">
                 <label for="dashboard-workspace-select" class="meta">Workspace</label>
                 <select id="dashboard-workspace-select">

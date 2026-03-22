@@ -647,7 +647,7 @@
                 consumedContextPaths: ['selection.imageId'],
                 producedContextPaths: ['selection.imageId', 'selection.imageIds'],
                 emittedEvents: ['image.cleared'],
-                subscribedEvents: ['image.selected', 'image.cleared', 'images.refreshed'],
+                subscribedEvents: ['archive.selected', 'archive.cleared', 'image.selected', 'image.cleared', 'images.refreshed'],
             };
         }
 
@@ -677,6 +677,27 @@
                     userInitiated: true,
                 });
             });
+        }
+
+        onEvent(event) {
+            if (event?.event === 'archive.selected' || event?.event === 'archive.cleared') {
+                const imageId = this.readContext('selection.imageId');
+
+                if (imageId !== null) {
+                    this.patchContext({
+                        selection: {
+                            imageId: null,
+                            imageIds: [],
+                        },
+                    });
+                    this.emitEvent('image.cleared', {
+                        imageId: imageId,
+                    });
+                    return;
+                }
+            }
+
+            this.render();
         }
 
         render() {
