@@ -74,9 +74,9 @@
     });
     const availableWidgetTypeSet = new Set(availableWidgetTypes);
 
-    let widgetPreferences = normalizeWidgetPreferencesPayload(parseJsonObject(initialWidgetPreferencesRaw));
     const widgetCardStyles = parseJsonObject(widgetCardStylesRaw);
     const viewableGalleries = parseJsonArray(viewableGalleriesRaw);
+    let widgetPreferences = normalizeWidgetPreferencesPayload(parseJsonObject(initialWidgetPreferencesRaw));
     let savedWorkspaces = parseJsonArray(workspacesRaw);
     let activeWorkspaceId = initialActiveWorkspaceId;
 
