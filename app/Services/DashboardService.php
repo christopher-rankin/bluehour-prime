@@ -178,6 +178,39 @@ class DashboardService
             'has_refresh' => false,
             'single_instance' => true,
         ],
+        'debug_shared_context' => [
+            'title' => 'Shared Context',
+            'defaultW' => 16,
+            'defaultH' => 18,
+            'minW' => 10,
+            'minH' => 12,
+            'order' => 82,
+            'has_settings' => true,
+            'has_refresh' => false,
+            'single_instance' => true,
+        ],
+        'debug_recent_events' => [
+            'title' => 'Recent Events',
+            'defaultW' => 16,
+            'defaultH' => 18,
+            'minW' => 10,
+            'minH' => 12,
+            'order' => 84,
+            'has_settings' => true,
+            'has_refresh' => false,
+            'single_instance' => true,
+        ],
+        'debug_registered_widgets' => [
+            'title' => 'Registered Widgets',
+            'defaultW' => 16,
+            'defaultH' => 18,
+            'minW' => 10,
+            'minH' => 12,
+            'order' => 86,
+            'has_settings' => true,
+            'has_refresh' => false,
+            'single_instance' => true,
+        ],
     ];
 
     private const PAGE_DEFAULT_WIDGET_TYPES = [
@@ -194,6 +227,9 @@ class DashboardService
             'my_images_grid',
             'image_inspector',
             'image_search',
+            'debug_shared_context',
+            'debug_recent_events',
+            'debug_registered_widgets',
             'quick_upload',
             'recent_uploads',
             'archive_updates',
@@ -216,6 +252,9 @@ class DashboardService
             ['id' => 'my_images_grid-1', 'type' => 'my_images_grid', 'x' => 16, 'y' => 0, 'w' => 32, 'h' => 58, 'grid_version' => self::GRID_VERSION],
             ['id' => 'quick_upload-1', 'type' => 'quick_upload', 'x' => 0, 'y' => 58, 'w' => 16, 'h' => 14, 'grid_version' => self::GRID_VERSION],
             ['id' => 'recent_uploads-1', 'type' => 'recent_uploads', 'x' => 16, 'y' => 58, 'w' => 32, 'h' => 20, 'grid_version' => self::GRID_VERSION],
+            ['id' => 'debug_shared_context-1', 'type' => 'debug_shared_context', 'x' => 0, 'y' => 78, 'w' => 16, 'h' => 18, 'grid_version' => self::GRID_VERSION],
+            ['id' => 'debug_recent_events-1', 'type' => 'debug_recent_events', 'x' => 16, 'y' => 78, 'w' => 16, 'h' => 18, 'grid_version' => self::GRID_VERSION],
+            ['id' => 'debug_registered_widgets-1', 'type' => 'debug_registered_widgets', 'x' => 32, 'y' => 78, 'w' => 16, 'h' => 18, 'grid_version' => self::GRID_VERSION],
         ],
     ];
 
@@ -1240,6 +1279,18 @@ class DashboardService
             return view('library.widgets.image-search', [
                 'imageSearch' => $context['imageSearch'] ?? $this->buildImageSearchPayload($user),
             ])->render();
+        }
+
+        if ($widgetType === 'debug_shared_context') {
+            return view('library.widgets.runtime-debug-shared-context')->render();
+        }
+
+        if ($widgetType === 'debug_recent_events') {
+            return view('library.widgets.runtime-debug-recent-events')->render();
+        }
+
+        if ($widgetType === 'debug_registered_widgets') {
+            return view('library.widgets.runtime-debug-registered-widgets')->render();
         }
 
         return '';

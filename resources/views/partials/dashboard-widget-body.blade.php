@@ -63,4 +63,16 @@
     @case('image_search')
         @include('library.widgets.image-search', ['imageSearch' => $imageSearch])
         @break
+
+    @case('debug_shared_context')
+        @include('library.widgets.runtime-debug-shared-context')
+        @break
+
+    @case('debug_recent_events')
+        @include('library.widgets.runtime-debug-recent-events')
+        @break
+
+    @case('debug_registered_widgets')
+        @include('library.widgets.runtime-debug-registered-widgets')
+        @break
 @endswitch

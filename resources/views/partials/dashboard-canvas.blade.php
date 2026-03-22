@@ -1,6 +1,7 @@
 @php
     $settingsWidgetTypes = collect($dashboardSettingsWidgetTypes ?? [])->values()->all();
     $refreshWidgetTypes = collect($dashboardRefreshWidgetTypes ?? [])->values()->all();
+    $copyWidgetTypes = ['debug_shared_context', 'debug_recent_events', 'debug_registered_widgets'];
 @endphp
 
 <section class="dashboard-shell is-view-mode">
@@ -55,7 +56,7 @@
             <article class="dash-widget" data-widget-type="{{ $widgetType }}" style="grid-column: {{ ($widget['x'] ?? 0) + 1 }} / span {{ $widget['w'] ?? 24 }}; grid-row: {{ ($widget['y'] ?? 0) + 1 }} / span {{ $widget['h'] ?? 16 }};">
                 <header class="dash-widget-header">
                     <h3 class="dash-widget-title">{{ $widgetTitle }}</h3>
-                    @if (in_array($widgetType, $settingsWidgetTypes, true))
+                    @if (in_array($widgetType, $settingsWidgetTypes, true) || in_array($widgetType, $copyWidgetTypes, true))
                         <div class="dash-widget-header-aside">
                             <div class="dash-widget-tools">
                                 @if (in_array($widgetType, $refreshWidgetTypes, true))
@@ -65,15 +66,26 @@
                                         aria-label="Refresh {{ $widgetTitle }}"
                                     >&#8635;</button>
                                 @endif
-                                <button
-                                    type="button"
-                                    class="dash-widget-gear"
-                                    data-widget-settings-button
-                                    data-widget-settings-title="{{ $widgetTitle }}"
-                                    aria-label="Open {{ $widgetTitle }} widget settings"
-                                    aria-haspopup="dialog"
-                                    aria-expanded="false"
-                                >&#9881;</button>
+                                @if (in_array($widgetType, $copyWidgetTypes, true))
+                                    <button
+                                        type="button"
+                                        class="dash-widget-gear"
+                                        data-widget-copy-button
+                                        aria-label="Copy {{ $widgetTitle }} widget contents"
+                                        title="Copy contents"
+                                    >&#10697;</button>
+                                @endif
+                                @if (in_array($widgetType, $settingsWidgetTypes, true))
+                                    <button
+                                        type="button"
+                                        class="dash-widget-gear"
+                                        data-widget-settings-button
+                                        data-widget-settings-title="{{ $widgetTitle }}"
+                                        aria-label="Open {{ $widgetTitle }} widget settings"
+                                        aria-haspopup="dialog"
+                                        aria-expanded="false"
+                                    >&#9881;</button>
+                                @endif
                             </div>
                         </div>
                     @endif
@@ -121,23 +133,3 @@
         </div>
     </template>
 @endforeach
-
-@if (($dashboardPageId ?? null) === 'my-images')
-    <details class="widget-runtime-debug" data-widget-runtime-debug hidden>
-        <summary>Widget Runtime Debug</summary>
-        <div class="widget-runtime-debug-grid">
-            <section>
-                <h4>Shared Context</h4>
-                <pre data-widget-runtime-debug-context>{}</pre>
-            </section>
-            <section>
-                <h4>Recent Events</h4>
-                <pre data-widget-runtime-debug-events>[]</pre>
-            </section>
-            <section>
-                <h4>Registered Widgets</h4>
-                <pre data-widget-runtime-debug-registry>[]</pre>
-            </section>
-        </div>
-    </details>
-@endif

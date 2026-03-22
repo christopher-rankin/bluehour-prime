@@ -66,6 +66,11 @@
     const widgetTypeAliases = {
         gallery_updates: 'archive_updates',
     };
+    const debugCopyWidgetTypes = new Set([
+        'debug_shared_context',
+        'debug_recent_events',
+        'debug_registered_widgets',
+    ]);
     const widgetMeta = parseJsonObject(widgetMetaRaw);
     const defaultLayout = normalizeDefaultLayout(parseJsonArray(defaultLayoutRaw));
     const singleInstanceWidgetMessages = parseJsonObject(singleInstanceMessagesRaw);
@@ -313,6 +318,9 @@
                         });
                         tools.appendChild(refreshButton);
                     }
+                    if (widgetHasCopyButton(widget.type)) {
+                        tools.appendChild(createWidgetCopyButton(widgetTitleForModel(widget)));
+                    }
                     tools.appendChild(createWidgetSettingsButton(widgetTitleForModel(widget)));
                     headerAside.appendChild(tools);
                 }
@@ -411,6 +419,7 @@
 
         bindQuickUploadWidgets();
         bindManagedImageDeleteWidgets();
+        bindWidgetCopyButtons();
         bindWidgetSettingsButtons();
         syncQuickUploadHeaderProgress();
         syncInteractionOverlay();
@@ -2762,6 +2771,10 @@
         return type === 'image_of_day';
     }
 
+    function widgetHasCopyButton(type) {
+        return debugCopyWidgetTypes.has(type);
+    }
+
     function createWidgetSettingsButton(titleText) {
         const button = document.createElement('button');
         button.type = 'button';
@@ -2772,6 +2785,17 @@
         button.setAttribute('aria-haspopup', 'dialog');
         button.setAttribute('aria-expanded', 'false');
         button.textContent = '⚙';
+        return button;
+    }
+
+    function createWidgetCopyButton(titleText) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'dash-widget-gear';
+        button.dataset.widgetCopyButton = '';
+        button.setAttribute('aria-label', 'Copy ' + titleText + ' widget contents');
+        button.title = 'Copy contents';
+        button.textContent = '⧉';
         return button;
     }
 
@@ -2801,6 +2825,63 @@
                     return;
                 }
                 toggleWidgetSettingsPopover(button, event.clientX, event.clientY, button.closest('.dash-widget'));
+            });
+        });
+    }
+
+    function copyTextToClipboard(text) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            return navigator.clipboard.writeText(text);
+        }
+
+        return new Promise(function (resolve, reject) {
+            const helper = document.createElement('textarea');
+            helper.value = text;
+            helper.setAttribute('readonly', 'readonly');
+            helper.style.position = 'fixed';
+            helper.style.opacity = '0';
+            document.body.appendChild(helper);
+            helper.select();
+
+            try {
+                document.execCommand('copy');
+                document.body.removeChild(helper);
+                resolve();
+            } catch (error) {
+                document.body.removeChild(helper);
+                reject(error);
+            }
+        });
+    }
+
+    function bindWidgetCopyButtons() {
+        document.querySelectorAll('[data-widget-copy-button]').forEach(function (button) {
+            if (button.dataset.widgetCopyBound === 'true') {
+                return;
+            }
+
+            button.dataset.widgetCopyBound = 'true';
+            button.addEventListener('click', function (event) {
+                event.preventDefault();
+                event.stopPropagation();
+
+                const widgetElement = button.closest('.dash-widget');
+                const titleText = widgetElement?.querySelector('.dash-widget-title')?.textContent?.trim() || 'widget';
+                const output = widgetElement?.querySelector('[data-runtime-debug-output]');
+                const text = (output?.textContent || '').trim();
+
+                if (text === '') {
+                    setToolbarStatus('Nothing to copy from ' + titleText + '.');
+                    return;
+                }
+
+                copyTextToClipboard(text)
+                    .then(function () {
+                        setToolbarStatus(titleText + ' copied to clipboard.');
+                    })
+                    .catch(function () {
+                        setToolbarStatus('Could not copy ' + titleText + ' to the clipboard.');
+                    });
             });
         });
     }

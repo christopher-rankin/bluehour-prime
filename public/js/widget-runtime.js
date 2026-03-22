@@ -246,23 +246,26 @@
                 scope: meta?.scope || 'page',
                 userInitiated: meta?.userInitiated === true,
             };
+            const isInternal = event.scope === 'internal';
 
-            const signature = [
-                event.event,
-                event.sourceWidgetId,
-                JSON.stringify(event.payload || {}),
-            ].join('|');
-            const now = Date.now();
-            const lastSeen = this.recentSignatures.get(signature) || 0;
+            if (!isInternal) {
+                const signature = [
+                    event.event,
+                    event.sourceWidgetId,
+                    JSON.stringify(event.payload || {}),
+                ].join('|');
+                const now = Date.now();
+                const lastSeen = this.recentSignatures.get(signature) || 0;
 
-            if (now - lastSeen < 250) {
-                return null;
+                if (now - lastSeen < 250) {
+                    return null;
+                }
+
+                this.recentSignatures.set(signature, now);
+                this.recentEvents.unshift(event);
+                this.recentEvents = this.recentEvents.slice(0, 25);
+                this.onEmitted(event);
             }
-
-            this.recentSignatures.set(signature, now);
-            this.recentEvents.unshift(event);
-            this.recentEvents = this.recentEvents.slice(0, 25);
-            this.onEmitted(event);
 
             const listeners = this.subscribers.get(eventName);
             if (listeners) {
@@ -783,12 +786,50 @@
         }
     }
 
+    class RuntimeDebugWidget extends WidgetContract {
+        contract() {
+            return {
+                consumedContextPaths: [],
+                producedContextPaths: [],
+                emittedEvents: [],
+                subscribedEvents: ['runtime.debug.changed'],
+            };
+        }
+
+        bindEvents() {
+            this.output = this.element.querySelector('[data-runtime-debug-output]');
+            this.kind = this.element.dataset.runtimeDebugKind || 'context';
+        }
+
+        onRuntimeSync() {
+            this.bindEvents();
+        }
+
+        render() {
+            if (!this.output) {
+                return;
+            }
+
+            const snapshot = this.runtime.debugSnapshot();
+            let value = {};
+
+            if (this.kind === 'events') {
+                value = snapshot.recentEvents;
+            } else if (this.kind === 'registry') {
+                value = snapshot.widgets;
+            } else {
+                value = snapshot.context;
+            }
+
+            this.output.textContent = JSON.stringify(value, null, 2);
+        }
+    }
+
     class PageWidgetRuntime {
         constructor(options) {
             this.grid = options.grid;
             this.pageId = options.pageId;
             this.eventCatalog = Array.isArray(options.eventCatalog) ? options.eventCatalog.slice() : [];
-            this.debugPanel = options.debugPanel || null;
             this.resources = {
                 archivesById: new Map(),
                 imagesById: new Map(),
@@ -798,16 +839,28 @@
                 'archive-selector': ArchiveSelectorWidget,
                 'image-grid': ImageGridWidget,
                 'image-inspector': ImageInspectorWidget,
+                'runtime-debug-context': RuntimeDebugWidget,
+                'runtime-debug-events': RuntimeDebugWidget,
+                'runtime-debug-registry': RuntimeDebugWidget,
             };
 
             this.contextStore = new PageContextStore(this.pageId, options.initialContext || {}, () => {
-                this.renderDebug();
+                this.broadcastRuntimeDebugChange('context');
             });
             this.eventBus = new WidgetEventBus(this.pageId, () => {
-                this.renderDebug();
+                this.broadcastRuntimeDebugChange('events');
             });
             this.registry = new WidgetRegistry(this.pageId, () => {
-                this.renderDebug();
+                this.broadcastRuntimeDebugChange('registry');
+            });
+        }
+
+        broadcastRuntimeDebugChange(reason) {
+            this.eventBus.emit('runtime.debug.changed', {
+                reason: reason || 'sync',
+            }, {
+                sourceWidgetId: 'runtime.system',
+                scope: 'internal',
             });
         }
 
@@ -902,7 +955,7 @@
             });
 
             this.validateSelections();
-            this.renderDebug();
+            this.broadcastRuntimeDebugChange('sync');
         }
 
         validateSelections() {
@@ -947,7 +1000,7 @@
             }
 
             if (didPatch) {
-                this.renderDebug();
+                this.broadcastRuntimeDebugChange('validation');
             }
         }
 
@@ -976,28 +1029,6 @@
                 widgets: this.registry.list(),
             };
         }
-
-        renderDebug() {
-            if (!this.debugPanel) {
-                return;
-            }
-
-            this.debugPanel.hidden = false;
-            const snapshot = this.debugSnapshot();
-            const contextTarget = this.debugPanel.querySelector('[data-widget-runtime-debug-context]');
-            const eventsTarget = this.debugPanel.querySelector('[data-widget-runtime-debug-events]');
-            const registryTarget = this.debugPanel.querySelector('[data-widget-runtime-debug-registry]');
-
-            if (contextTarget) {
-                contextTarget.textContent = JSON.stringify(snapshot.context, null, 2);
-            }
-            if (eventsTarget) {
-                eventsTarget.textContent = JSON.stringify(snapshot.recentEvents, null, 2);
-            }
-            if (registryTarget) {
-                registryTarget.textContent = JSON.stringify(snapshot.widgets, null, 2);
-            }
-        }
     }
 
     window.BluehourWidgetRuntime = {
@@ -1018,7 +1049,6 @@
                 pageId: pageId,
                 initialContext: initialContext,
                 eventCatalog: eventCatalog,
-                debugPanel: document.querySelector('[data-widget-runtime-debug]'),
             });
 
             window.BluehourWidgetPages = window.BluehourWidgetPages || {};
