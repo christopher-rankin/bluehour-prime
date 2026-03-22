@@ -815,11 +815,13 @@ a:hover {
         calc(100vw - (var(--content-rail-edge) * 2))
     );
     max-width: 100%;
-    transform: translateY(calc(100% - 18px - 1px));
-    opacity: 0.72;
+    transform: translateY(calc(100% + 1px));
+    opacity: 0;
+    visibility: hidden;
     transition:
         transform 220ms ease,
-        opacity 220ms ease;
+        opacity 180ms ease,
+        visibility 0s linear 220ms;
 }
 
 .site-footer:hover .footer-workspace-drawer,
@@ -828,6 +830,11 @@ a:hover {
 .footer-workspace-drawer:focus-within {
     transform: translateY(0);
     opacity: 1;
+    visibility: visible;
+    transition:
+        transform 220ms ease,
+        opacity 180ms ease,
+        visibility 0s linear 0s;
 }
 
 .footer-workspace-drawer-tab {
