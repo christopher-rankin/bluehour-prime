@@ -18,6 +18,7 @@
     $headerStatsContent = trim($__env->yieldContent('header_stats'));
     $headerActionsContent = trim($__env->yieldContent('header_actions'));
     $dashboardHeaderActionsContent = trim($__env->yieldContent('dashboard_header_actions'));
+    $footerPanelContent = trim($__env->yieldContent('footer_panel'));
     $guestHomePromptContent = trim($__env->yieldContent('guest_home_prompt'));
     $gallery = $route?->parameter('gallery');
     $image = $route?->parameter('image');
@@ -328,6 +329,11 @@
 </main>
 
 <footer class="site-footer">
+    @if (auth()->check() && $footerPanelContent !== '')
+        <div class="footer-panel-host">
+            {!! $footerPanelContent !!}
+        </div>
+    @endif
     <div class="container footer-row">
         <span class="footer-version">v0.1</span>
         <span class="footer-copyright">Copyright &copy; 2026 Christopher L. Rankin</span>

@@ -39,6 +39,33 @@
     </form>
 @endsection
 
+@section('footer_panel')
+    @if (!empty($dashboardWorkspaceEnabled))
+        <div class="footer-workspace-drawer" id="dashboard-workspace-drawer">
+            <div class="footer-workspace-drawer-tab" aria-hidden="true"></div>
+            <div class="footer-workspace-drawer-body">
+                <label for="dashboard-workspace-select" class="meta">Workspace</label>
+                <select id="dashboard-workspace-select">
+                    <option value="">Current Desktop</option>
+                    @foreach (($dashboardWorkspaces ?? []) as $workspace)
+                        <option value="{{ $workspace['id'] }}" @selected(($dashboardActiveWorkspaceId ?? null) === $workspace['id'])>{{ $workspace['name'] }}</option>
+                    @endforeach
+                </select>
+                <label for="dashboard-workspace-name" class="meta">Save As</label>
+                <input
+                    type="text"
+                    id="dashboard-workspace-name"
+                    maxlength="120"
+                    placeholder="Enter workspace name"
+                    value="{{ collect($dashboardWorkspaces ?? [])->firstWhere('id', $dashboardActiveWorkspaceId ?? null)['name'] ?? '' }}"
+                >
+                <button type="button" id="dashboard-workspace-save">Save Workspace</button>
+                <p class="meta dashboard-workspace-status" id="dashboard-workspace-status" aria-live="polite"></p>
+            </div>
+        </div>
+    @endif
+@endsection
+
 @section('scripts')
     <script src="{{ asset('js/widget-runtime.js') }}?v={{ filemtime(public_path('js/widget-runtime.js')) }}"></script>
     <script src="{{ asset('js/home-dashboard.js') }}?v={{ filemtime(public_path('js/home-dashboard.js')) }}"></script>
