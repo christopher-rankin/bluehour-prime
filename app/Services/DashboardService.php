@@ -1248,6 +1248,7 @@ class DashboardService
     {
         $widgetType = $this->canonicalWidgetType($widgetType);
         $showShadow = $this->normalizedWidgetShowShadow($settings['show_shadow'] ?? null);
+        $cardSize = $this->normalizedWidgetCardSize($settings['card_size'] ?? null);
 
         if ($widgetType === 'archive_viewer') {
             $galleryReference = $this->normalizedAccessibleGalleryReference(
@@ -1261,6 +1262,7 @@ class DashboardService
                 'gallery_uuid_v7' => $galleryReference['uuid_v7'],
                 'title_mode' => $this->normalizedArchiveViewerTitleMode($settings['title_mode'] ?? null),
                 'custom_title' => $this->normalizedArchiveViewerCustomTitle($settings['custom_title'] ?? null),
+                'card_size' => $cardSize,
                 'show_shadow' => $showShadow,
             ];
         }
@@ -1268,6 +1270,7 @@ class DashboardService
         if ($widgetType === 'recent_uploads') {
             return [
                 'recent_days' => $this->normalizedRecentUploadDays($settings['recent_days'] ?? null),
+                'card_size' => $cardSize,
                 'show_shadow' => $showShadow,
             ];
         }
@@ -1275,6 +1278,7 @@ class DashboardService
         if ($widgetType === 'archive_updates') {
             return [
                 'recent_days' => $this->normalizedRecentUploadDays($settings['recent_days'] ?? null),
+                'card_size' => $cardSize,
                 'show_shadow' => $showShadow,
             ];
         }
@@ -1282,6 +1286,7 @@ class DashboardService
         if ($widgetType === 'image_of_day') {
             return [
                 'image_scope' => $this->normalizedImageOfDayScope($settings['image_scope'] ?? null),
+                'card_size' => $cardSize,
                 'show_shadow' => $showShadow,
             ];
         }
@@ -1289,11 +1294,13 @@ class DashboardService
         if ($widgetType === 'my_archives') {
             return [
                 'archive_source' => $this->normalizedMyArchivesSource($settings['archive_source'] ?? null),
+                'card_size' => $cardSize,
                 'show_shadow' => $showShadow,
             ];
         }
 
         return [
+            'card_size' => $cardSize,
             'show_shadow' => $showShadow,
         ];
     }
@@ -1301,6 +1308,11 @@ class DashboardService
     private function normalizedWidgetShowShadow(mixed $showShadow): bool
     {
         return filter_var($showShadow, FILTER_VALIDATE_BOOL) ?? false;
+    }
+
+    private function normalizedWidgetCardSize(mixed $cardSize): string
+    {
+        return in_array($cardSize, ['s', 'm', 'l'], true) ? $cardSize : 'm';
     }
 
     private function normalizedArchiveViewerTitleMode(mixed $mode): string

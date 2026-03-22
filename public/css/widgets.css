@@ -6,12 +6,14 @@
 
 .gallery-update-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(var(--dashboard-card-min-width), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(var(--widget-card-width), var(--widget-card-width)));
     gap: 0.6rem;
+    justify-content: flex-start;
 }
 
 .my-archives-grid {
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(var(--widget-card-width), var(--widget-card-width)));
+    justify-content: flex-start;
 }
 
 .quick-upload-widget {
@@ -214,7 +216,7 @@
 }
 
 .dash-widget[data-widget-type="archive_updates"][data-card-style="archive-panel"] .gallery-update-grid {
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(var(--widget-card-width), var(--widget-card-width)));
 }
 
 .dash-widget[data-widget-type="archive_updates"][data-card-style="archive-panel"] .gallery-update-card {
@@ -273,8 +275,9 @@
 }
 
 .dash-widget[data-widget-type="archive_updates"][data-card-style="archive-preview"] .gallery-update-grid {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(calc(var(--photo-thumb-4x3-width) * var(--widget-card-scale)), calc(var(--photo-thumb-4x3-width) * var(--widget-card-scale))));
     gap: 0.55rem;
+    justify-content: flex-start;
 }
 
 .dash-widget[data-widget-type="archive_updates"][data-card-style="archive-preview"] .gallery-update-card {
@@ -602,37 +605,10 @@
 
 .recent-upload-grid {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(var(--widget-card-width), var(--widget-card-width)));
     gap: 0.6rem;
     align-content: start;
-}
-
-.dash-widget[data-widget-type="recent_uploads"][data-images-across="2"] .recent-upload-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.dash-widget[data-widget-type="recent_uploads"][data-images-across="3"] .recent-upload-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.dash-widget[data-widget-type="recent_uploads"][data-images-across="4"] .recent-upload-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.dash-widget[data-widget-type="recent_uploads"][data-images-across="5"] .recent-upload-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-}
-
-.dash-widget[data-widget-type="recent_uploads"][data-images-across="6"] .recent-upload-grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-}
-
-.dash-widget[data-widget-type="recent_uploads"][data-images-across="7"] .recent-upload-grid {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-}
-
-.dash-widget[data-widget-type="recent_uploads"][data-images-across="8"] .recent-upload-grid {
-    grid-template-columns: repeat(8, minmax(0, 1fr));
+    justify-content: flex-start;
 }
 
 .recent-upload-card {
@@ -671,8 +647,9 @@
 }
 
 .dash-widget[data-widget-type="recent_uploads"][data-card-style="image-only"] .recent-upload-grid {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(calc(var(--photo-thumb-4x3-width) * var(--widget-card-scale)), calc(var(--photo-thumb-4x3-width) * var(--widget-card-scale))));
     gap: 0.55rem;
+    justify-content: flex-start;
 }
 
 .dash-widget[data-widget-type="recent_uploads"][data-card-style="image-only"] .recent-upload-card {
@@ -843,9 +820,10 @@
 
 .archive-viewer-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(var(--widget-card-width), var(--widget-card-width)));
     gap: 0.6rem;
     align-content: start;
+    justify-content: flex-start;
 }
 
 .dash-widget[data-widget-type="archive_viewer"][data-widget-narrow="true"] .archive-viewer-grid {
@@ -908,8 +886,9 @@
 }
 
 .dash-widget[data-widget-type="archive_viewer"][data-card-style="archive-contact-sheet"] .archive-viewer-grid {
-    grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(calc(var(--widget-card-width) * 0.82), calc(var(--widget-card-width) * 0.82)));
     gap: 0.48rem;
+    justify-content: flex-start;
 }
 
 .dash-widget[data-widget-type="archive_viewer"][data-card-style="archive-contact-sheet"] .archive-viewer-card {
@@ -922,8 +901,9 @@
 }
 
 .dash-widget[data-widget-type="archive_viewer"][data-card-style="image-only"] .archive-viewer-grid {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(calc(var(--photo-thumb-4x3-width) * var(--widget-card-scale)), calc(var(--photo-thumb-4x3-width) * var(--widget-card-scale))));
     gap: 0.55rem;
+    justify-content: flex-start;
 }
 
 .dash-widget[data-widget-type="archive_viewer"][data-card-style="image-only"] .archive-viewer-card {
@@ -1069,17 +1049,17 @@
 
 /* Shared fixed-size media cards used by overlay title styles. */
 .dash-widget[data-card-style="landscape-4x3"] {
-    --widget-overlay-card-width: var(--photo-thumb-4x3-width);
+    --widget-overlay-card-width: calc(var(--photo-thumb-4x3-width) * var(--widget-card-scale));
     --widget-overlay-card-ratio: 4 / 3;
 }
 
 .dash-widget[data-card-style="landscape-9x16"] {
-    --widget-overlay-card-width: var(--photo-thumb-16x9-width);
+    --widget-overlay-card-width: calc(var(--photo-thumb-16x9-width) * var(--widget-card-scale));
     --widget-overlay-card-ratio: 16 / 9;
 }
 
 .dash-widget[data-card-style="portrait-3x4"] {
-    --widget-overlay-card-width: var(--photo-thumb-3x4-width);
+    --widget-overlay-card-width: calc(var(--photo-thumb-3x4-width) * var(--widget-card-scale));
     --widget-overlay-card-ratio: 3 / 4;
 }
 

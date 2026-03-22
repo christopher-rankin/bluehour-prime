@@ -568,11 +568,14 @@ class ExampleTest extends TestCase
 
         $response = $this->actingAs($user)->putJson(route('home.widget.settings', ['widgetId' => 'archive_updates-1']), [
             'style_slug' => 'archive-panel',
-            'settings' => [],
+            'settings' => [
+                'card_size' => 'l',
+            ],
         ]);
 
         $response->assertOk();
         $response->assertJsonPath('preference.style_slug', 'archive-panel');
+        $response->assertJsonPath('preference.settings.card_size', 'l');
 
         $this->assertDatabaseHas('home_widget_preferences', [
             'user_id' => $user->id,

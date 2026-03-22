@@ -967,6 +967,7 @@
         ensureWidgetPreference(widget);
         const preference = widgetPreferences[widget.id] || {};
         widgetElement.dataset.cardStyle = preference.style_slug || defaultStyleSlugForWidgetType(widget.type) || '';
+        widgetElement.dataset.cardSize = normalizedWidgetCardSize(preference.settings?.card_size);
         widgetElement.dataset.imagesAcross = String(imagesAcrossForWidget(widget));
         widgetElement.dataset.widgetShadow = preference.settings?.show_shadow ? 'true' : 'false';
     }
@@ -1033,6 +1034,7 @@
             return {
                 fields: {
                     style: true,
+                    cardSize: true,
                     gallery: true,
                     titleMode: true,
                     customTitle: true,
@@ -1049,6 +1051,7 @@
             return {
                 fields: {
                     style: true,
+                    cardSize: true,
                     gallery: false,
                     titleMode: false,
                     customTitle: false,
@@ -1065,6 +1068,7 @@
             return {
                 fields: {
                     style: true,
+                    cardSize: true,
                     gallery: false,
                     titleMode: false,
                     customTitle: false,
@@ -1081,6 +1085,7 @@
             return {
                 fields: {
                     style: true,
+                    cardSize: true,
                     gallery: false,
                     titleMode: false,
                     customTitle: false,
@@ -1097,6 +1102,7 @@
             return {
                 fields: {
                     style: false,
+                    cardSize: true,
                     gallery: false,
                     titleMode: false,
                     customTitle: false,
@@ -1112,6 +1118,7 @@
         return {
             fields: {
                 style: false,
+                cardSize: false,
                 gallery: false,
                 titleMode: false,
                 customTitle: false,
@@ -1134,6 +1141,10 @@
         return value === true || value === 'true' || value === 1 || value === '1';
     }
 
+    function normalizedWidgetCardSize(value) {
+        return value === 's' || value === 'l' ? value : 'm';
+    }
+
     function normalizedArchiveViewerSettings(settings) {
         const customTitle = typeof settings?.custom_title === 'string'
             ? settings.custom_title.trim().replace(/\s+/g, ' ').slice(0, 120)
@@ -1144,6 +1155,7 @@
             gallery_uuid_v7: typeof settings?.gallery_uuid_v7 === 'string' ? settings.gallery_uuid_v7 : '',
             title_mode: normalizedArchiveViewerTitleMode(settings?.title_mode),
             custom_title: customTitle,
+            card_size: normalizedWidgetCardSize(settings?.card_size),
             show_shadow: normalizedWidgetShadowSetting(settings?.show_shadow),
         };
     }
@@ -1153,6 +1165,7 @@
 
         return {
             recent_days: [1, 3, 7, 14].includes(recentDays) ? recentDays : 7,
+            card_size: normalizedWidgetCardSize(settings?.card_size),
             show_shadow: normalizedWidgetShadowSetting(settings?.show_shadow),
         };
     }
@@ -1170,6 +1183,7 @@
 
         return {
             image_scope: scope === 'shared' || scope === 'all' ? scope : 'owned',
+            card_size: normalizedWidgetCardSize(settings?.card_size),
             show_shadow: normalizedWidgetShadowSetting(settings?.show_shadow),
         };
     }
@@ -1177,6 +1191,7 @@
     function normalizedMyArchivesSettings(settings) {
         return {
             archive_source: settings?.archive_source === 'public' ? 'public' : 'private',
+            card_size: normalizedWidgetCardSize(settings?.card_size),
             show_shadow: normalizedWidgetShadowSetting(settings?.show_shadow),
         };
     }
@@ -2544,6 +2559,7 @@
 
         const config = widgetSettingsConfig(widgetType);
         const styleField = popover.querySelector('[data-widget-settings-style-field]');
+        const cardSizeField = popover.querySelector('[data-widget-settings-card-size-field]');
         const archiveField = popover.querySelector('[data-widget-settings-gallery-field]');
         const titleField = popover.querySelector('[data-widget-settings-title-field]');
         const customTitleField = popover.querySelector('[data-widget-settings-custom-title-field]');
@@ -2556,6 +2572,11 @@
         if (styleField) {
             styleField.hidden = !config.fields.style;
             styleField.style.display = config.fields.style ? '' : 'none';
+        }
+
+        if (cardSizeField) {
+            cardSizeField.hidden = !config.fields.cardSize;
+            cardSizeField.style.display = config.fields.cardSize ? '' : 'none';
         }
 
         if (archiveField) {
@@ -2630,6 +2651,8 @@
         popover.querySelector('[data-widget-settings-popover-title]').textContent = 'Widget Settings';
         const styleSelect = popover.querySelector('[data-widget-settings-style]');
         const styleField = popover.querySelector('[data-widget-settings-style-field]');
+        const cardSizeField = popover.querySelector('[data-widget-settings-card-size-field]');
+        const cardSizeSelect = popover.querySelector('[data-widget-settings-card-size]');
         const archiveField = popover.querySelector('[data-widget-settings-gallery-field]');
         const archiveSelect = popover.querySelector('[data-widget-settings-gallery]');
         const titleField = popover.querySelector('[data-widget-settings-title-field]');
@@ -2666,6 +2689,11 @@
         if (styleSelect) {
             styleSelect.value = preference.style_slug || defaultStyleSlugForWidgetType(widgetType) || '';
             styleSelect.disabled = styles.length === 0 || !config.fields.style;
+        }
+
+        if (cardSizeSelect) {
+            cardSizeSelect.value = normalizedWidgetCardSize(preference.settings?.card_size);
+            cardSizeSelect.disabled = !config.fields.cardSize;
         }
 
         if (archiveSelect) {
@@ -2792,6 +2820,27 @@
         const title = document.createElement('p');
         title.className = 'widget-settings-popover-title';
         title.dataset.widgetSettingsPopoverTitle = '';
+
+        const cardSizeLabel = document.createElement('label');
+        cardSizeLabel.className = 'widget-settings-popover-field';
+        cardSizeLabel.dataset.widgetSettingsCardSizeField = '';
+        cardSizeLabel.hidden = true;
+        cardSizeLabel.textContent = 'Card Size';
+
+        const cardSizeSelect = document.createElement('select');
+        cardSizeSelect.dataset.widgetSettingsCardSize = '';
+
+        [
+            ['s', 'Small'],
+            ['m', 'Medium'],
+            ['l', 'Large'],
+        ].forEach(function (entry) {
+            const option = document.createElement('option');
+            option.value = entry[0];
+            option.textContent = entry[1];
+            cardSizeSelect.appendChild(option);
+        });
+        cardSizeLabel.appendChild(cardSizeSelect);
 
         const styleLabel = document.createElement('label');
         styleLabel.className = 'widget-settings-popover-field';
@@ -2951,6 +3000,7 @@
 
         popover.append(
             title,
+            cardSizeLabel,
             galleryLabel,
             styleLabel,
             titleLabel,
@@ -2971,6 +3021,11 @@
         styleSelect.addEventListener('change', function () {
             syncWidgetSettingsSaveState(popover);
             queueImmediateWidgetSettingsSave(popover, 'style');
+        });
+
+        cardSizeSelect.addEventListener('change', function () {
+            syncWidgetSettingsSaveState(popover);
+            queueImmediateWidgetSettingsSave(popover, 'card_size');
         });
 
         gallerySelect.addEventListener('change', function () {
@@ -3107,6 +3162,7 @@
     function currentWidgetSettingsDraft(popover) {
         const widgetType = popover.dataset.widgetType || '';
         const styleSelect = popover.querySelector('[data-widget-settings-style]');
+        const cardSizeSelect = popover.querySelector('[data-widget-settings-card-size]');
         const archiveSelect = popover.querySelector('[data-widget-settings-gallery]');
         const titleModeSelect = popover.querySelector('[data-widget-settings-title-mode]');
         const customTitleInput = popover.querySelector('[data-widget-settings-custom-title]');
@@ -3117,6 +3173,7 @@
         const draft = {
             style_slug: styleSelect?.value || defaultStyleSlugForWidgetType(widgetType) || '',
             settings: {
+                card_size: normalizedWidgetCardSize(cardSizeSelect?.value),
                 show_shadow: shadowInput?.checked === true,
             },
         };
@@ -3166,6 +3223,7 @@
         const payload = {
             style_slug: currentDraft.style_slug || null,
             settings: {
+                card_size: normalizedWidgetCardSize(currentDraft.settings?.card_size),
                 show_shadow: currentDraft.settings?.show_shadow === true,
             },
         };
@@ -3197,7 +3255,8 @@
         const shouldApplyImmediately = field === 'style'
             ? widgetSupportsImmediateStyleApply(widgetType)
             : (
-                (field === 'title_mode' && widgetSupportsImmediateTitleModeApply(widgetType))
+                field === 'card_size'
+                || (field === 'title_mode' && widgetSupportsImmediateTitleModeApply(widgetType))
                 || (field === 'gallery' && widgetSupportsImmediateGalleryApply(widgetType))
                 || (field === 'recent_days' && widgetSupportsImmediateRecentDaysApply(widgetType))
                 || (field === 'image_scope' && widgetSupportsImmediateImageScopeApply(widgetType))
@@ -3243,6 +3302,7 @@
         const canSaveSettings = config.hasDeferredApply;
         const saveButton = popover.querySelector('[data-widget-settings-save]');
         const styleSelect = popover.querySelector('[data-widget-settings-style]');
+        const cardSizeSelect = popover.querySelector('[data-widget-settings-card-size]');
         const archiveSelect = popover.querySelector('[data-widget-settings-gallery]');
         const titleModeSelect = popover.querySelector('[data-widget-settings-title-mode]');
         const customTitleInput = popover.querySelector('[data-widget-settings-custom-title]');
@@ -3258,6 +3318,9 @@
         }
         if (styleSelect) {
             styleSelect.disabled = Boolean(isSaving) || styles.length === 0 || !config.fields.style;
+        }
+        if (cardSizeSelect) {
+            cardSizeSelect.disabled = Boolean(isSaving) || !config.fields.cardSize;
         }
         if (archiveSelect) {
             archiveSelect.disabled = Boolean(isSaving) || widgetType !== 'archive_viewer' || !config.fields.gallery;
@@ -3293,6 +3356,7 @@
         const widgetId = popover.dataset.widgetId || '';
         const widgetType = popover.dataset.widgetType || '';
         const styleSelect = popover.querySelector('[data-widget-settings-style]');
+        const cardSizeSelect = popover.querySelector('[data-widget-settings-card-size]');
         const archiveSelect = popover.querySelector('[data-widget-settings-gallery]');
         const archiveField = popover.querySelector('[data-widget-settings-gallery-field]');
         const titleField = popover.querySelector('[data-widget-settings-title-field]');
@@ -3314,6 +3378,7 @@
         };
 
         if (!options?.payload) {
+            requestPayload.settings.card_size = normalizedWidgetCardSize(cardSizeSelect?.value);
             if (widgetType === 'archive_viewer' && archiveField && archiveField.hidden === false) {
                 requestPayload.settings.gallery_id = archiveSelect?.value ? Number.parseInt(archiveSelect.value, 10) : null;
                 requestPayload.settings.gallery_uuid_v7 = archiveSelect?.selectedOptions?.[0]?.dataset.galleryUuidV7 || '';

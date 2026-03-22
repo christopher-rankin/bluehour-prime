@@ -152,6 +152,7 @@ class HomeController extends Controller
             'settings.recent_days' => ['nullable', 'integer', Rule::in($this->dashboardService->recentUploadDayOptions())],
             'settings.image_scope' => ['nullable', 'string', Rule::in($this->dashboardService->imageOfDaySources())],
             'settings.archive_source' => ['nullable', 'string', Rule::in($this->dashboardService->myArchivesSources())],
+            'settings.card_size' => ['nullable', 'string', Rule::in(['s', 'm', 'l'])],
             'settings.show_shadow' => ['nullable', 'boolean'],
         ]);
 
