@@ -64,6 +64,39 @@
 
         return "rgb({$r} {$g} {$b})";
     };
+    $contentScrollbarThumb = static function (?string $color): string {
+        if (! is_string($color) || trim($color) === '') {
+            return 'rgb(168 181 208)';
+        }
+
+        $normalized = trim($color);
+        $rgb = null;
+
+        if (preg_match('/^#([0-9a-f]{6})$/i', $normalized, $matches)) {
+            $hex = $matches[1];
+            $rgb = [
+                hexdec(substr($hex, 0, 2)),
+                hexdec(substr($hex, 2, 2)),
+                hexdec(substr($hex, 4, 2)),
+            ];
+        } elseif (preg_match('/^rgb\(\s*([0-9]{1,3})\s*[,\s]\s*([0-9]{1,3})\s*[,\s]\s*([0-9]{1,3})\s*\)$/i', $normalized, $matches)) {
+            $rgb = [(int) $matches[1], (int) $matches[2], (int) $matches[3]];
+        }
+
+        if (! $rgb) {
+            return 'rgb(168 181 208)';
+        }
+
+        [$r, $g, $b] = $rgb;
+        $luminance = ((0.2126 * $r) + (0.7152 * $g) + (0.0722 * $b)) / 255;
+        $delta = $luminance < 0.5 ? 82 : -104;
+
+        $r = max(0, min(255, $r + $delta));
+        $g = max(0, min(255, $g + $delta));
+        $b = max(0, min(255, $b + $delta));
+
+        return "rgb({$r} {$g} {$b})";
+    };
     $archiveGhostLogoBrightness = static function (?string $color): string {
         if (! is_string($color) || trim($color) === '') {
             return '0.94';
@@ -207,6 +240,7 @@
     --archive-ghost-logo-brightness: {{ $archiveGhostLogoBrightness($defaultTokens['page-bg'] ?? null) }};
     --archive-ghost-logo-opacity: {{ $archiveGhostLogoOpacity($defaultTokens['page-bg'] ?? null) }};
     --archive-ghost-logo-tint-rgb: {{ $archiveGhostLogoTintRgb($defaultTokens['header-bg'] ?? $defaultTokens['page-bg'] ?? null) }};
+    --content-scrollbar-thumb: {{ $contentScrollbarThumb($defaultTokens['page-bg'] ?? null) }};
 }
 
 @foreach ($themePresets as $themeName => $theme)
@@ -227,6 +261,7 @@
     --archive-ghost-logo-brightness: {{ $archiveGhostLogoBrightness(($theme['tokens']['page-bg'] ?? null)) }};
     --archive-ghost-logo-opacity: {{ $archiveGhostLogoOpacity(($theme['tokens']['page-bg'] ?? null)) }};
     --archive-ghost-logo-tint-rgb: {{ $archiveGhostLogoTintRgb(($theme['tokens']['header-bg'] ?? $theme['tokens']['page-bg'] ?? null)) }};
+    --content-scrollbar-thumb: {{ $contentScrollbarThumb(($theme['tokens']['page-bg'] ?? null)) }};
 }
 
 @endforeach

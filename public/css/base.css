@@ -6,6 +6,7 @@
     --content-width: max(80vw, min(90vw, 1500px));
     --content-right-bleed: 36px;
     --content-rail-edge: 9px;
+    --content-scrollbar-gap: max(5px, var(--content-rail-edge));
     --container-shell-width: min(
         calc(var(--content-width) + var(--content-right-bleed)),
         calc(100vw - (var(--content-rail-edge) * 2))
@@ -914,6 +915,7 @@ section {
     min-height: 0;
     padding-top: var(--header-content-offset);
     padding-left: var(--content-left-offset);
+    padding-right: var(--content-scrollbar-gap);
     width: auto;
     max-width: min(
         calc(var(--content-width) + var(--content-right-bleed) + (var(--content-rail-bleed) * 2)),
@@ -927,8 +929,7 @@ section {
     box-shadow: none;
     overflow-y: auto;
     overflow-x: hidden;
-    scrollbar-gutter: stable both-edges;
-    scrollbar-color: var(--card) color-mix(in srgb, var(--page-bg, #130d30) 86%, black 14%);
+    scrollbar-color: var(--content-scrollbar-thumb, var(--card)) transparent;
     scrollbar-width: thin;
 }
 
@@ -951,24 +952,13 @@ section {
 }
 
 .content-shell::-webkit-scrollbar-track {
-    background: color-mix(in srgb, var(--page-bg, #130d30) 86%, black 14%);
-}
-
-.content-shell::-webkit-scrollbar-thumb {
-    background: var(--card);
-    border-radius: 999px;
-    border: 2px solid color-mix(in srgb, var(--page-bg, #130d30) 86%, black 14%);
-}
-
-body.is-dashboard-edit-mode .content-shell {
-    scrollbar-color: var(--card) transparent;
-}
-
-body.is-dashboard-edit-mode .content-shell::-webkit-scrollbar-track {
     background: transparent;
 }
 
-body.is-dashboard-edit-mode .content-shell::-webkit-scrollbar-thumb {
+.content-shell::-webkit-scrollbar-thumb {
+    background: var(--content-scrollbar-thumb, var(--card));
+    border-radius: 999px;
+    border: 2px solid transparent;
     border-color: transparent;
 }
 
