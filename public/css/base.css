@@ -5,8 +5,15 @@
 :root {
     --content-width: max(80vw, min(90vw, 1500px));
     --content-right-bleed: 36px;
-    --container-left-edge: max(0px, calc((100vw - var(--content-width)) / 2));
     --content-rail-edge: 9px;
+    --container-shell-width: min(
+        calc(var(--content-width) + var(--content-right-bleed)),
+        calc(100vw - (var(--content-rail-edge) * 2))
+    );
+    --container-left-edge: max(
+        var(--content-rail-edge),
+        calc((100vw - var(--container-shell-width)) / 2)
+    );
     --content-rail-bleed: 140px;
     --dashboard-card-min-width: 207px;
     --widget-card-width-s: 180px;
@@ -375,11 +382,9 @@ a:hover {
 }
 
 .container {
-    width: min(
-        calc(var(--content-width) + var(--content-right-bleed)),
-        calc(100vw - var(--container-left-edge))
-    );
-    margin: 0 0 0 var(--container-left-edge);
+    width: var(--container-shell-width);
+    margin-left: auto;
+    margin-right: auto;
 }
 
 .site-header {
