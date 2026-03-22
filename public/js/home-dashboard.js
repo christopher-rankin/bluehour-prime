@@ -5,6 +5,10 @@
     const resetButton = document.getElementById('dashboard-reset-layout');
     const widgetTypeSelect = document.getElementById('dashboard-widget-type');
     const toolbarStatus = document.getElementById('dashboard-toolbar-status');
+    const workspaceSelect = document.getElementById('dashboard-workspace-select');
+    const workspaceNameInput = document.getElementById('dashboard-workspace-name');
+    const workspaceSaveButton = document.getElementById('dashboard-workspace-save');
+    const workspaceStatus = document.getElementById('dashboard-workspace-status');
     const editToggleButton = document.getElementById('dashboard-edit-toggle');
     const cancelButton = document.getElementById('dashboard-cancel-toggle');
     const contentShell = document.querySelector('.content-shell');
@@ -42,6 +46,7 @@
     const widgetMetaRaw = grid.dataset.widgetMeta || '{}';
     const initialLayoutRaw = grid.dataset.initialLayout || '';
     const initialWidgetPreferencesRaw = grid.dataset.widgetPreferences || '{}';
+    const workspacesRaw = grid.dataset.workspaces || '[]';
     const widgetCardStylesRaw = grid.dataset.widgetCardStyles || '{}';
     const availableWidgetTypesRaw = grid.dataset.availableWidgetTypes || '[]';
     const singleInstanceMessagesRaw = grid.dataset.singleInstanceMessages || '{}';
@@ -50,6 +55,10 @@
     const widgetRefreshBaseUrl = grid.dataset.widgetRefreshBaseUrl || '';
     const widgetInstanceBaseUrl = grid.dataset.widgetInstanceBaseUrl || '';
     const widgetSettingsBaseUrl = grid.dataset.widgetSettingsBaseUrl || '';
+    const workspaceSaveUrl = grid.dataset.workspaceSaveUrl || '';
+    const workspaceActivateBaseUrl = grid.dataset.workspaceActivateBaseUrl || '';
+    const workspaceContextSaveUrl = grid.dataset.workspaceContextSaveUrl || '';
+    const initialActiveWorkspaceId = Number.parseInt(grid.dataset.activeWorkspaceId || '', 10) || null;
     const csrfToken = grid.dataset.csrfToken || '';
     const fallbackMarkup = grid.innerHTML;
     const maxQuickUploadItems = 10;
@@ -65,25 +74,11 @@
     });
     const availableWidgetTypeSet = new Set(availableWidgetTypes);
 
-    let widgetPreferences = parseJsonObject(initialWidgetPreferencesRaw);
+    let widgetPreferences = normalizeWidgetPreferencesPayload(parseJsonObject(initialWidgetPreferencesRaw));
     const widgetCardStyles = parseJsonObject(widgetCardStylesRaw);
     const viewableGalleries = parseJsonArray(viewableGalleriesRaw);
-
-    Object.keys(widgetPreferences).forEach(function (widgetId) {
-        const preference = widgetPreferences[widgetId];
-        if (!preference) {
-            return;
-        }
-
-        const widgetType = preference.widget_type || '';
-
-        widgetPreferences[widgetId] = {
-            widget_id: preference.widget_id || widgetId,
-            widget_type: widgetType,
-            style_slug: preference.style_slug || defaultStyleSlugForWidgetType(widgetType),
-            settings: normalizedWidgetSettingsForType(widgetType, preference.settings || {}),
-        };
-    });
+    let savedWorkspaces = parseJsonArray(workspacesRaw);
+    let activeWorkspaceId = initialActiveWorkspaceId;
 
     let layout = cloneLayout(defaultLayout);
     try {
@@ -102,10 +97,13 @@
         active: false,
         percent: 0,
     };
+    let workspaceContextSyncTimer = null;
 
     applyEditMode();
     render();
     pageWidgetRuntime = bootPageWidgetRuntime();
+    bindWorkspaceControls();
+    bindWorkspaceContextSync();
     bindScrollTopButton();
 
     window.addEventListener('pageshow', function () {
@@ -875,6 +873,245 @@
         return window.BluehourWidgetRuntime.boot(grid);
     }
 
+    function bindWorkspaceControls() {
+        refreshWorkspaceControls();
+
+        workspaceSaveButton?.addEventListener('click', function () {
+            saveWorkspaceSnapshot();
+        });
+
+        workspaceSelect?.addEventListener('change', function () {
+            const workspaceId = Number.parseInt(workspaceSelect.value || '', 10) || null;
+
+            if (!workspaceId) {
+                refreshWorkspaceControls();
+                setWorkspaceStatus('');
+                return;
+            }
+
+            if (workspaceId === activeWorkspaceId) {
+                setWorkspaceStatus('');
+                return;
+            }
+
+            activateWorkspaceSnapshot(workspaceId);
+        });
+    }
+
+    function bindWorkspaceContextSync() {
+        if (!pageWidgetRuntime || !pageWidgetRuntime.contextStore || typeof pageWidgetRuntime.contextStore.subscribe !== 'function') {
+            return;
+        }
+
+        pageWidgetRuntime.contextStore.subscribe([], function () {
+            if (!activeWorkspaceId || !workspaceContextSaveUrl) {
+                return;
+            }
+
+            window.clearTimeout(workspaceContextSyncTimer);
+            workspaceContextSyncTimer = window.setTimeout(function () {
+                persistActiveWorkspaceContext();
+            }, 350);
+        }, {
+            widgetId: 'workspace.system',
+        });
+    }
+
+    function refreshWorkspaceControls() {
+        if (workspaceSelect) {
+            const previousValue = workspaceSelect.value;
+            workspaceSelect.innerHTML = '';
+
+            const currentOption = document.createElement('option');
+            currentOption.value = '';
+            currentOption.textContent = 'Current Desktop';
+            workspaceSelect.appendChild(currentOption);
+
+            savedWorkspaces.forEach(function (workspace) {
+                const option = document.createElement('option');
+                option.value = String(workspace.id);
+                option.textContent = workspace.name;
+                workspaceSelect.appendChild(option);
+            });
+
+            workspaceSelect.value = activeWorkspaceId ? String(activeWorkspaceId) : '';
+            if (workspaceSelect.value === '' && previousValue && previousValue !== '') {
+                workspaceSelect.value = '';
+            }
+        }
+
+        const activeWorkspace = savedWorkspaces.find(function (workspace) {
+            return Number.parseInt(workspace.id, 10) === activeWorkspaceId;
+        });
+
+        if (workspaceNameInput && document.activeElement !== workspaceNameInput) {
+            workspaceNameInput.value = activeWorkspace?.name || '';
+        }
+
+        if (workspaceSaveButton) {
+            workspaceSaveButton.disabled = saveInFlight || isEditMode;
+        }
+    }
+
+    function currentPageContextSnapshot() {
+        if (!pageWidgetRuntime || typeof pageWidgetRuntime.getContext !== 'function') {
+            return parseJsonObject(grid.dataset.pageContext || '{}');
+        }
+
+        return pageWidgetRuntime.getContext();
+    }
+
+    function saveWorkspaceSnapshot() {
+        const workspaceName = (workspaceNameInput?.value || '').trim().replace(/\s+/g, ' ').slice(0, 120);
+
+        if (!workspaceSaveUrl) {
+            setWorkspaceStatus('Workspace saving is unavailable right now.');
+            return;
+        }
+
+        if (!workspaceName) {
+            setWorkspaceStatus('Enter a workspace name first.');
+            workspaceNameInput?.focus();
+            return;
+        }
+
+        if (isEditMode) {
+            setWorkspaceStatus('Apply or cancel layout edits before saving a workspace.');
+            return;
+        }
+
+        if (workspaceSaveButton) {
+            workspaceSaveButton.disabled = true;
+        }
+        setWorkspaceStatus('Saving workspace...');
+
+        fetch(workspaceSaveUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: JSON.stringify({
+                name: workspaceName,
+                layout: layoutForSave(),
+                widget_preferences: widgetPreferences,
+                context: currentPageContextSnapshot(),
+            }),
+        })
+            .then(handleJsonResponse('Could not save workspace.'))
+            .then(function (payload) {
+                applyWorkspacePayload(payload);
+                setWorkspaceStatus('Workspace saved.');
+            })
+            .catch(function (error) {
+                setWorkspaceStatus(error.message || 'Could not save workspace.');
+            })
+            .finally(function () {
+                refreshWorkspaceControls();
+            });
+    }
+
+    function activateWorkspaceSnapshot(workspaceId) {
+        if (!workspaceActivateBaseUrl) {
+            setWorkspaceStatus('Workspace switching is unavailable right now.');
+            return;
+        }
+
+        if (isEditMode) {
+            setWorkspaceStatus('Apply or cancel layout edits before switching workspaces.');
+            refreshWorkspaceControls();
+            return;
+        }
+
+        if (workspaceSelect) {
+            workspaceSelect.disabled = true;
+        }
+        setWorkspaceStatus('Loading workspace...');
+
+        fetch(workspaceActivateBaseUrl + '/' + encodeURIComponent(String(workspaceId)) + '/activate', {
+            method: 'POST',
+            headers: {
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+        })
+            .then(handleJsonResponse('Could not load workspace.'))
+            .then(function (payload) {
+                applyWorkspacePayload(payload);
+                setWorkspaceStatus('Workspace loaded.');
+            })
+            .catch(function (error) {
+                setWorkspaceStatus(error.message || 'Could not load workspace.');
+            })
+            .finally(function () {
+                refreshWorkspaceControls();
+            });
+    }
+
+    function persistActiveWorkspaceContext() {
+        if (!workspaceContextSaveUrl || !activeWorkspaceId) {
+            return Promise.resolve();
+        }
+
+        return fetch(workspaceContextSaveUrl, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: JSON.stringify({
+                context: currentPageContextSnapshot(),
+            }),
+        }).then(function () {
+            return null;
+        }).catch(function () {
+            return null;
+        });
+    }
+
+    function applyWorkspacePayload(payload) {
+        if (!payload || !Array.isArray(payload.layout)) {
+            return;
+        }
+
+        savedWorkspaces = Array.isArray(payload.workspaces) ? payload.workspaces : savedWorkspaces;
+        activeWorkspaceId = Number.parseInt(payload.workspace?.id || '', 10) || null;
+        widgetPreferences = normalizeWidgetPreferencesPayload(payload.widget_preferences || {});
+        layout = sanitizeLayout(payload.layout);
+        editStartLayout = cloneLayout(layout);
+        isEditMode = false;
+        applyEditMode();
+        render();
+
+        if (payload.context && pageWidgetRuntime && typeof pageWidgetRuntime.replaceContext === 'function') {
+            pageWidgetRuntime.replaceContext(payload.context, {
+                sourceWidgetId: 'workspace.system',
+            });
+        }
+
+        grid.dataset.pageContext = JSON.stringify(payload.context || {});
+        refreshWorkspaceControls();
+    }
+
+    function handleJsonResponse(fallbackMessage) {
+        return function (response) {
+            return response.json().catch(function () {
+                return {};
+            }).then(function (payload) {
+                if (!response.ok) {
+                    throw new Error(payload && payload.message ? payload.message : fallbackMessage);
+                }
+
+                return payload;
+            });
+        };
+    }
+
     function widgetRuntimePatchContext(partial, meta) {
         if (!pageWidgetRuntime || typeof pageWidgetRuntime.patchContext !== 'function') {
             return [];
@@ -923,6 +1160,38 @@
         }
     }
 
+    function setWorkspaceStatus(message) {
+        if (workspaceStatus) {
+            workspaceStatus.textContent = message || '';
+        }
+    }
+
+    function normalizeWidgetPreferencesPayload(rawPreferences) {
+        const normalized = parsePlainObject(rawPreferences);
+
+        Object.keys(normalized).forEach(function (widgetId) {
+            const preference = normalized[widgetId];
+            if (!preference) {
+                return;
+            }
+
+            const widgetType = canonicalWidgetType(preference.widget_type || '');
+
+            normalized[widgetId] = {
+                widget_id: preference.widget_id || widgetId,
+                widget_type: widgetType,
+                style_slug: preference.style_slug || defaultStyleSlugForWidgetType(widgetType),
+                settings: normalizedWidgetSettingsForType(widgetType, preference.settings || {}),
+            };
+        });
+
+        return normalized;
+    }
+
+    function parsePlainObject(value) {
+        return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+    }
+
     function syncEditActionState() {
         const layoutIsDirty = isLayoutDirty();
 
@@ -932,6 +1201,18 @@
 
         if (cancelButton) {
             cancelButton.disabled = saveInFlight || !isEditMode;
+        }
+
+        if (workspaceSelect) {
+            workspaceSelect.disabled = saveInFlight || isEditMode;
+        }
+
+        if (workspaceNameInput) {
+            workspaceNameInput.disabled = saveInFlight || isEditMode;
+        }
+
+        if (workspaceSaveButton) {
+            workspaceSaveButton.disabled = saveInFlight || isEditMode;
         }
     }
 

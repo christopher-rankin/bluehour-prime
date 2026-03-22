@@ -144,8 +144,20 @@
                 return [];
             }
 
-            const previousState = this.getState();
             const nextState = mergeDeep(this.state, partial);
+            return this.commit(nextState, meta);
+        }
+
+        replace(nextState, meta) {
+            if (!isPlainObject(nextState) || Object.keys(nextState).length === 0) {
+                return [];
+            }
+
+            return this.commit(cloneValue(nextState), meta);
+        }
+
+        commit(nextState, meta) {
+            const previousState = this.getState();
             const changedPaths = new Set();
             collectChangedPaths(this.state, nextState, '', changedPaths);
             if (changedPaths.size === 0) {
@@ -891,8 +903,16 @@
             return this.contextStore.patch(partial, meta);
         }
 
+        replaceContext(nextState, meta) {
+            return this.contextStore.replace(nextState, meta);
+        }
+
         emit(eventName, payload, meta) {
             return this.eventBus.emit(eventName, payload, meta);
+        }
+
+        getContext() {
+            return this.contextStore.getState();
         }
 
         debugSnapshot() {

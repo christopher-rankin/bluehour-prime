@@ -140,6 +140,52 @@
 
         return '0.46';
     };
+    $widgetDropShadow = static function (?string $color, bool $active = false): string {
+        if (! is_string($color) || trim($color) === '') {
+            return $active
+                ? '0 14px 30px rgb(var(--shadow-rgb, 5 4 16) / 0.3), 0 3px 10px rgb(var(--shadow-rgb, 5 4 16) / 0.2)'
+                : '0 10px 26px rgb(var(--shadow-rgb, 5 4 16) / 0.22), 0 2px 8px rgb(var(--shadow-rgb, 5 4 16) / 0.14)';
+        }
+
+        $normalized = trim($color);
+        $rgb = null;
+
+        if (preg_match('/^#([0-9a-f]{6})$/i', $normalized, $matches)) {
+            $hex = $matches[1];
+            $rgb = [
+                hexdec(substr($hex, 0, 2)),
+                hexdec(substr($hex, 2, 2)),
+                hexdec(substr($hex, 4, 2)),
+            ];
+        } elseif (preg_match('/^rgb\(\s*([0-9]{1,3})\s*[,\s]\s*([0-9]{1,3})\s*[,\s]\s*([0-9]{1,3})\s*\)$/i', $normalized, $matches)) {
+            $rgb = [(int) $matches[1], (int) $matches[2], (int) $matches[3]];
+        }
+
+        if (! $rgb) {
+            return $active
+                ? '0 14px 30px rgb(var(--shadow-rgb, 5 4 16) / 0.3), 0 3px 10px rgb(var(--shadow-rgb, 5 4 16) / 0.2)'
+                : '0 10px 26px rgb(var(--shadow-rgb, 5 4 16) / 0.22), 0 2px 8px rgb(var(--shadow-rgb, 5 4 16) / 0.14)';
+        }
+
+        [$r, $g, $b] = $rgb;
+        $luminance = ((0.2126 * $r) + (0.7152 * $g) + (0.0722 * $b)) / 255;
+
+        if ($luminance < 0.18) {
+            return $active
+                ? '0 22px 48px rgb(var(--shadow-rgb, 5 4 16) / 0.52), 0 6px 16px rgb(var(--shadow-rgb, 5 4 16) / 0.38)'
+                : '0 18px 38px rgb(var(--shadow-rgb, 5 4 16) / 0.42), 0 4px 12px rgb(var(--shadow-rgb, 5 4 16) / 0.3)';
+        }
+
+        if ($luminance < 0.32) {
+            return $active
+                ? '0 18px 40px rgb(var(--shadow-rgb, 5 4 16) / 0.42), 0 4px 14px rgb(var(--shadow-rgb, 5 4 16) / 0.3)'
+                : '0 14px 32px rgb(var(--shadow-rgb, 5 4 16) / 0.32), 0 3px 10px rgb(var(--shadow-rgb, 5 4 16) / 0.22)';
+        }
+
+        return $active
+            ? '0 14px 30px rgb(var(--shadow-rgb, 5 4 16) / 0.3), 0 3px 10px rgb(var(--shadow-rgb, 5 4 16) / 0.2)'
+            : '0 10px 26px rgb(var(--shadow-rgb, 5 4 16) / 0.22), 0 2px 8px rgb(var(--shadow-rgb, 5 4 16) / 0.14)';
+    };
 @endphp
 :root,
 [data-theme='{{ $defaultTheme }}'] {
@@ -156,6 +202,8 @@
     --box-radius-xl: calc(var(--box-radius, 10px) + 4px);
     --widget-border-glow-shadow: 0 0 18px color-mix(in srgb, var(--widget-glow, transparent) 46%, transparent);
     --widget-border-glow-shadow-strong: 0 0 28px color-mix(in srgb, var(--widget-glow, transparent) 58%, transparent);
+    --widget-drop-shadow: {{ $widgetDropShadow($defaultTokens['page-bg'] ?? null, false) }};
+    --widget-drop-shadow-strong: {{ $widgetDropShadow($defaultTokens['page-bg'] ?? null, true) }};
     --archive-ghost-logo-brightness: {{ $archiveGhostLogoBrightness($defaultTokens['page-bg'] ?? null) }};
     --archive-ghost-logo-opacity: {{ $archiveGhostLogoOpacity($defaultTokens['page-bg'] ?? null) }};
     --archive-ghost-logo-tint-rgb: {{ $archiveGhostLogoTintRgb($defaultTokens['header-bg'] ?? $defaultTokens['page-bg'] ?? null) }};
@@ -174,6 +222,8 @@
     --layout-editor-grid-line: {{ $layoutEditorGridLine(($theme['tokens']['page-bg'] ?? null)) }};
     --widget-border-glow-shadow: 0 0 18px color-mix(in srgb, var(--widget-glow, transparent) 46%, transparent);
     --widget-border-glow-shadow-strong: 0 0 28px color-mix(in srgb, var(--widget-glow, transparent) 58%, transparent);
+    --widget-drop-shadow: {{ $widgetDropShadow(($theme['tokens']['page-bg'] ?? null), false) }};
+    --widget-drop-shadow-strong: {{ $widgetDropShadow(($theme['tokens']['page-bg'] ?? null), true) }};
     --archive-ghost-logo-brightness: {{ $archiveGhostLogoBrightness(($theme['tokens']['page-bg'] ?? null)) }};
     --archive-ghost-logo-opacity: {{ $archiveGhostLogoOpacity(($theme['tokens']['page-bg'] ?? null)) }};
     --archive-ghost-logo-tint-rgb: {{ $archiveGhostLogoTintRgb(($theme['tokens']['header-bg'] ?? $theme['tokens']['page-bg'] ?? null)) }};

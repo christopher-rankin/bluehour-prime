@@ -175,6 +175,89 @@ class LibraryController extends Controller
         return response()->json($payload);
     }
 
+    public function saveWorkspace(Request $request)
+    {
+        $user = $request->user();
+        if (! $user) {
+            abort(401);
+        }
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'layout' => ['required', 'array', 'min:1', 'max:24'],
+            'layout.*.id' => ['required', 'string', 'max:120'],
+            'layout.*.type' => ['required', 'string', Rule::in($this->dashboardService->availableWidgetTypes(DashboardService::PAGE_MY_IMAGES))],
+            'layout.*.x' => ['required', 'integer', 'min:0', 'max:47'],
+            'layout.*.y' => ['required', 'integer', 'min:0', 'max:800'],
+            'layout.*.w' => ['required', 'integer', 'min:1', 'max:48'],
+            'layout.*.h' => ['required', 'integer', 'min:1', 'max:240'],
+            'layout.*.grid_version' => ['nullable', 'integer'],
+            'widget_preferences' => ['nullable', 'array'],
+            'context' => ['nullable', 'array'],
+        ]);
+
+        $layout = array_values($data['layout']);
+
+        if ($message = $this->dashboardService->singleInstanceRuleMessage(DashboardService::PAGE_MY_IMAGES, $layout)) {
+            return response()->json([
+                'message' => $message,
+            ], 422);
+        }
+
+        return response()->json(
+            $this->dashboardService->saveWorkspace(
+                $user,
+                DashboardService::PAGE_MY_IMAGES,
+                trim((string) $data['name']),
+                $layout,
+                (array) ($data['widget_preferences'] ?? []),
+                (array) ($data['context'] ?? [])
+            )
+        );
+    }
+
+    public function activateWorkspace(Request $request, int $workspace)
+    {
+        $user = $request->user();
+        if (! $user) {
+            abort(401);
+        }
+
+        $payload = $this->dashboardService->activateWorkspace(
+            $user,
+            DashboardService::PAGE_MY_IMAGES,
+            $workspace
+        );
+
+        if (! $payload) {
+            return response()->json([
+                'message' => 'That workspace could not be found.',
+            ], 404);
+        }
+
+        return response()->json($payload);
+    }
+
+    public function updateWorkspaceContext(Request $request)
+    {
+        $user = $request->user();
+        if (! $user) {
+            abort(401);
+        }
+
+        $data = $request->validate([
+            'context' => ['required', 'array'],
+        ]);
+
+        return response()->json([
+            'saved' => $this->dashboardService->updateActiveWorkspaceContext(
+                $user,
+                DashboardService::PAGE_MY_IMAGES,
+                (array) $data['context']
+            ),
+        ]);
+    }
+
     public function recycleBin(Request $request)
     {
         $user = $request->user();

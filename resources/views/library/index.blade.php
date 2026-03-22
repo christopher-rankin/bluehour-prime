@@ -17,6 +17,9 @@
         'widgetRefreshBaseUrl' => url('/library/widgets'),
         'widgetInstanceBaseUrl' => url('/library/widget-instances'),
         'widgetSettingsBaseUrl' => url('/library/widgets'),
+        'workspaceSaveUrl' => route('library.workspaces.store'),
+        'workspaceActivateBaseUrl' => url('/library/workspaces'),
+        'workspaceContextSaveUrl' => route('library.workspaces.context'),
     ])
 @endsection
 

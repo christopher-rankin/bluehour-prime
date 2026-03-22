@@ -77,6 +77,9 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/library/widget-instances/{widgetId}', [LibraryController::class, 'widgetInstance'])->name('library.widget.instance');
     Route::put('/library/widgets/{widgetId}/settings', [LibraryController::class, 'updateWidgetSettings'])->name('library.widget.settings');
     Route::put('/library/layout', [LibraryController::class, 'updateLayout'])->name('library.layout.update');
+    Route::post('/library/workspaces', [LibraryController::class, 'saveWorkspace'])->name('library.workspaces.store');
+    Route::post('/library/workspaces/{workspace}/activate', [LibraryController::class, 'activateWorkspace'])->name('library.workspaces.activate');
+    Route::put('/library/workspaces/context', [LibraryController::class, 'updateWorkspaceContext'])->name('library.workspaces.context');
     Route::get('/library/recycle-bin', [LibraryController::class, 'recycleBin'])->name('library.recycle-bin');
     Route::get('/library/system-images', [LibraryController::class, 'systemImages'])->middleware('admin')->name('library.system-images');
     Route::post('/library/recycle-bin/empty', [LibraryController::class, 'emptyRecycleBin'])->name('library.recycle-bin.empty');

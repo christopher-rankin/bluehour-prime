@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\DashboardLayout;
+use App\Models\DashboardWorkspace;
 use App\Models\DashboardWidgetSetting;
 use App\Models\Gallery;
 use App\Models\GalleryImage;
@@ -218,6 +219,10 @@ class DashboardService
         ],
     ];
 
+    private const PAGE_WORKSPACE_SUPPORT = [
+        self::PAGE_MY_IMAGES,
+    ];
+
     private const PAGE_EVENT_CATALOGS = [
         self::PAGE_MY_IMAGES => [
             'archive.selected',
@@ -332,6 +337,11 @@ class DashboardService
         return $this->pageDefinition($pageKey)['label'];
     }
 
+    public function pageSupportsWorkspaces(string $pageKey): bool
+    {
+        return in_array($pageKey, self::PAGE_WORKSPACE_SUPPORT, true);
+    }
+
     public function availableWidgetTypes(string $pageKey): array
     {
         $this->pageDefinition($pageKey);
@@ -351,6 +361,27 @@ class DashboardService
         return collect($types)
             ->unique()
             ->sortBy(fn (string $type): int => (int) (self::WIDGET_DEFINITIONS[$type]['order'] ?? 999))
+            ->values()
+            ->all();
+    }
+
+    public function workspacesForPage(User $user, string $pageKey): array
+    {
+        if (! $this->pageSupportsWorkspaces($pageKey)) {
+            return [];
+        }
+
+        return $user->dashboardWorkspaces()
+            ->where('page_key', $pageKey)
+            ->orderByDesc('is_active')
+            ->orderBy('name')
+            ->get()
+            ->map(fn (DashboardWorkspace $workspace): array => [
+                'id' => (int) $workspace->id,
+                'name' => $workspace->name,
+                'is_active' => (bool) $workspace->is_active,
+                'updated_at' => $workspace->updated_at?->toIso8601String(),
+            ])
             ->values()
             ->all();
     }
@@ -479,13 +510,14 @@ class DashboardService
     {
         $widgetCardStyles = $this->widgetCardStyles();
         $widgetPreferences = $this->widgetPreferences($user, $pageKey, $widgetCardStyles);
+        $activeWorkspace = $this->activeWorkspace($user, $pageKey);
 
         return [
             'dashboardPageKey' => $pageKey,
             'dashboardPageLabel' => $this->pageLabel($pageKey),
             'dashboardPageId' => $this->pageIdentifier($pageKey),
             'dashboardLayoutId' => $this->pageLayoutIdentifier($user, $pageKey),
-            'dashboardPageContext' => $this->initialPageContext($user, $pageKey, $context),
+            'dashboardPageContext' => $this->initialPageContext($user, $pageKey, $context, $activeWorkspace),
             'dashboardEventCatalog' => self::PAGE_EVENT_CATALOGS[$pageKey] ?? [],
             'dashboardStorageKeySuffix' => $this->pageDefinition($pageKey)['storage_suffix'],
             'dashboardLayout' => $this->effectiveDashboardLayout($user, $pageKey),
@@ -496,6 +528,9 @@ class DashboardService
             'dashboardSettingsWidgetTypes' => $this->settingsEnabledWidgetTypes(),
             'dashboardRefreshWidgetTypes' => $this->refreshEnabledWidgetTypes(),
             'singleInstanceWidgetMessages' => $this->singleInstanceMessagesForPage($pageKey),
+            'dashboardWorkspaceEnabled' => $this->pageSupportsWorkspaces($pageKey),
+            'dashboardWorkspaces' => $this->workspacesForPage($user, $pageKey),
+            'dashboardActiveWorkspaceId' => $activeWorkspace?->id,
             'widgetCardStyles' => $widgetCardStyles,
             'widgetPreferences' => $widgetPreferences,
             'viewableGalleries' => $this->viewableGalleryOptions($user),
@@ -509,6 +544,81 @@ class DashboardService
             'imageInspector' => $this->imageInspectorPayload(),
             'imageSearch' => $context['imageSearch'] ?? $this->buildImageSearchPayload($user),
         ];
+    }
+
+    public function saveWorkspace(
+        User $user,
+        string $pageKey,
+        string $name,
+        array $layout,
+        array $widgetPreferences,
+        array $context,
+    ): array {
+        if (! $this->pageSupportsWorkspaces($pageKey)) {
+            throw new \InvalidArgumentException("Workspaces are not supported on page [{$pageKey}].");
+        }
+
+        $layout = $this->sanitizeStoredLayout($pageKey, $layout);
+        if (count($layout) === 0) {
+            $layout = $this->defaultLayoutForPage($pageKey);
+        }
+
+        $normalizedPreferences = $this->normalizedWorkspaceWidgetPreferences($user, $pageKey, $layout, $widgetPreferences);
+        $normalizedContext = $this->normalizedPageContext($user, $pageKey, $context);
+        $workspaceName = Str::limit(trim($name), 120, '');
+
+        $workspace = DashboardWorkspace::query()->updateOrCreate(
+            [
+                'user_uuid_v7' => $user->uuid_v7,
+                'page_key' => $pageKey,
+                'name' => $workspaceName,
+            ],
+            [
+                'is_active' => true,
+                'layout_json' => $layout,
+                'widget_preferences_json' => $normalizedPreferences,
+                'context_json' => $normalizedContext,
+            ]
+        );
+
+        $this->applyWorkspaceSnapshot($user, $pageKey, $workspace);
+
+        return $this->workspacePayload($user, $pageKey, $workspace);
+    }
+
+    public function activateWorkspace(User $user, string $pageKey, int $workspaceId): ?array
+    {
+        if (! $this->pageSupportsWorkspaces($pageKey)) {
+            return null;
+        }
+
+        $workspace = DashboardWorkspace::query()
+            ->where('id', $workspaceId)
+            ->where('user_uuid_v7', $user->uuid_v7)
+            ->where('page_key', $pageKey)
+            ->first();
+
+        if (! $workspace) {
+            return null;
+        }
+
+        $this->applyWorkspaceSnapshot($user, $pageKey, $workspace);
+
+        return $this->workspacePayload($user, $pageKey, $workspace);
+    }
+
+    public function updateActiveWorkspaceContext(User $user, string $pageKey, array $context): bool
+    {
+        $workspace = $this->activeWorkspace($user, $pageKey);
+        if (! $workspace) {
+            return false;
+        }
+
+        $workspace->forceFill([
+            'context_json' => $this->normalizedPageContext($user, $pageKey, $context, $workspace),
+        ])->save();
+
+        return true;
     }
 
     public function saveLayout(User $user, string $pageKey, array $layout): void
@@ -551,6 +661,7 @@ class DashboardService
         }
 
         $this->syncWidgetPreferences($user, $pageKey, $normalizedLayout);
+        $this->syncActiveWorkspaceSnapshot($user, $pageKey, $normalizedLayout);
     }
 
     public function singleInstanceRuleMessage(string $pageKey, array $layout): ?string
@@ -586,10 +697,41 @@ class DashboardService
             : 'default-layout-'.$this->pageIdentifier($pageKey).'-'.$user->id;
     }
 
-    private function initialPageContext(User $user, string $pageKey, array $context = []): array
+    private function pageContextLayoutIdentifier(User $user, string $pageKey, ?DashboardWorkspace $workspace = null): string
+    {
+        if ($workspace) {
+            return 'workspace-'.$workspace->id;
+        }
+
+        return $this->pageLayoutIdentifier($user, $pageKey);
+    }
+
+    private function activeWorkspace(User $user, string $pageKey): ?DashboardWorkspace
+    {
+        if (! $this->pageSupportsWorkspaces($pageKey)) {
+            return null;
+        }
+
+        return DashboardWorkspace::query()
+            ->where('user_uuid_v7', $user->uuid_v7)
+            ->where('page_key', $pageKey)
+            ->where('is_active', true)
+            ->first();
+    }
+
+    private function initialPageContext(
+        User $user,
+        string $pageKey,
+        array $context = [],
+        ?DashboardWorkspace $workspace = null,
+    ): array
     {
         if ($pageKey !== self::PAGE_MY_IMAGES) {
             return [];
+        }
+
+        if ($workspace && is_array($workspace->context_json)) {
+            return $this->normalizedPageContext($user, $pageKey, $workspace->context_json, $workspace);
         }
 
         $imageSearch = $context['imageSearch'] ?? $this->buildImageSearchPayload($user);
@@ -599,7 +741,7 @@ class DashboardService
         return [
             'page' => [
                 'id' => $this->pageIdentifier($pageKey),
-                'layoutId' => $this->pageLayoutIdentifier($user, $pageKey),
+                'layoutId' => $this->pageContextLayoutIdentifier($user, $pageKey, $workspace),
             ],
             'selection' => [
                 'archiveId' => $archiveId ?: null,
@@ -630,6 +772,253 @@ class DashboardService
                 'targetArchiveId' => null,
             ],
         ];
+    }
+
+    private function normalizedPageContext(
+        User $user,
+        string $pageKey,
+        array $context = [],
+        ?DashboardWorkspace $workspace = null,
+    ): array {
+        $defaults = $this->initialPageContextWithoutWorkspace($user, $pageKey);
+        if (count($defaults) === 0) {
+            return [];
+        }
+
+        $merged = $this->mergeContextState($defaults, $context);
+        $merged['page']['id'] = $this->pageIdentifier($pageKey);
+        $merged['page']['layoutId'] = $this->pageContextLayoutIdentifier($user, $pageKey, $workspace);
+
+        return $merged;
+    }
+
+    private function initialPageContextWithoutWorkspace(User $user, string $pageKey): array
+    {
+        if ($pageKey !== self::PAGE_MY_IMAGES) {
+            return [];
+        }
+
+        return [
+            'page' => [
+                'id' => $this->pageIdentifier($pageKey),
+                'layoutId' => $this->pageLayoutIdentifier($user, $pageKey),
+            ],
+            'selection' => [
+                'archiveId' => null,
+                'imageId' => null,
+                'imageIds' => [],
+            ],
+            'search' => [
+                'text' => '',
+                'archiveId' => null,
+                'filters' => [
+                    'extensions' => [],
+                    'filenameContains' => '',
+                    'dateTakenFrom' => null,
+                    'dateTakenTo' => null,
+                    'cameraModel' => [],
+                    'lensModel' => [],
+                    'tags' => [],
+                ],
+            ],
+            'view' => [
+                'sortBy' => 'date_uploaded',
+                'sortDirection' => 'desc',
+                'page' => 1,
+                'pageSize' => 50,
+                'layoutMode' => 'grid',
+            ],
+            'upload' => [
+                'targetArchiveId' => null,
+            ],
+        ];
+    }
+
+    private function mergeContextState(array $base, array $patch): array
+    {
+        foreach ($patch as $key => $value) {
+            if (
+                isset($base[$key])
+                && is_array($base[$key])
+                && is_array($value)
+                && ! array_is_list($base[$key])
+                && ! array_is_list($value)
+            ) {
+                $base[$key] = $this->mergeContextState($base[$key], $value);
+                continue;
+            }
+
+            $base[$key] = $value;
+        }
+
+        return $base;
+    }
+
+    private function normalizedWorkspaceWidgetPreferences(
+        User $user,
+        string $pageKey,
+        array $layout,
+        array $widgetPreferences,
+    ): array {
+        $styles = WidgetCardStyle::query()
+            ->whereIn(
+                'widget_type',
+                collect($layout)->pluck('type')->filter()->map(fn ($type): string => $this->canonicalWidgetType((string) $type))->unique()->values()
+            )
+            ->get()
+            ->groupBy(fn (WidgetCardStyle $style): string => $this->canonicalWidgetType((string) $style->widget_type));
+
+        return collect($layout)
+            ->mapWithKeys(function (array $widget) use ($user, $widgetPreferences, $styles): array {
+                $widgetId = (string) ($widget['id'] ?? '');
+                $widgetType = $this->canonicalWidgetType((string) ($widget['type'] ?? ''));
+                if ($widgetId === '' || $widgetType === '') {
+                    return [];
+                }
+
+                $rawPreference = $widgetPreferences[$widgetId] ?? [];
+                $styleSlug = (string) ($rawPreference['style_slug'] ?? '');
+                $style = $styles->get($widgetType, collect())->firstWhere('slug', $styleSlug)
+                    ?: $styles->get($widgetType, collect())->firstWhere('is_default', true);
+
+                return [
+                    $widgetId => [
+                        'widget_id' => $widgetId,
+                        'widget_type' => $widgetType,
+                        'style_slug' => $style?->slug,
+                        'settings' => $this->normalizedWidgetSettings($user, $widgetType, (array) ($rawPreference['settings'] ?? [])),
+                    ],
+                ];
+            })
+            ->all();
+    }
+
+    private function applyWorkspaceSnapshot(User $user, string $pageKey, DashboardWorkspace $workspace): void
+    {
+        DashboardWorkspace::query()
+            ->where('user_uuid_v7', $user->uuid_v7)
+            ->where('page_key', $pageKey)
+            ->where('id', '!=', $workspace->id)
+            ->update(['is_active' => false]);
+
+        $layout = $this->sanitizeStoredLayout($pageKey, (array) ($workspace->layout_json ?? []));
+        if (count($layout) === 0) {
+            $layout = $this->defaultLayoutForPage($pageKey);
+        }
+
+        $normalizedPreferences = $this->normalizedWorkspaceWidgetPreferences(
+            $user,
+            $pageKey,
+            $layout,
+            is_array($workspace->widget_preferences_json) ? $workspace->widget_preferences_json : []
+        );
+        $normalizedContext = $this->normalizedPageContext(
+            $user,
+            $pageKey,
+            is_array($workspace->context_json) ? $workspace->context_json : [],
+            $workspace
+        );
+
+        $workspace->forceFill([
+            'is_active' => true,
+            'layout_json' => $layout,
+            'widget_preferences_json' => $normalizedPreferences,
+            'context_json' => $normalizedContext,
+        ])->save();
+
+        $this->saveLayout($user, $pageKey, $layout);
+        $this->replaceWidgetPreferences($user, $pageKey, $layout, $normalizedPreferences);
+    }
+
+    private function replaceWidgetPreferences(User $user, string $pageKey, array $layout, array $widgetPreferences): void
+    {
+        $styleMap = WidgetCardStyle::query()
+            ->whereIn(
+                'widget_type',
+                collect($layout)->pluck('type')->filter()->map(fn ($type): string => $this->canonicalWidgetType((string) $type))->unique()->values()
+            )
+            ->get()
+            ->keyBy(fn (WidgetCardStyle $style): string => $this->canonicalWidgetType((string) $style->widget_type).'::'.$style->slug);
+
+        $widgetIds = collect($layout)->pluck('id')->filter()->values()->all();
+
+        foreach ($layout as $widget) {
+            $widgetId = (string) ($widget['id'] ?? '');
+            $widgetType = $this->canonicalWidgetType((string) ($widget['type'] ?? ''));
+            if ($widgetId === '' || $widgetType === '') {
+                continue;
+            }
+
+            $preference = $widgetPreferences[$widgetId] ?? [
+                'style_slug' => null,
+                'settings' => [],
+            ];
+            $styleSlug = $preference['style_slug'] ?? null;
+            $style = $styleSlug ? $styleMap->get($widgetType.'::'.$styleSlug) : $this->defaultWidgetCardStyle($widgetType);
+
+            HomeWidgetPreference::query()->updateOrCreate(
+                [
+                    'user_id' => $user->id,
+                    'user_uuid_v7' => $user->uuid_v7,
+                    'page_key' => $pageKey,
+                    'widget_id' => $widgetId,
+                ],
+                [
+                    'widget_type' => $widgetType,
+                    'widget_card_style_id' => $style?->id,
+                    'settings_json' => $this->normalizedWidgetSettings($user, $widgetType, (array) ($preference['settings'] ?? [])),
+                ]
+            );
+        }
+
+        HomeWidgetPreference::query()
+            ->where('user_id', $user->id)
+            ->where('user_uuid_v7', $user->uuid_v7)
+            ->where('page_key', $pageKey)
+            ->whereNotIn('widget_id', $widgetIds)
+            ->delete();
+    }
+
+    private function workspacePayload(User $user, string $pageKey, DashboardWorkspace $workspace): array
+    {
+        return [
+            'workspace' => [
+                'id' => (int) $workspace->id,
+                'name' => $workspace->name,
+                'is_active' => (bool) $workspace->is_active,
+                'updated_at' => $workspace->updated_at?->toIso8601String(),
+            ],
+            'workspaces' => $this->workspacesForPage($user, $pageKey),
+            'layout' => $this->sanitizeStoredLayout($pageKey, (array) ($workspace->layout_json ?? [])),
+            'widget_preferences' => $this->normalizedWorkspaceWidgetPreferences(
+                $user,
+                $pageKey,
+                $this->sanitizeStoredLayout($pageKey, (array) ($workspace->layout_json ?? [])),
+                is_array($workspace->widget_preferences_json) ? $workspace->widget_preferences_json : []
+            ),
+            'context' => $this->normalizedPageContext(
+                $user,
+                $pageKey,
+                is_array($workspace->context_json) ? $workspace->context_json : [],
+                $workspace
+            ),
+        ];
+    }
+
+    private function syncActiveWorkspaceSnapshot(User $user, string $pageKey, ?array $layout = null): void
+    {
+        $workspace = $this->activeWorkspace($user, $pageKey);
+        if (! $workspace) {
+            return;
+        }
+
+        $effectiveLayout = $layout ? $this->sanitizeStoredLayout($pageKey, $layout) : $this->effectiveDashboardLayout($user, $pageKey);
+        $widgetPreferences = $this->widgetPreferences($user, $pageKey, $this->widgetCardStyles());
+
+        $workspace->forceFill([
+            'layout_json' => $effectiveLayout,
+            'widget_preferences_json' => $this->normalizedWorkspaceWidgetPreferences($user, $pageKey, $effectiveLayout, $widgetPreferences),
+        ])->save();
     }
 
     public function widgetMarkup(User $user, string $pageKey, string $type, array $context = []): ?array
@@ -730,6 +1119,8 @@ class DashboardService
             'style_slug' => $style?->slug,
             'settings' => $settings,
         ];
+
+        $this->syncActiveWorkspaceSnapshot($user, $pageKey);
 
         return [
             'saved' => true,

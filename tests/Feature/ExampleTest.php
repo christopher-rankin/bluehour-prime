@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\DashboardLayout;
+use App\Models\DashboardWorkspace;
 use App\Models\HomeWidgetPreference;
 use App\Models\Gallery;
 use App\Models\GalleryImage;
@@ -235,6 +236,164 @@ class ExampleTest extends TestCase
         $response->assertSee('Quick Upload');
         $response->assertSee('Recent Uploads');
         $response->assertDontSee('My Recent Image Uploads');
+        $response->assertSee('dashboard-workspace-select', false);
+        $response->assertSee('dashboard-workspace-save', false);
+    }
+
+    public function test_user_can_save_my_images_workspace_snapshot(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->postJson(route('library.workspaces.store'), [
+            'name' => 'Curation Workspace',
+            'layout' => [
+                [
+                    'id' => 'archive_selector-1',
+                    'type' => 'archive_selector',
+                    'x' => 0,
+                    'y' => 0,
+                    'w' => 16,
+                    'h' => 20,
+                    'grid_version' => 3,
+                ],
+                [
+                    'id' => 'my_images_grid-1',
+                    'type' => 'my_images_grid',
+                    'x' => 16,
+                    'y' => 0,
+                    'w' => 32,
+                    'h' => 40,
+                    'grid_version' => 3,
+                ],
+                [
+                    'id' => 'image_inspector-1',
+                    'type' => 'image_inspector',
+                    'x' => 0,
+                    'y' => 20,
+                    'w' => 16,
+                    'h' => 20,
+                    'grid_version' => 3,
+                ],
+            ],
+            'widget_preferences' => [
+                'my_images_grid-1' => [
+                    'widget_id' => 'my_images_grid-1',
+                    'widget_type' => 'my_images_grid',
+                    'style_slug' => null,
+                    'settings' => [
+                        'show_shadow' => true,
+                    ],
+                ],
+            ],
+            'context' => [
+                'selection' => [
+                    'archiveId' => 42,
+                    'imageId' => 84,
+                    'imageIds' => [84],
+                ],
+                'search' => [
+                    'text' => 'winter',
+                    'archiveId' => 42,
+                    'filters' => [
+                        'filenameContains' => 'winter',
+                        'tags' => ['favorite'],
+                    ],
+                ],
+            ],
+        ]);
+
+        $response->assertOk();
+        $response->assertJsonPath('workspace.name', 'Curation Workspace');
+        $response->assertJsonPath('workspace.is_active', true);
+        $response->assertJsonPath('context.selection.archiveId', 42);
+        $response->assertJsonPath('context.selection.imageId', 84);
+        $response->assertJsonPath('context.search.text', 'winter');
+        $response->assertJsonPath('context.search.filters.tags.0', 'favorite');
+
+        $this->assertDatabaseHas('dashboard_workspaces', [
+            'page_key' => 'my_images',
+            'name' => 'Curation Workspace',
+            'is_active' => true,
+        ]);
+    }
+
+    public function test_user_can_activate_saved_my_images_workspace(): void
+    {
+        $user = User::factory()->create();
+
+        $workspace = DashboardWorkspace::create([
+            'user_uuid_v7' => $user->uuid_v7,
+            'page_key' => 'my_images',
+            'name' => 'Review Desk',
+            'is_active' => false,
+            'layout_json' => [
+                [
+                    'id' => 'archive_selector-1',
+                    'type' => 'archive_selector',
+                    'x' => 0,
+                    'y' => 0,
+                    'w' => 16,
+                    'h' => 20,
+                    'grid_version' => 3,
+                ],
+                [
+                    'id' => 'my_images_grid-1',
+                    'type' => 'my_images_grid',
+                    'x' => 16,
+                    'y' => 0,
+                    'w' => 32,
+                    'h' => 58,
+                    'grid_version' => 3,
+                ],
+                [
+                    'id' => 'image_inspector-1',
+                    'type' => 'image_inspector',
+                    'x' => 0,
+                    'y' => 20,
+                    'w' => 16,
+                    'h' => 24,
+                    'grid_version' => 3,
+                ],
+            ],
+            'widget_preferences_json' => [
+                'my_images_grid-1' => [
+                    'widget_id' => 'my_images_grid-1',
+                    'widget_type' => 'my_images_grid',
+                    'style_slug' => null,
+                    'settings' => [
+                        'show_shadow' => true,
+                    ],
+                ],
+            ],
+            'context_json' => [
+                'selection' => [
+                    'archiveId' => 7,
+                    'imageId' => 9,
+                    'imageIds' => [9],
+                ],
+            ],
+        ]);
+
+        $response = $this->actingAs($user)->postJson(route('library.workspaces.activate', $workspace->id));
+
+        $response->assertOk();
+        $response->assertJsonPath('workspace.id', $workspace->id);
+        $response->assertJsonPath('context.selection.archiveId', 7);
+        $response->assertJsonPath('context.selection.imageId', 9);
+
+        $this->assertDatabaseHas('dashboard_workspaces', [
+            'id' => $workspace->id,
+            'is_active' => true,
+        ]);
+        $this->assertDatabaseHas('dashboard_layouts', [
+            'user_uuid_v7' => $user->uuid_v7,
+            'page_key' => 'my_images',
+        ]);
+        $this->assertDatabaseHas('home_widget_preferences', [
+            'user_id' => $user->id,
+            'page_key' => 'my_images',
+            'widget_id' => 'my_images_grid-1',
+        ]);
     }
 
     public function test_library_page_shows_recycle_bin_action_and_hover_recycle_control(): void

@@ -4,6 +4,28 @@
 @endphp
 
 <section class="dashboard-shell is-view-mode">
+    @if (!empty($dashboardWorkspaceEnabled))
+        <div class="dashboard-workspace-bar" id="dashboard-workspace-bar">
+            <label for="dashboard-workspace-select" class="meta">Workspace</label>
+            <select id="dashboard-workspace-select">
+                <option value="">Current Desktop</option>
+                @foreach (($dashboardWorkspaces ?? []) as $workspace)
+                    <option value="{{ $workspace['id'] }}" @selected(($dashboardActiveWorkspaceId ?? null) === $workspace['id'])>{{ $workspace['name'] }}</option>
+                @endforeach
+            </select>
+            <label for="dashboard-workspace-name" class="meta">Save As</label>
+            <input
+                type="text"
+                id="dashboard-workspace-name"
+                maxlength="120"
+                placeholder="Enter workspace name"
+                value="{{ collect($dashboardWorkspaces ?? [])->firstWhere('id', $dashboardActiveWorkspaceId ?? null)['name'] ?? '' }}"
+            >
+            <button type="button" id="dashboard-workspace-save">Save Workspace</button>
+            <p class="meta dashboard-workspace-status" id="dashboard-workspace-status" aria-live="polite"></p>
+        </div>
+    @endif
+
     <div class="dashboard-toolbar" id="dashboard-toolbar">
         <label for="dashboard-widget-type" class="meta">Add Widget</label>
         <select id="dashboard-widget-type">
@@ -27,6 +49,11 @@
         data-layout-id="{{ $dashboardLayoutId ?? '' }}"
         data-page-context='@json($dashboardPageContext ?? [])'
         data-event-catalog='@json($dashboardEventCatalog ?? [])'
+        data-workspaces='@json($dashboardWorkspaces ?? [])'
+        data-active-workspace-id="{{ $dashboardActiveWorkspaceId ?? '' }}"
+        data-workspace-save-url="{{ $workspaceSaveUrl ?? '' }}"
+        data-workspace-activate-base-url="{{ $workspaceActivateBaseUrl ?? '' }}"
+        data-workspace-context-save-url="{{ $workspaceContextSaveUrl ?? '' }}"
         data-storage-key="bluehour-atlas-dashboard-{{ auth()->id() ?? 'guest' }}-{{ $dashboardStorageKeySuffix }}"
         data-default-layout='@json($dashboardDefaultLayout)'
         data-initial-layout='@json($dashboardLayout)'
