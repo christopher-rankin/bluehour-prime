@@ -919,6 +919,10 @@ section {
     scrollbar-width: thin;
 }
 
+body.is-dashboard-edit-mode .content-shell {
+    padding-top: 0;
+}
+
 .content-shell::before {
     content: none;
 }
@@ -1110,7 +1114,7 @@ section {
 
 .dashboard-shell.is-edit-mode .dashboard-toolbar {
     position: sticky;
-    top: calc((var(--header-content-offset) * -1) + 0.45rem);
+    top: 0.45rem;
     z-index: 12;
     padding: 0.55rem 0.7rem;
     border: 1px solid color-mix(in srgb, var(--border) 76%, transparent);

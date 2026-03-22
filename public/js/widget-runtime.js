@@ -679,9 +679,45 @@
             });
         }
 
+        clearDisplay(message) {
+            if (this.thumb) {
+                this.thumb.src = '';
+                this.thumb.alt = '';
+            }
+            if (this.title) {
+                this.title.textContent = '';
+            }
+            if (this.dimensions) {
+                this.dimensions.textContent = '';
+            }
+            if (this.uploaded) {
+                this.uploaded.textContent = '';
+            }
+            if (this.owner) {
+                this.owner.textContent = '';
+            }
+            if (this.archives) {
+                this.archives.textContent = '';
+            }
+            if (this.manage) {
+                this.manage.href = '#';
+            }
+            if (this.card) {
+                this.card.hidden = true;
+            }
+            if (this.emptyState) {
+                this.emptyState.hidden = false;
+                const messageTarget = this.emptyState.querySelector('p');
+                if (messageTarget) {
+                    messageTarget.textContent = message || 'Select an image to inspect it here.';
+                }
+            }
+        }
+
         onEvent(event) {
             if (event?.event === 'archive.selected' || event?.event === 'archive.cleared') {
                 const imageId = this.readContext('selection.imageId');
+                this.clearDisplay('Select an image to inspect it here.');
 
                 if (imageId !== null) {
                     this.patchContext({
@@ -693,8 +729,9 @@
                     this.emitEvent('image.cleared', {
                         imageId: imageId,
                     });
-                    return;
                 }
+
+                return;
             }
 
             this.render();
@@ -705,15 +742,9 @@
             const image = imageId !== null ? this.getResource('image', imageId) : null;
 
             if (!image) {
-                if (this.card) {
-                    this.card.hidden = true;
-                }
-                if (this.emptyState) {
-                    this.emptyState.hidden = false;
-                    this.emptyState.querySelector('p').textContent = imageId
-                        ? 'The selected image is no longer available on this page.'
-                        : 'Select an image to inspect it here.';
-                }
+                this.clearDisplay(imageId
+                    ? 'The selected image is no longer available on this page.'
+                    : 'Select an image to inspect it here.');
                 return;
             }
 
