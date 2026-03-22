@@ -6,7 +6,7 @@
     --content-width: max(80vw, min(90vw, 1500px));
     --content-right-bleed: 36px;
     --container-left-edge: max(0px, calc((100vw - var(--content-width)) / 2));
-    --content-rail-edge: 18px;
+    --content-rail-edge: 9px;
     --content-rail-bleed: 140px;
     --dashboard-card-min-width: 207px;
     --widget-card-width-s: 180px;
