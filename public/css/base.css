@@ -1408,6 +1408,11 @@ body.is-dashboard-edit-mode .content-shell {
 
 .dash-widget-gear[data-widget-copy-button] {
     min-width: 2rem;
+    transition:
+        background 320ms ease,
+        border-color 320ms ease,
+        color 320ms ease,
+        box-shadow 320ms ease;
 }
 
 .dash-widget-copy-icon-stack {
@@ -1441,7 +1446,12 @@ body.is-dashboard-edit-mode .content-shell {
 }
 
 .dash-widget-gear[data-widget-copy-button][data-copy-state="confirmed"] {
-    color: color-mix(in srgb, var(--accent) 72%, white 28%);
+    background: rgb(46 125 50);
+    border-color: color-mix(in srgb, rgb(46 125 50) 76%, black 24%);
+    color: rgb(255 255 255 / 0.98);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.16),
+        0 0 0 1px rgb(46 125 50 / 0.12);
 }
 
 .dash-widget-gear[data-widget-copy-button][data-copy-state="confirmed"] .dash-widget-copy-icon--copy {
