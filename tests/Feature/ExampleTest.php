@@ -243,6 +243,8 @@ class ExampleTest extends TestCase
         $response->assertDontSee('My Recent Image Uploads');
         $response->assertSee('dashboard-workspace-select', false);
         $response->assertSee('dashboard-workspace-save', false);
+        $response->assertSee('dashboard-workspace-save-as', false);
+        $response->assertSee('dashboard-workspace-reset', false);
     }
 
     public function test_user_can_save_my_images_workspace_snapshot(): void
@@ -318,6 +320,82 @@ class ExampleTest extends TestCase
         $this->assertDatabaseHas('dashboard_workspaces', [
             'page_key' => 'my_images',
             'name' => 'Curation Workspace',
+            'is_active' => true,
+        ]);
+    }
+
+    public function test_user_can_update_existing_my_images_workspace_snapshot(): void
+    {
+        $user = User::factory()->create();
+
+        $workspace = DashboardWorkspace::create([
+            'user_uuid_v7' => $user->uuid_v7,
+            'page_key' => 'my_images',
+            'name' => 'Review Desk',
+            'is_active' => true,
+            'layout_json' => [
+                [
+                    'id' => 'archive_selector-1',
+                    'type' => 'archive_selector',
+                    'x' => 0,
+                    'y' => 0,
+                    'w' => 16,
+                    'h' => 20,
+                    'grid_version' => 3,
+                ],
+            ],
+            'widget_preferences_json' => [],
+            'context_json' => [],
+        ]);
+
+        $response = $this->actingAs($user)->postJson(route('library.workspaces.store'), [
+            'workspace_id' => $workspace->id,
+            'name' => 'Ignored Name',
+            'layout' => [
+                [
+                    'id' => 'archive_selector-1',
+                    'type' => 'archive_selector',
+                    'x' => 0,
+                    'y' => 0,
+                    'w' => 16,
+                    'h' => 20,
+                    'grid_version' => 3,
+                ],
+                [
+                    'id' => 'my_images_grid-1',
+                    'type' => 'my_images_grid',
+                    'x' => 16,
+                    'y' => 0,
+                    'w' => 32,
+                    'h' => 58,
+                    'grid_version' => 3,
+                ],
+            ],
+            'widget_preferences' => [
+                'my_images_grid-1' => [
+                    'widget_id' => 'my_images_grid-1',
+                    'widget_type' => 'my_images_grid',
+                    'style_slug' => null,
+                    'settings' => [
+                        'show_shadow' => true,
+                    ],
+                ],
+            ],
+            'context' => [
+                'selection' => [
+                    'archiveId' => 7,
+                ],
+            ],
+        ]);
+
+        $response->assertOk();
+        $response->assertJsonPath('workspace.id', $workspace->id);
+        $response->assertJsonPath('workspace.name', 'Review Desk');
+        $response->assertJsonPath('context.selection.archiveId', 7);
+
+        $this->assertDatabaseHas('dashboard_workspaces', [
+            'id' => $workspace->id,
+            'name' => 'Review Desk',
             'is_active' => true,
         ]);
     }

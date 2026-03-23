@@ -183,6 +183,7 @@ class LibraryController extends Controller
         }
 
         $data = $request->validate([
+            'workspace_id' => ['nullable', 'integer'],
             'name' => ['required', 'string', 'max:120'],
             'layout' => ['required', 'array', 'min:1', 'max:24'],
             'layout.*.id' => ['required', 'string', 'max:120'],
@@ -204,16 +205,23 @@ class LibraryController extends Controller
             ], 422);
         }
 
-        return response()->json(
-            $this->dashboardService->saveWorkspace(
-                $user,
-                DashboardService::PAGE_MY_IMAGES,
-                trim((string) $data['name']),
-                $layout,
-                (array) ($data['widget_preferences'] ?? []),
-                (array) ($data['context'] ?? [])
-            )
+        $payload = $this->dashboardService->saveWorkspace(
+            $user,
+            DashboardService::PAGE_MY_IMAGES,
+            trim((string) ($data['name'] ?? '')),
+            $layout,
+            (array) ($data['widget_preferences'] ?? []),
+            (array) ($data['context'] ?? []),
+            isset($data['workspace_id']) ? (int) $data['workspace_id'] : null
         );
+
+        if (! $payload) {
+            return response()->json([
+                'message' => 'That workspace could not be found.',
+            ], 404);
+        }
+
+        return response()->json($payload);
     }
 
     public function activateWorkspace(Request $request, int $workspace)

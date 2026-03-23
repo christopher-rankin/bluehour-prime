@@ -8,6 +8,8 @@
     const workspaceSelect = document.getElementById('dashboard-workspace-select');
     const workspaceNameInput = document.getElementById('dashboard-workspace-name');
     const workspaceSaveButton = document.getElementById('dashboard-workspace-save');
+    const workspaceSaveAsButton = document.getElementById('dashboard-workspace-save-as');
+    const workspaceResetButton = document.getElementById('dashboard-workspace-reset');
     const workspaceStatus = document.getElementById('dashboard-workspace-status');
     const editToggleButton = document.getElementById('dashboard-edit-toggle');
     const cancelButton = document.getElementById('dashboard-cancel-toggle');
@@ -84,7 +86,8 @@
     let widgetPreferences = normalizeWidgetPreferencesPayload(parseJsonObject(initialWidgetPreferencesRaw));
     let savedWorkspaces = parseJsonArray(workspacesRaw);
     let activeWorkspaceId = initialActiveWorkspaceId;
-    const copyFeedbackDelayMs = 3000;
+    let activeWorkspaceSnapshot = null;
+    const copyFeedbackDelayMs = 2000;
 
     let layout = cloneLayout(defaultLayout);
     try {
@@ -108,6 +111,7 @@
     applyEditMode();
     render();
     pageWidgetRuntime = bootPageWidgetRuntime();
+    activeWorkspaceSnapshot = activeWorkspaceId ? currentWorkspaceComparableState() : null;
     bindWorkspaceControls();
     bindWorkspaceContextSync();
     bindScrollTopButton();
@@ -895,7 +899,15 @@
         refreshWorkspaceControls();
 
         workspaceSaveButton?.addEventListener('click', function () {
+            saveActiveWorkspaceSnapshot();
+        });
+
+        workspaceSaveAsButton?.addEventListener('click', function () {
             saveWorkspaceSnapshot();
+        });
+
+        workspaceResetButton?.addEventListener('click', function () {
+            resetWorkspaceSnapshot();
         });
 
         workspaceSelect?.addEventListener('change', function () {
@@ -936,6 +948,11 @@
     }
 
     function refreshWorkspaceControls() {
+        const activeWorkspace = savedWorkspaces.find(function (workspace) {
+            return Number.parseInt(workspace.id, 10) === activeWorkspaceId;
+        });
+        const workspaceIsDirty = activeWorkspaceId !== null && workspaceSnapshotIsDirty();
+
         if (workspaceSelect) {
             const previousValue = workspaceSelect.value;
             workspaceSelect.innerHTML = '';
@@ -956,18 +973,28 @@
             if (workspaceSelect.value === '' && previousValue && previousValue !== '') {
                 workspaceSelect.value = '';
             }
-        }
 
-        const activeWorkspace = savedWorkspaces.find(function (workspace) {
-            return Number.parseInt(workspace.id, 10) === activeWorkspaceId;
-        });
+            workspaceSelect.disabled = saveInFlight || isEditMode;
+        }
 
         if (workspaceNameInput && document.activeElement !== workspaceNameInput) {
             workspaceNameInput.value = activeWorkspace?.name || '';
         }
 
+        if (workspaceNameInput) {
+            workspaceNameInput.disabled = saveInFlight;
+        }
+
         if (workspaceSaveButton) {
-            workspaceSaveButton.disabled = saveInFlight || isEditMode;
+            workspaceSaveButton.disabled = saveInFlight || activeWorkspaceId === null || !workspaceIsDirty;
+        }
+
+        if (workspaceSaveAsButton) {
+            workspaceSaveAsButton.disabled = saveInFlight;
+        }
+
+        if (workspaceResetButton) {
+            workspaceResetButton.disabled = saveInFlight || activeWorkspaceId === null || !workspaceIsDirty;
         }
     }
 
@@ -993,13 +1020,8 @@
             return;
         }
 
-        if (isEditMode) {
-            setWorkspaceStatus('Apply or cancel layout edits before saving a workspace.');
-            return;
-        }
-
-        if (workspaceSaveButton) {
-            workspaceSaveButton.disabled = true;
+        if (workspaceSaveAsButton) {
+            workspaceSaveAsButton.disabled = true;
         }
         setWorkspaceStatus('Saving workspace...');
 
@@ -1021,6 +1043,60 @@
             .then(handleJsonResponse('Could not save workspace.'))
             .then(function (payload) {
                 applyWorkspacePayload(payload);
+                setWorkspaceStatus('Workspace saved as ' + (payload?.workspace?.name || workspaceName) + '.');
+            })
+            .catch(function (error) {
+                setWorkspaceStatus(error.message || 'Could not save workspace.');
+            })
+            .finally(function () {
+                refreshWorkspaceControls();
+            });
+    }
+
+    function saveActiveWorkspaceSnapshot() {
+        const activeWorkspace = savedWorkspaces.find(function (workspace) {
+            return Number.parseInt(workspace.id, 10) === activeWorkspaceId;
+        });
+
+        if (!activeWorkspaceId || !activeWorkspace) {
+            setWorkspaceStatus('Select a saved workspace first.');
+            return;
+        }
+
+        if (!workspaceSaveUrl) {
+            setWorkspaceStatus('Workspace saving is unavailable right now.');
+            return;
+        }
+
+        if (!workspaceSnapshotIsDirty()) {
+            setWorkspaceStatus('No workspace changes to save.');
+            return;
+        }
+
+        if (workspaceSaveButton) {
+            workspaceSaveButton.disabled = true;
+        }
+        setWorkspaceStatus('Saving workspace...');
+
+        fetch(workspaceSaveUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: JSON.stringify({
+                workspace_id: activeWorkspaceId,
+                name: activeWorkspace.name,
+                layout: layoutForSave(),
+                widget_preferences: widgetPreferences,
+                context: currentPageContextSnapshot(),
+            }),
+        })
+            .then(handleJsonResponse('Could not save workspace.'))
+            .then(function (payload) {
+                applyWorkspacePayload(payload);
                 setWorkspaceStatus('Workspace saved.');
             })
             .catch(function (error) {
@@ -1031,13 +1107,13 @@
             });
     }
 
-    function activateWorkspaceSnapshot(workspaceId) {
+    function activateWorkspaceSnapshot(workspaceId, options) {
         if (!workspaceActivateBaseUrl) {
             setWorkspaceStatus('Workspace switching is unavailable right now.');
             return;
         }
 
-        if (isEditMode) {
+        if (isEditMode && options?.allowWhileEditing !== true) {
             setWorkspaceStatus('Apply or cancel layout edits before switching workspaces.');
             refreshWorkspaceControls();
             return;
@@ -1046,7 +1122,7 @@
         if (workspaceSelect) {
             workspaceSelect.disabled = true;
         }
-        setWorkspaceStatus('Loading workspace...');
+        setWorkspaceStatus(options?.loadingMessage || 'Loading workspace...');
 
         fetch(workspaceActivateBaseUrl + '/' + encodeURIComponent(String(workspaceId)) + '/activate', {
             method: 'POST',
@@ -1059,7 +1135,7 @@
             .then(handleJsonResponse('Could not load workspace.'))
             .then(function (payload) {
                 applyWorkspacePayload(payload);
-                setWorkspaceStatus('Workspace loaded.');
+                setWorkspaceStatus(options?.successMessage || 'Workspace loaded.');
             })
             .catch(function (error) {
                 setWorkspaceStatus(error.message || 'Could not load workspace.');
@@ -1067,6 +1143,24 @@
             .finally(function () {
                 refreshWorkspaceControls();
             });
+    }
+
+    function resetWorkspaceSnapshot() {
+        if (!activeWorkspaceId) {
+            setWorkspaceStatus('Select a saved workspace first.');
+            return;
+        }
+
+        if (!workspaceSnapshotIsDirty()) {
+            setWorkspaceStatus('No workspace changes to reset.');
+            return;
+        }
+
+        activateWorkspaceSnapshot(activeWorkspaceId, {
+            allowWhileEditing: true,
+            loadingMessage: 'Resetting workspace...',
+            successMessage: 'Workspace reset.',
+        });
     }
 
     function persistActiveWorkspaceContext() {
@@ -1101,6 +1195,7 @@
         activeWorkspaceId = Number.parseInt(payload.workspace?.id || '', 10) || null;
         widgetPreferences = normalizeWidgetPreferencesPayload(payload.widget_preferences || {});
         layout = sanitizeLayout(payload.layout);
+        activeWorkspaceSnapshot = activeWorkspaceId ? comparableWorkspaceState(payload.layout, payload.widget_preferences || {}) : null;
         editStartLayout = cloneLayout(layout);
         isEditMode = false;
         applyEditMode();
@@ -1221,19 +1316,68 @@
             cancelButton.disabled = saveInFlight || !isEditMode;
         }
 
-        if (workspaceSelect) {
-            workspaceSelect.disabled = saveInFlight || isEditMode;
-        }
-
-        if (workspaceNameInput) {
-            workspaceNameInput.disabled = saveInFlight || isEditMode;
-        }
-
-        if (workspaceSaveButton) {
-            workspaceSaveButton.disabled = saveInFlight || isEditMode;
-        }
-
         refreshWidgetPickerState();
+        refreshWorkspaceControls();
+    }
+
+    function comparableLayoutForWorkspaceState(layoutSource) {
+        if (!Array.isArray(layoutSource)) {
+            return [];
+        }
+
+        return layoutSource.map(function (item) {
+            const widgetType = canonicalWidgetType(item?.type || '');
+            return {
+                id: String(item?.id || ''),
+                type: widgetType,
+                x: Number.parseInt(item?.x, 10) || 0,
+                y: Number.parseInt(item?.y, 10) || 0,
+                w: Number.parseInt(item?.w, 10) || 0,
+                h: Number.parseInt(item?.h, 10) || 0,
+                grid_version: Number.parseInt(item?.grid_version, 10) || dashboardGridVersion,
+            };
+        }).filter(function (item) {
+            return item.id !== '' && item.type !== '';
+        }).sort(function (left, right) {
+            return left.id.localeCompare(right.id);
+        });
+    }
+
+    function comparableWidgetPreferencesForWorkspaceState(preferenceSource, comparableLayout) {
+        const preferences = parsePlainObject(preferenceSource);
+
+        return comparableLayout.map(function (widget) {
+            const preference = parsePlainObject(preferences[widget.id]);
+            const widgetType = canonicalWidgetType(preference.widget_type || widget.type || '');
+
+            return {
+                widget_id: widget.id,
+                widget_type: widgetType,
+                style_slug: preference.style_slug || defaultStyleSlugForWidgetType(widgetType),
+                settings: normalizedWidgetSettingsForType(widgetType, preference.settings || {}),
+            };
+        });
+    }
+
+    function comparableWorkspaceState(layoutSource, preferenceSource) {
+        const comparableLayout = comparableLayoutForWorkspaceState(layoutSource);
+
+        return {
+            layout: comparableLayout,
+            widget_preferences: comparableWidgetPreferencesForWorkspaceState(preferenceSource, comparableLayout),
+        };
+    }
+
+    function currentWorkspaceComparableState() {
+        return comparableWorkspaceState(layoutForSave(), widgetPreferences);
+    }
+
+    function workspaceSnapshotIsDirty() {
+        if (!activeWorkspaceSnapshot || activeWorkspaceId === null) {
+            return false;
+        }
+
+        return JSON.stringify(currentWorkspaceComparableState()) !== JSON.stringify(activeWorkspaceSnapshot);
     }
 
     function widgetTypeCanBeAdded(type) {
@@ -3981,6 +4125,7 @@
                     });
                     bindQuickUploadWidgets();
                     bindManagedImageDeleteWidgets();
+                    refreshWorkspaceControls();
                 }
                 popover.dataset.lastSavedState = JSON.stringify({
                     style_slug: payload?.preference?.style_slug || defaultStyleSlugForWidgetType(widgetType) || '',

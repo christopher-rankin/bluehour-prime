@@ -58,7 +58,9 @@
                     placeholder="Enter workspace name"
                     value="{{ collect($dashboardWorkspaces ?? [])->firstWhere('id', $dashboardActiveWorkspaceId ?? null)['name'] ?? '' }}"
                 >
-                <button type="button" id="dashboard-workspace-save">Save Workspace</button>
+                <button type="button" id="dashboard-workspace-save">Save</button>
+                <button type="button" id="dashboard-workspace-save-as">Save As...</button>
+                <button type="button" id="dashboard-workspace-reset" class="dashboard-reset-btn">Reset</button>
                 <p class="meta dashboard-workspace-status" id="dashboard-workspace-status" aria-live="polite"></p>
             </div>
         </div>

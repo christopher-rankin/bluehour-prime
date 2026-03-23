@@ -592,7 +592,8 @@ class DashboardService
         array $layout,
         array $widgetPreferences,
         array $context,
-    ): array {
+        ?int $workspaceId = null,
+    ): ?array {
         if (! $this->pageSupportsWorkspaces($pageKey)) {
             throw new \InvalidArgumentException("Workspaces are not supported on page [{$pageKey}].");
         }
@@ -603,22 +604,43 @@ class DashboardService
         }
 
         $normalizedPreferences = $this->normalizedWorkspaceWidgetPreferences($user, $pageKey, $layout, $widgetPreferences);
-        $normalizedContext = $this->normalizedPageContext($user, $pageKey, $context);
-        $workspaceName = Str::limit(trim($name), 120, '');
+        $workspace = null;
 
-        $workspace = DashboardWorkspace::query()->updateOrCreate(
-            [
-                'user_uuid_v7' => $user->uuid_v7,
-                'page_key' => $pageKey,
-                'name' => $workspaceName,
-            ],
-            [
+        if ($workspaceId) {
+            $workspace = DashboardWorkspace::query()
+                ->where('id', $workspaceId)
+                ->where('user_uuid_v7', $user->uuid_v7)
+                ->where('page_key', $pageKey)
+                ->first();
+
+            if (! $workspace) {
+                return null;
+            }
+
+            $workspace->forceFill([
                 'is_active' => true,
                 'layout_json' => $layout,
                 'widget_preferences_json' => $normalizedPreferences,
-                'context_json' => $normalizedContext,
-            ]
-        );
+                'context_json' => $this->normalizedPageContext($user, $pageKey, $context, $workspace),
+            ])->save();
+        } else {
+            $normalizedContext = $this->normalizedPageContext($user, $pageKey, $context);
+            $workspaceName = Str::limit(trim($name), 120, '');
+
+            $workspace = DashboardWorkspace::query()->updateOrCreate(
+                [
+                    'user_uuid_v7' => $user->uuid_v7,
+                    'page_key' => $pageKey,
+                    'name' => $workspaceName,
+                ],
+                [
+                    'is_active' => true,
+                    'layout_json' => $layout,
+                    'widget_preferences_json' => $normalizedPreferences,
+                    'context_json' => $normalizedContext,
+                ]
+            );
+        }
 
         $this->applyWorkspaceSnapshot($user, $pageKey, $workspace);
 
@@ -700,7 +722,6 @@ class DashboardService
         }
 
         $this->syncWidgetPreferences($user, $pageKey, $normalizedLayout);
-        $this->syncActiveWorkspaceSnapshot($user, $pageKey, $normalizedLayout);
     }
 
     public function singleInstanceRuleMessage(string $pageKey, array $layout): ?string
@@ -1158,8 +1179,6 @@ class DashboardService
             'style_slug' => $style?->slug,
             'settings' => $settings,
         ];
-
-        $this->syncActiveWorkspaceSnapshot($user, $pageKey);
 
         return [
             'saved' => true,

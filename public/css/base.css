@@ -845,7 +845,7 @@ a:hover {
     justify-content: center;
     gap: 0.55rem;
     width: 100%;
-    padding: 0.7rem 0.9rem 0.85rem;
+    padding: 0.7rem 0.9rem;
     border: 1px solid color-mix(in srgb, var(--border) 76%, transparent);
     border-radius: var(--box-radius-lg) var(--box-radius-lg) 0 0;
     background: color-mix(in srgb, var(--page-bg) 52%, var(--card) 48%);
