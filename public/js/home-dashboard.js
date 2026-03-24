@@ -6,11 +6,15 @@
     const widgetTypeSelect = document.getElementById('dashboard-widget-type');
     const toolbarStatus = document.getElementById('dashboard-toolbar-status');
     const workspaceSelect = document.getElementById('dashboard-workspace-select');
-    const workspaceNameInput = document.getElementById('dashboard-workspace-name');
     const workspaceSaveButton = document.getElementById('dashboard-workspace-save');
     const workspaceSaveAsButton = document.getElementById('dashboard-workspace-save-as');
     const workspaceResetButton = document.getElementById('dashboard-workspace-reset');
     const workspaceStatus = document.getElementById('dashboard-workspace-status');
+    const workspaceSaveAsModal = document.getElementById('dashboard-workspace-save-as-modal');
+    const workspaceSaveAsNameInput = document.getElementById('dashboard-workspace-save-as-name');
+    const workspaceSaveAsStatus = document.getElementById('dashboard-workspace-save-as-status');
+    const workspaceSaveAsConfirmButton = document.getElementById('dashboard-workspace-save-as-confirm');
+    const workspaceSaveAsCancelButton = document.getElementById('dashboard-workspace-save-as-cancel');
     const editToggleButton = document.getElementById('dashboard-edit-toggle');
     const cancelButton = document.getElementById('dashboard-cancel-toggle');
     const contentShell = document.querySelector('.content-shell');
@@ -127,13 +131,24 @@
         if (isEditMode || interaction) {
             syncInteractionOverlay();
         }
+
+        positionWorkspaceSaveAsDialog();
     });
 
     window.addEventListener('scroll', function () {
         if (isEditMode || interaction) {
             syncInteractionOverlay();
         }
+
+        positionWorkspaceSaveAsDialog();
     }, { passive: true });
+
+    window.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && workspaceSaveAsModal?.hidden === false) {
+            event.preventDefault();
+            closeWorkspaceSaveAsDialog();
+        }
+    });
 
     function handleEditToggleClick(event) {
         if (event) {
@@ -903,11 +918,38 @@
         });
 
         workspaceSaveAsButton?.addEventListener('click', function () {
-            saveWorkspaceSnapshot();
+            openWorkspaceSaveAsDialog();
         });
 
         workspaceResetButton?.addEventListener('click', function () {
             resetWorkspaceSnapshot();
+        });
+
+        workspaceSaveAsConfirmButton?.addEventListener('click', function () {
+            saveWorkspaceSnapshot();
+        });
+
+        workspaceSaveAsCancelButton?.addEventListener('click', function () {
+            closeWorkspaceSaveAsDialog();
+        });
+
+        workspaceSaveAsModal?.addEventListener('click', function (event) {
+            if (event.target === workspaceSaveAsModal) {
+                closeWorkspaceSaveAsDialog();
+            }
+        });
+
+        workspaceSaveAsNameInput?.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                saveWorkspaceSnapshot();
+                return;
+            }
+
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closeWorkspaceSaveAsDialog();
+            }
         });
 
         workspaceSelect?.addEventListener('change', function () {
@@ -977,14 +1019,6 @@
             workspaceSelect.disabled = saveInFlight || isEditMode;
         }
 
-        if (workspaceNameInput && document.activeElement !== workspaceNameInput) {
-            workspaceNameInput.value = activeWorkspace?.name || '';
-        }
-
-        if (workspaceNameInput) {
-            workspaceNameInput.disabled = saveInFlight;
-        }
-
         if (workspaceSaveButton) {
             workspaceSaveButton.disabled = saveInFlight || activeWorkspaceId === null || !workspaceIsDirty;
         }
@@ -996,6 +1030,8 @@
         if (workspaceResetButton) {
             workspaceResetButton.disabled = saveInFlight || activeWorkspaceId === null || !workspaceIsDirty;
         }
+
+        syncWorkspaceSaveAsDialogState(activeWorkspace);
     }
 
     function currentPageContextSnapshot() {
@@ -1006,24 +1042,101 @@
         return pageWidgetRuntime.getContext();
     }
 
+    function positionWorkspaceSaveAsDialog() {
+        if (!workspaceSaveAsModal || workspaceSaveAsModal.hidden || !contentShell) {
+            return;
+        }
+
+        const rect = contentShell.getBoundingClientRect();
+        workspaceSaveAsModal.style.left = rect.left + 'px';
+        workspaceSaveAsModal.style.top = rect.top + 'px';
+        workspaceSaveAsModal.style.width = rect.width + 'px';
+        workspaceSaveAsModal.style.height = rect.height + 'px';
+    }
+
+    function setWorkspaceSaveAsStatus(message) {
+        if (workspaceSaveAsStatus) {
+            workspaceSaveAsStatus.textContent = message || '';
+        }
+    }
+
+    function syncWorkspaceSaveAsDialogState(activeWorkspace) {
+        if (workspaceSaveAsNameInput) {
+            workspaceSaveAsNameInput.disabled = saveInFlight;
+        }
+
+        if (workspaceSaveAsConfirmButton) {
+            workspaceSaveAsConfirmButton.disabled = saveInFlight;
+        }
+
+        if (workspaceSaveAsCancelButton) {
+            workspaceSaveAsCancelButton.disabled = saveInFlight;
+        }
+
+        if (workspaceSaveAsModal?.hidden === false) {
+            positionWorkspaceSaveAsDialog();
+        }
+
+        if (workspaceSaveAsModal?.hidden === true && workspaceSaveAsNameInput && document.activeElement !== workspaceSaveAsNameInput) {
+            workspaceSaveAsNameInput.value = activeWorkspace?.name || '';
+            setWorkspaceSaveAsStatus('');
+        }
+    }
+
+    function openWorkspaceSaveAsDialog() {
+        if (!isEditMode) {
+            setWorkspaceStatus('Enter layout edit mode to save a workspace.');
+            return;
+        }
+
+        if (!workspaceSaveAsModal || !workspaceSaveAsNameInput) {
+            setWorkspaceStatus('Save As is unavailable right now.');
+            return;
+        }
+
+        const activeWorkspace = savedWorkspaces.find(function (workspace) {
+            return Number.parseInt(workspace.id, 10) === activeWorkspaceId;
+        });
+
+        workspaceSaveAsNameInput.value = activeWorkspace?.name || '';
+        setWorkspaceSaveAsStatus('');
+        workspaceSaveAsModal.hidden = false;
+        positionWorkspaceSaveAsDialog();
+        window.requestAnimationFrame(function () {
+            workspaceSaveAsNameInput.focus();
+            workspaceSaveAsNameInput.select();
+        });
+    }
+
+    function closeWorkspaceSaveAsDialog() {
+        if (!workspaceSaveAsModal || saveInFlight) {
+            return;
+        }
+
+        workspaceSaveAsModal.hidden = true;
+        setWorkspaceSaveAsStatus('');
+        workspaceSaveAsModal.style.removeProperty('left');
+        workspaceSaveAsModal.style.removeProperty('top');
+        workspaceSaveAsModal.style.removeProperty('width');
+        workspaceSaveAsModal.style.removeProperty('height');
+    }
+
     function saveWorkspaceSnapshot() {
-        const workspaceName = (workspaceNameInput?.value || '').trim().replace(/\s+/g, ' ').slice(0, 120);
+        const workspaceName = (workspaceSaveAsNameInput?.value || '').trim().replace(/\s+/g, ' ').slice(0, 120);
 
         if (!workspaceSaveUrl) {
-            setWorkspaceStatus('Workspace saving is unavailable right now.');
+            setWorkspaceSaveAsStatus('Workspace saving is unavailable right now.');
             return;
         }
 
         if (!workspaceName) {
-            setWorkspaceStatus('Enter a workspace name first.');
-            workspaceNameInput?.focus();
+            setWorkspaceSaveAsStatus('Enter a workspace name first.');
+            workspaceSaveAsNameInput?.focus();
             return;
         }
 
-        if (workspaceSaveAsButton) {
-            workspaceSaveAsButton.disabled = true;
-        }
-        setWorkspaceStatus('Saving workspace...');
+        setWorkspaceSaveAsStatus('Saving workspace...');
+        refreshWorkspaceControls();
 
         fetch(workspaceSaveUrl, {
             method: 'POST',
@@ -1043,10 +1156,11 @@
             .then(handleJsonResponse('Could not save workspace.'))
             .then(function (payload) {
                 applyWorkspacePayload(payload);
+                closeWorkspaceSaveAsDialog();
                 setWorkspaceStatus('Workspace saved as ' + (payload?.workspace?.name || workspaceName) + '.');
             })
             .catch(function (error) {
-                setWorkspaceStatus(error.message || 'Could not save workspace.');
+                setWorkspaceSaveAsStatus(error.message || 'Could not save workspace.');
             })
             .finally(function () {
                 refreshWorkspaceControls();
@@ -2000,6 +2114,7 @@
 
         if (!isEditMode) {
             grid.style.removeProperty('min-height');
+            closeWorkspaceSaveAsDialog();
         }
 
         syncEditActionState();

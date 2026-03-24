@@ -245,6 +245,8 @@ class ExampleTest extends TestCase
         $response->assertSee('dashboard-workspace-save', false);
         $response->assertSee('dashboard-workspace-save-as', false);
         $response->assertSee('dashboard-workspace-reset', false);
+        $response->assertSee('dashboard-workspace-save-as-modal', false);
+        $response->assertSee('dashboard-workspace-save-as-name', false);
     }
 
     public function test_user_can_save_my_images_workspace_snapshot(): void

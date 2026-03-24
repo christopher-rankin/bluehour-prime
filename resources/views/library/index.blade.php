@@ -21,6 +21,31 @@
         'workspaceActivateBaseUrl' => url('/library/workspaces'),
         'workspaceContextSaveUrl' => route('library.workspaces.context'),
     ])
+
+    <div
+        class="workspace-save-as-modal"
+        id="dashboard-workspace-save-as-modal"
+        hidden
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="dashboard-workspace-save-as-title"
+    >
+        <div class="workspace-save-as-modal-card">
+            <h2 class="workspace-save-as-modal-title" id="dashboard-workspace-save-as-title">Save Workspace As</h2>
+            <label for="dashboard-workspace-save-as-name" class="meta">Workspace Name</label>
+            <input
+                type="text"
+                id="dashboard-workspace-save-as-name"
+                maxlength="120"
+                placeholder="Enter workspace name"
+            >
+            <p class="meta workspace-save-as-modal-status" id="dashboard-workspace-save-as-status" aria-live="polite"></p>
+            <div class="workspace-save-as-modal-actions">
+                <button type="button" id="dashboard-workspace-save-as-confirm">Save As...</button>
+                <button type="button" id="dashboard-workspace-save-as-cancel" class="dashboard-reset-btn">Cancel</button>
+            </div>
+        </div>
+    </div>
 @endsection
 
 @section('header_actions')
@@ -50,14 +75,6 @@
                         <option value="{{ $workspace['id'] }}" @selected(($dashboardActiveWorkspaceId ?? null) === $workspace['id'])>{{ $workspace['name'] }}</option>
                     @endforeach
                 </select>
-                <label for="dashboard-workspace-name" class="meta">Save As</label>
-                <input
-                    type="text"
-                    id="dashboard-workspace-name"
-                    maxlength="120"
-                    placeholder="Enter workspace name"
-                    value="{{ collect($dashboardWorkspaces ?? [])->firstWhere('id', $dashboardActiveWorkspaceId ?? null)['name'] ?? '' }}"
-                >
                 <button type="button" id="dashboard-workspace-save">Save</button>
                 <button type="button" id="dashboard-workspace-save-as">Save As...</button>
                 <button type="button" id="dashboard-workspace-reset" class="dashboard-reset-btn">Reset</button>
