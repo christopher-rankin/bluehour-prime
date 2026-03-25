@@ -13,6 +13,7 @@ return [
             'dark',
             'qonos',
             'borg',
+            'romulus',
         ],
     ],
 ];

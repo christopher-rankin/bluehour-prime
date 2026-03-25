@@ -159,7 +159,7 @@ class AccountSettingsTest extends TestCase
         $response->assertSee('Logout');
     }
 
-    public function test_account_settings_page_lists_database_backed_themes_including_qonos(): void
+    public function test_account_settings_page_lists_database_backed_themes_including_qonos_and_romulus(): void
     {
         $user = User::factory()->create([
             'theme_preference' => 'qonos',
@@ -170,9 +170,14 @@ class AccountSettingsTest extends TestCase
         $response->assertOk();
         $response->assertSee("Qo'noS");
         $response->assertSee('Federation Slate');
+        $response->assertSee('Romulus');
         $this->assertDatabaseHas('theme_definitions', [
             'key' => 'qonos',
             'label' => "Qo'noS",
+        ]);
+        $this->assertDatabaseHas('theme_definitions', [
+            'key' => 'romulus',
+            'label' => 'Romulus',
         ]);
     }
 

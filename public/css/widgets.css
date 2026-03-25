@@ -1421,6 +1421,15 @@
     white-space: normal;
 }
 
+.dash-widget[data-widget-type="archive_selector"][data-card-style="landscape-4x3"][data-card-size="s"] .archive-selector-name {
+    font-size: 1rem;
+    line-height: 1.25;
+}
+
+.dash-widget[data-widget-type="archive_selector"][data-card-style="landscape-4x3"][data-card-size="s"] .archive-selector-copy .meta {
+    font-size: 0.9rem;
+}
+
 .image-inspector-empty {
     padding: 0.2rem 0;
 }

@@ -1588,6 +1588,25 @@
         widgetElement.dataset.widgetShadow = preference.settings?.show_shadow ? 'true' : 'false';
     }
 
+    function applyWidgetDraftPresentation(widgetId, draft) {
+        if (!widgetId || !draft) {
+            return;
+        }
+
+        document.querySelectorAll('.dash-widget[data-widget-id]').forEach(function (widgetElement) {
+            if (widgetElement.dataset.widgetId !== widgetId) {
+                return;
+            }
+
+            if (draft.style_slug) {
+                widgetElement.dataset.cardStyle = draft.style_slug;
+            }
+
+            widgetElement.dataset.cardSize = normalizedWidgetCardSize(draft.settings?.card_size);
+            widgetElement.dataset.widgetShadow = draft.settings?.show_shadow === true ? 'true' : 'false';
+        });
+    }
+
     function imagesAcrossForWidget(widget) {
         const meta = widgetMeta[widget.type];
         if (!meta || widget.type !== 'recent_uploads') {
@@ -3836,6 +3855,7 @@
 
         shadowInput.addEventListener('change', function () {
             syncWidgetSettingsSaveState(popover);
+            applyWidgetDraftPresentation(popover.dataset.widgetId || '', currentWidgetSettingsDraft(popover));
             queueImmediateWidgetSettingsSave(popover, 'show_shadow');
         });
 
@@ -4243,7 +4263,7 @@
                             w: 6,
                         });
                         const body = widgetElement.querySelector('.dash-widget-body');
-                        if (body && typeof payload.html === 'string') {
+                        if (body && typeof payload.html === 'string' && body.innerHTML !== payload.html) {
                             body.innerHTML = payload.html;
                         }
                         const title = widgetElement.querySelector('.dash-widget-title');
@@ -4283,6 +4303,7 @@
                 if (activeWidgetSettingsRequest?.widgetId === widgetId) {
                     activeWidgetSettingsRequest = null;
                 }
+                applyWidgetDraftPresentation(widgetId, savedWidgetSettingsDraft(popover));
                 if (status) {
                     status.textContent = error.message || 'Could not save widget settings.';
                 }

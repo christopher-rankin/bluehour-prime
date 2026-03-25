@@ -21,6 +21,7 @@
     let backgroundRequestInFlight = false;
     let galleryImagesRequestInFlight = false;
     let saveButtonSyncTimer = null;
+    const imagePreloadCache = new Map();
 
     function getCsrfToken() {
         const metaToken = document.querySelector('meta[name="csrf-token"]');
@@ -225,6 +226,58 @@
         }
     }
 
+    function preloadImageSource(url) {
+        if (!url) {
+            return Promise.resolve();
+        }
+
+        if (imagePreloadCache.has(url)) {
+            return imagePreloadCache.get(url);
+        }
+
+        const preloadPromise = new Promise(function (resolve) {
+            const preloadImage = new Image();
+
+            const finalize = function () {
+                if (typeof preloadImage.decode === 'function') {
+                    preloadImage.decode().catch(function () {}).finally(resolve);
+                    return;
+                }
+
+                resolve();
+            };
+
+            preloadImage.addEventListener('load', finalize, { once: true });
+            preloadImage.addEventListener('error', resolve, { once: true });
+            preloadImage.src = url;
+
+            if (preloadImage.complete) {
+                finalize();
+            }
+        });
+
+        imagePreloadCache.set(url, preloadPromise);
+
+        return preloadPromise;
+    }
+
+    function themeAssetPreloadTasks(payload) {
+        if (!payload || typeof payload !== 'object') {
+            return [];
+        }
+
+        const themeAssets = payload.theme_assets && typeof payload.theme_assets === 'object'
+            ? payload.theme_assets
+            : {};
+        const urls = [
+            themeAssets.header_logo_url,
+            themeAssets.archive_placeholder_logo_url,
+            payload.background_image_url,
+        ].filter(Boolean);
+
+        return Array.from(new Set(urls)).map(preloadImageSource);
+    }
+
     function applyThemePayload(payload, fallbackThemeIdentifier) {
         const appliedThemeIdentifier = payload && payload.theme_preference
             ? payload.theme_preference
@@ -237,8 +290,11 @@
         themeSelect.dataset.currentTheme = appliedThemeIdentifier;
         themeSelect.dataset.currentThemeKey = appliedThemeKey;
         themeSelect.value = appliedThemeIdentifier;
-        applyThemeAssets(payload && payload.theme_assets ? payload.theme_assets : null);
-        applyBackgroundPayload(payload);
+
+        return Promise.allSettled(themeAssetPreloadTasks(payload)).then(function () {
+            applyThemeAssets(payload && payload.theme_assets ? payload.theme_assets : null);
+            applyBackgroundPayload(payload);
+        });
     }
 
     function applyThemeAssets(themeAssets) {
@@ -282,23 +338,15 @@
 
     function transitionImageSource(image, nextSrc) {
         if (!image || !nextSrc) {
-            return;
+            return Promise.resolve();
         }
 
         const currentSrc = image.currentSrc || image.src || '';
         if (currentSrc === nextSrc) {
-            return;
+            return Promise.resolve();
         }
 
-        const preloadImage = new Image();
-        let swapped = false;
-
-        const applySwap = function () {
-            if (swapped) {
-                return;
-            }
-
-            swapped = true;
+        return preloadImageSource(nextSrc).finally(function () {
             image.classList.add('is-theme-logo-fading');
 
             window.setTimeout(function () {
@@ -309,16 +357,8 @@
                         image.classList.remove('is-theme-logo-fading');
                     });
                 });
-            }, 180);
-        };
-
-        preloadImage.addEventListener('load', applySwap, { once: true });
-        preloadImage.addEventListener('error', applySwap, { once: true });
-        preloadImage.src = nextSrc;
-
-        if (preloadImage.complete) {
-            applySwap();
-        }
+            }, 120);
+        });
     }
 
     function requestJson(url, payload, defaultMessage) {
@@ -374,9 +414,10 @@
             theme_preference: nextTheme,
         }, 'Could not update theme.')
             .then(function (payload) {
-                applyThemePayload(payload, nextTheme);
-                syncSavedSnapshot();
-                setStatus(themeStatus, 'Theme updated.');
+                return applyThemePayload(payload, nextTheme).then(function () {
+                    syncSavedSnapshot();
+                    setStatus(themeStatus, 'Theme updated.');
+                });
             })
             .catch(function (error) {
                 themeSelect.value = previousTheme;

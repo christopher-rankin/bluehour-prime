@@ -66,6 +66,17 @@ class AdminThemeManagementTest extends TestCase
             ->assertDontSee('Widget Border Glow');
     }
 
+    public function test_widget_glow_setting_is_visible_for_romulus(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $theme = ThemeDefinition::query()->where('key', 'romulus')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->get(route('admin.themes.edit', $theme))
+            ->assertOk()
+            ->assertSee('Widget Border Glow');
+    }
+
     public function test_admin_can_update_theme_definition(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
