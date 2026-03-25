@@ -290,11 +290,11 @@
         themeSelect.dataset.currentTheme = appliedThemeIdentifier;
         themeSelect.dataset.currentThemeKey = appliedThemeKey;
         themeSelect.value = appliedThemeIdentifier;
+        applyThemeAssets(payload && payload.theme_assets ? payload.theme_assets : null);
+        applyBackgroundPayload(payload);
+        themeAssetPreloadTasks(payload);
 
-        return Promise.allSettled(themeAssetPreloadTasks(payload)).then(function () {
-            applyThemeAssets(payload && payload.theme_assets ? payload.theme_assets : null);
-            applyBackgroundPayload(payload);
-        });
+        return Promise.resolve();
     }
 
     function applyThemeAssets(themeAssets) {

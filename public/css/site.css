@@ -246,11 +246,11 @@ button,
 
 button:disabled,
 .btn-link[aria-disabled="true"] {
-    background: color-mix(in srgb, var(--accent) 34%, var(--card) 66%);
-    color: color-mix(in srgb, var(--button-ink) 70%, white 30%);
+    background: color-mix(in srgb, var(--accent) 18%, var(--card) 82%);
+    color: color-mix(in srgb, var(--ink) 78%, var(--muted) 22%);
     cursor: not-allowed;
     box-shadow: none;
-    opacity: 0.8;
+    opacity: 0.92;
     pointer-events: none;
 }
 
