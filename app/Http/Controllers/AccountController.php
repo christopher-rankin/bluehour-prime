@@ -698,7 +698,7 @@ class AccountController extends Controller
                 abort(404);
             }
 
-            return $this->backgroundImageResponseForImage($image, 'private, max-age=3600');
+            return $this->backgroundImageResponseForImage($request, $image, 'private, max-age=31536000, immutable');
         }
 
         if (empty($user->background_image_path)) {
@@ -711,7 +711,7 @@ class AccountController extends Controller
         }
 
         return response()->file($disk->path($user->background_image_path), [
-            'Cache-Control' => 'public, max-age=86400',
+            'Cache-Control' => 'private, max-age=31536000, immutable',
         ]);
     }
 
@@ -731,31 +731,47 @@ class AccountController extends Controller
             abort(404);
         }
 
-        return $this->backgroundImageResponseForImage($image, 'private, max-age=3600');
+        return $this->backgroundImageResponseForImage($request, $image, 'private, max-age=31536000, immutable');
     }
 
-    public function themeImage(ThemeImage $themeImage)
+    public function themeImage(Request $request, ThemeImage $themeImage)
     {
         $binary = $themeImage->binary_blob;
         if (! is_string($binary) || $binary === '') {
             abort(404);
         }
 
-        return response($binary, 200, [
-            'Content-Type' => $themeImage->mime_type ?: 'application/octet-stream',
-            'Content-Length' => (string) strlen($binary),
-            'Cache-Control' => 'public, max-age=86400',
-        ]);
+        return $this->cachedBinaryResponse(
+            $request,
+            $binary,
+            $themeImage->mime_type ?: 'application/octet-stream',
+            'public, max-age=31536000, immutable',
+            implode(':', array_filter([
+                'theme-image',
+                $themeImage->uuid_v7_text,
+                $themeImage->updated_at?->timestamp,
+                $themeImage->filesize_bytes,
+            ], static fn ($value): bool => $value !== null && $value !== '')),
+            $themeImage->updated_at ?? $themeImage->created_at
+        );
     }
 
-    private function backgroundImageResponseForImage(Image $image, string $cacheControl)
+    private function backgroundImageResponseForImage(Request $request, Image $image, string $cacheControl)
     {
         if ($this->preservesBackgroundImageTransparency($image) && filled($image->original_blob)) {
-            return response($image->original_blob, 200, [
-                'Content-Type' => $image->mime_type ?: 'image/png',
-                'Content-Length' => (string) strlen($image->original_blob),
-                'Cache-Control' => $cacheControl,
-            ]);
+            return $this->cachedBinaryResponse(
+                $request,
+                $image->original_blob,
+                $image->mime_type ?: 'image/png',
+                $cacheControl,
+                implode(':', array_filter([
+                    'background-original',
+                    $image->uuid_v7_text,
+                    $image->updated_at?->timestamp,
+                    strlen($image->original_blob),
+                ], static fn ($value): bool => $value !== null && $value !== '')),
+                $image->updated_at ?? $image->created_at
+            );
         }
 
         $variant = ImageVariant::query()
@@ -768,22 +784,64 @@ class AccountController extends Controller
                 ->first();
 
         if ($variant && filled($variant->binary_blob)) {
-            return response($variant->binary_blob, 200, [
-                'Content-Type' => $variant->mime_type ?: 'image/jpeg',
-                'Content-Length' => (string) strlen($variant->binary_blob),
-                'Cache-Control' => $cacheControl,
-            ]);
+            return $this->cachedBinaryResponse(
+                $request,
+                $variant->binary_blob,
+                $variant->mime_type ?: 'image/jpeg',
+                $cacheControl,
+                implode(':', array_filter([
+                    'background-variant',
+                    $image->uuid_v7_text,
+                    $variant->variant_type,
+                    $variant->updated_at?->timestamp,
+                    strlen($variant->binary_blob),
+                ], static fn ($value): bool => $value !== null && $value !== '')),
+                $variant->updated_at ?? $image->updated_at ?? $variant->created_at ?? $image->created_at
+            );
         }
 
         if (filled($image->original_blob)) {
-            return response($image->original_blob, 200, [
-                'Content-Type' => $image->mime_type ?: 'application/octet-stream',
-                'Content-Length' => (string) strlen($image->original_blob),
-                'Cache-Control' => $cacheControl,
-            ]);
+            return $this->cachedBinaryResponse(
+                $request,
+                $image->original_blob,
+                $image->mime_type ?: 'application/octet-stream',
+                $cacheControl,
+                implode(':', array_filter([
+                    'background-fallback',
+                    $image->uuid_v7_text,
+                    $image->updated_at?->timestamp,
+                    strlen($image->original_blob),
+                ], static fn ($value): bool => $value !== null && $value !== '')),
+                $image->updated_at ?? $image->created_at
+            );
         }
 
         abort(404);
+    }
+
+    private function cachedBinaryResponse(
+        Request $request,
+        string $binary,
+        string $contentType,
+        string $cacheControl,
+        string $etagSeed,
+        mixed $lastModified = null,
+    ) {
+        $response = response($binary, 200, [
+            'Content-Type' => $contentType,
+            'Content-Length' => (string) strlen($binary),
+            'Cache-Control' => $cacheControl,
+        ]);
+
+        $response->setEtag(sha1($etagSeed));
+
+        if ($lastModified) {
+            $response->setLastModified($lastModified);
+        }
+
+        $response->isNotModified($request);
+
+        return $response;
     }
 
     private function themeAssetPayload(?string $themeKey): array

@@ -62,6 +62,8 @@ class AccountSettingsTest extends TestCase
         $response->assertJsonPath('theme_preference', $frontierTheme->uuid_v7_text);
         $response->assertJsonPath('theme_assets.header_logo_url', app(\App\Services\ThemeService::class)->headerLogoUrlFor('the-final-frontier'));
         $response->assertJsonPath('theme_assets.favicon_url', app(\App\Services\ThemeService::class)->faviconUrlFor('the-final-frontier'));
+        $this->assertStringContainsString('?v=', (string) $response->json('theme_assets.header_logo_url'));
+        $this->assertStringContainsString('?v=', (string) $response->json('theme_assets.favicon_url'));
 
         $this->assertDatabaseHas('users', [
             'id' => $user->id,
@@ -128,8 +130,86 @@ class AccountSettingsTest extends TestCase
             ]);
 
         $response->assertOk();
-        $response->assertJsonPath('theme_assets.favicon_url', route('theme.image', $favicon));
-        $response->assertJsonPath('theme_assets.header_logo_url', route('theme.image', $logo));
+        $response->assertJsonPath('theme_assets.favicon_url', app(\App\Services\ThemeService::class)->faviconUrlFor('the-final-frontier'));
+        $response->assertJsonPath('theme_assets.header_logo_url', app(\App\Services\ThemeService::class)->headerLogoUrlFor('the-final-frontier'));
+        $this->assertStringContainsString('?v=', (string) $response->json('theme_assets.favicon_url'));
+        $this->assertStringContainsString('?v=', (string) $response->json('theme_assets.header_logo_url'));
+    }
+
+    public function test_theme_image_response_uses_long_lived_browser_cache_headers(): void
+    {
+        $theme = ThemeDefinition::query()->where('key', 'dark')->firstOrFail();
+        $themeImage = ThemeImage::create([
+            'theme_definition_uuid_v7' => $theme->uuid_v7,
+            'variant_key' => ThemeImage::VARIANT_ICON_256,
+            'filename' => 'dark-256.png',
+            'mime_type' => 'image/png',
+            'width' => 256,
+            'height' => 256,
+            'filesize_bytes' => 128,
+            'binary_blob' => 'cached-theme-logo',
+            'is_active' => true,
+        ]);
+
+        $url = app(\App\Services\ThemeService::class)->headerLogoUrlFor('dark');
+
+        $response = $this->get($url);
+
+        $response->assertOk();
+        $this->assertSame('immutable, max-age=31536000, public', $response->headers->get('Cache-Control'));
+        $this->assertNotNull($response->headers->get('ETag'));
+
+        $this->withHeaders([
+            'If-None-Match' => (string) $response->headers->get('ETag'),
+        ])->get($url)->assertStatus(304);
+    }
+
+    public function test_theme_background_image_response_uses_versioned_private_cache_headers(): void
+    {
+        $user = User::factory()->create();
+        $theme = ThemeDefinition::query()->where('key', 'dark')->firstOrFail();
+        $image = Image::create([
+            'owner_user_id' => $user->id,
+            'owner_user_uuid_v7' => $user->uuid_v7,
+            'original_filename' => 'romulus-bg.png',
+            'stored_filename' => 'romulus-bg.png',
+            'mime_type' => 'image/png',
+            'width' => 1600,
+            'height' => 900,
+            'filesize_bytes' => 120000,
+            'checksum' => str_repeat('a', 64),
+            'original_blob' => 'theme-background-binary',
+            'metadata_json' => [],
+        ]);
+        $asset = ThemeBackgroundAsset::create([
+            'asset_key' => 'romulus-bg',
+            'label' => 'Romulus Background',
+            'image_id' => $image->id,
+            'image_uuid_v7' => $image->uuid_v7,
+            'theme_definition_uuid_v7' => $theme->uuid_v7,
+            'fit' => 'cover',
+            'width_percent' => 100,
+            'height_percent' => 100,
+            'position_x_percent' => 50,
+            'position_y_percent' => 50,
+            'opacity' => 1,
+            'blend_mode' => 'normal',
+            'repeat_mode' => 'no-repeat',
+            'header_enabled' => true,
+            'content_enabled' => true,
+            'is_active' => true,
+        ]);
+
+        $url = route('theme.background-image', [
+            'asset' => $asset,
+            'v' => $asset->updated_at?->timestamp.'-'.$image->updated_at?->timestamp.'-'.$image->id,
+        ]);
+
+        $response = $this->actingAs($user)->get($url);
+
+        $response->assertOk();
+        $this->assertSame('immutable, max-age=31536000, private', $response->headers->get('Cache-Control'));
+        $this->assertNotNull($response->headers->get('ETag'));
     }
 
     public function test_account_settings_page_shows_disabled_apply_button(): void

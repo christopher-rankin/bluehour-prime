@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\ThemeImage;
+use App\Models\ThemeBackgroundAsset;
 use App\Models\ThemeDefinition;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
@@ -158,7 +159,7 @@ class ThemeService
             return (string) $image['url'];
         }
 
-        return asset($this->fallbackThemeImagePath($variantKey));
+        return $this->fallbackThemeImageUrl($variantKey);
     }
 
     public function themeImageMimeTypeFor(?string $themeKey, string $variantKey): string
@@ -254,7 +255,10 @@ class ThemeService
 
         return [
             'uuid_v7' => $asset->uuid_v7_text,
-            'image_url' => route('theme.background-image', $asset),
+            'image_url' => route('theme.background-image', [
+                'asset' => $asset,
+                'v' => $this->backgroundAssetVersion($asset),
+            ]),
             'width_percent' => (float) ($asset->width_percent ?? 100),
             'height_percent' => (float) ($asset->height_percent ?? 100),
             'position_x_percent' => (float) ($asset->position_x_percent ?? 50),
@@ -273,7 +277,10 @@ class ThemeService
             ->filter(fn (ThemeImage $image): bool => (bool) $image->is_active)
             ->mapWithKeys(fn (ThemeImage $image): array => [
                 $image->variant_key => [[
-                    'url' => route('theme.image', $image),
+                    'url' => route('theme.image', [
+                        'themeImage' => $image,
+                        'v' => $this->themeImageVersion($image),
+                    ]),
                     'mime_type' => (string) ($image->mime_type ?: $this->fallbackThemeImageMimeType($image->variant_key)),
                     'filename' => $image->filename,
                     'width' => $image->width,
@@ -300,11 +307,38 @@ class ThemeService
         };
     }
 
+    private function fallbackThemeImageUrl(string $variantKey): string
+    {
+        $path = $this->fallbackThemeImagePath($variantKey);
+        $absolutePath = public_path($path);
+
+        return asset($path).(is_file($absolutePath) ? '?v='.filemtime($absolutePath) : '');
+    }
+
     private function fallbackThemeImageMimeType(string $variantKey): string
     {
         return $variantKey === ThemeImage::VARIANT_FAVICON
             ? 'image/x-icon'
             : 'image/png';
+    }
+
+    private function themeImageVersion(ThemeImage $image): string
+    {
+        return implode('-', array_filter([
+            $image->uuid_v7_text,
+            $image->updated_at?->timestamp,
+            $image->filesize_bytes,
+        ], static fn ($value): bool => $value !== null && $value !== ''));
+    }
+
+    private function backgroundAssetVersion(ThemeBackgroundAsset $asset): string
+    {
+        return implode('-', array_filter([
+            $asset->uuid_v7_text,
+            $asset->updated_at?->timestamp,
+            $asset->image?->updated_at?->timestamp,
+            $asset->image?->id,
+        ], static fn ($value): bool => $value !== null && $value !== ''));
     }
 
     private function normalizedThemeImagesFromDefinition(array $definition): array

@@ -281,11 +281,11 @@ class AdminThemeManagementTest extends TestCase
         $this->assertArrayHasKey(ThemeImage::VARIANT_ICON_256, $themeImages->all());
 
         $this->assertSame(
-            route('theme.image', $themeImages[ThemeImage::VARIANT_FAVICON]),
+            app(ThemeService::class)->themeImageUrlFor($theme->key, ThemeImage::VARIANT_FAVICON),
             app(ThemeService::class)->faviconUrlFor($theme->key)
         );
         $this->assertSame(
-            route('theme.image', $themeImages[ThemeImage::VARIANT_ICON_256]),
+            app(ThemeService::class)->themeImageUrlFor($theme->key, ThemeImage::VARIANT_ICON_256),
             app(ThemeService::class)->headerLogoUrlFor($theme->key)
         );
 
@@ -295,11 +295,11 @@ class AdminThemeManagementTest extends TestCase
             ->firstOrFail();
 
         $this->assertSame(
-            route('theme.image', $themeImages[ThemeImage::VARIANT_ICON_256]),
+            app(ThemeService::class)->themeImageUrlFor($theme->key, ThemeImage::VARIANT_ICON_256),
             app(ThemeService::class)->headerLogoUrlFor($fallbackTheme->key)
         );
         $this->assertSame(
-            route('theme.image', $themeImages[ThemeImage::VARIANT_FAVICON]),
+            app(ThemeService::class)->themeImageUrlFor($theme->key, ThemeImage::VARIANT_FAVICON),
             app(ThemeService::class)->faviconUrlFor($fallbackTheme->key)
         );
 
