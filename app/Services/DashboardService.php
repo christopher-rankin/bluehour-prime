@@ -24,6 +24,8 @@ class DashboardService
 {
     public const PAGE_HOME = 'home';
 
+    public const PAGE_MY_ARCHIVES = 'my_archives';
+
     public const PAGE_MY_IMAGES = 'my_images';
 
     private const GRID_VERSION = 3;
@@ -54,6 +56,11 @@ class DashboardService
             'label' => 'Home',
             'message_label' => 'home page',
             'storage_suffix' => 'home',
+        ],
+        self::PAGE_MY_ARCHIVES => [
+            'label' => 'My Archives',
+            'message_label' => 'My Archives page',
+            'storage_suffix' => 'my-archives-page',
         ],
         self::PAGE_MY_IMAGES => [
             'label' => 'My Images',
@@ -146,6 +153,17 @@ class DashboardService
             'has_refresh' => false,
             'single_instance' => false,
         ],
+        'archive_browser' => [
+            'title' => 'Archive Browser',
+            'defaultW' => 48,
+            'defaultH' => 54,
+            'minW' => 18,
+            'minH' => 18,
+            'order' => 65,
+            'has_settings' => true,
+            'has_refresh' => false,
+            'single_instance' => true,
+        ],
         'my_images_grid' => [
             'title' => 'My Images',
             'defaultW' => 32,
@@ -223,6 +241,15 @@ class DashboardService
             'image_of_day',
             'my_archives',
         ],
+        self::PAGE_MY_ARCHIVES => [
+            'archive_browser',
+            'archive_updates',
+            'quick_upload',
+            'recent_uploads',
+            'archive_viewer',
+            'image_of_day',
+            'my_archives',
+        ],
         self::PAGE_MY_IMAGES => [
             'archive_selector',
             'my_images_grid',
@@ -245,6 +272,9 @@ class DashboardService
             ['id' => 'archive_updates-1', 'type' => 'archive_updates', 'x' => 0, 'y' => 0, 'w' => 24, 'h' => 16, 'grid_version' => self::GRID_VERSION],
             ['id' => 'quick_upload-1', 'type' => 'quick_upload', 'x' => 24, 'y' => 0, 'w' => 24, 'h' => 16, 'grid_version' => self::GRID_VERSION],
             ['id' => 'recent_uploads-1', 'type' => 'recent_uploads', 'x' => 0, 'y' => 16, 'w' => 48, 'h' => 28, 'grid_version' => self::GRID_VERSION],
+        ],
+        self::PAGE_MY_ARCHIVES => [
+            ['id' => 'archive_browser-1', 'type' => 'archive_browser', 'x' => 0, 'y' => 0, 'w' => 48, 'h' => 54, 'grid_version' => self::GRID_VERSION],
         ],
         self::PAGE_MY_IMAGES => [
             ['id' => 'archive_selector-1', 'type' => 'archive_selector', 'x' => 0, 'y' => 0, 'w' => 16, 'h' => 20, 'grid_version' => self::GRID_VERSION],
@@ -579,6 +609,7 @@ class DashboardService
             'recentUploads' => $this->recentUploadLinks($user, $this->singleInstanceWidgetSettings($widgetPreferences, 'recent_uploads')),
             'quickUploadDrafts' => $this->quickUploadDrafts($user),
             'myArchives' => $this->myArchivesPayload($user, ['archive_source' => 'private']),
+            'archiveBrowserSections' => $this->archiveBrowserSections($user),
             'archiveSelector' => $this->archiveSelectorPayload($user),
             'myImagesGrid' => $this->myImagesPayload($user),
             'imageInspector' => $this->imageInspectorPayload(),
@@ -1209,6 +1240,75 @@ class DashboardService
         return self::MY_ARCHIVES_SOURCES;
     }
 
+    public function archiveBrowserSections(?User $user): array
+    {
+        $galleries = Gallery::query()
+            ->select([
+                'id',
+                'uuid_v7',
+                'title',
+                'slug',
+                'description',
+                'visibility',
+                'owner_user_id',
+                'owner_user_uuid_v7',
+                'parent_gallery_uuid_v7',
+                'updated_at',
+                'preview_image_mime_type',
+                'preview_image_size_bytes',
+            ])
+            ->with([
+                'owner:id,uuid_v7,display_name',
+                'parentGallery:uuid_v7,title,slug,owner_user_id,owner_user_uuid_v7',
+            ])
+            ->orderByDesc('updated_at')
+            ->get()
+            ->filter(fn (Gallery $gallery) => $gallery->isViewableBy($user))
+            ->values();
+
+        if (! $user) {
+            return [[
+                'key' => 'public',
+                'title' => 'Public Archives',
+                'empty_message' => 'No public archives are available yet.',
+                'galleries' => $this->archiveBrowserForest($galleries->values()),
+            ]];
+        }
+
+        return [
+            [
+                'key' => 'mine',
+                'title' => 'My Archives',
+                'empty_message' => 'You do not own any archives yet.',
+                'galleries' => $this->archiveBrowserForest(
+                    $galleries->filter(fn (Gallery $gallery) => $gallery->owner_user_uuid_v7 === $user->uuid_v7)->values()
+                ),
+            ],
+            [
+                'key' => 'shared',
+                'title' => 'Shared Archives',
+                'empty_message' => 'No private archives are currently shared with you.',
+                'galleries' => $this->archiveBrowserForest(
+                    $galleries
+                        ->reject(fn (Gallery $gallery) => $gallery->owner_user_uuid_v7 === $user->uuid_v7)
+                        ->where('visibility', 'restricted')
+                        ->values()
+                ),
+            ],
+            [
+                'key' => 'public',
+                'title' => 'Public Archives',
+                'empty_message' => 'No public archives from other users are available right now.',
+                'galleries' => $this->archiveBrowserForest(
+                    $galleries
+                        ->reject(fn (Gallery $gallery) => $gallery->owner_user_uuid_v7 === $user->uuid_v7)
+                        ->where('visibility', 'public')
+                        ->values()
+                ),
+            ],
+        ];
+    }
+
     public function widgetTitle(User $user, string $pageKey, string $widgetType, array $preference): string
     {
         $widgetType = $this->canonicalWidgetType($widgetType);
@@ -1273,6 +1373,12 @@ class DashboardService
             return view('home.widgets.my-archives', [
                 'myArchives' => $this->myArchivesPayload($user, $settings),
                 'archiveSource' => $settings['archive_source'] ?? 'private',
+            ])->render();
+        }
+
+        if ($widgetType === 'archive_browser') {
+            return view('galleries.widgets.archive-browser', [
+                'archiveSections' => $this->archiveBrowserSections($user),
             ])->render();
         }
 
@@ -2136,6 +2242,23 @@ class DashboardService
             )
             ->orderBy('title')
             ->get();
+    }
+
+    private function archiveBrowserForest(Collection $galleries): Collection
+    {
+        $forest = GalleryHierarchy::buildForest($galleries);
+
+        if ($forest->isEmpty()) {
+            return collect();
+        }
+
+        GalleryHierarchy::flattenForest($forest)->each(function (Gallery $gallery): void {
+            $gallery->setAttribute('visible_nested_archive_count', $gallery->relationLoaded('childGalleries')
+                ? $gallery->childGalleries->count()
+                : 0);
+        });
+
+        return $forest;
     }
 
     private function archiveSelectorPayload(User $user): Collection

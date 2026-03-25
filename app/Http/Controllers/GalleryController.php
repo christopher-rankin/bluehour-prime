@@ -9,6 +9,7 @@ use App\Models\GalleryPermission;
 use App\Models\Image;
 use App\Models\User;
 use App\Services\ArchiveStatsService;
+use App\Services\DashboardService;
 use App\Services\RecycleBinService;
 use App\Support\GalleryHierarchy;
 use App\Support\UuidV7;
@@ -16,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class GalleryController extends Controller
@@ -24,6 +26,7 @@ class GalleryController extends Controller
 
     public function __construct(
         private readonly ArchiveStatsService $archiveStatsService,
+        private readonly DashboardService $dashboardService,
         private readonly RecycleBinService $recycleBinService,
     )
     {
@@ -33,35 +36,143 @@ class GalleryController extends Controller
     {
         $user = Auth::user();
 
-        $galleries = Gallery::query()
-            ->select([
-                'id',
-                'uuid_v7',
-                'title',
-                'slug',
-                'description',
-                'visibility',
-                'owner_user_id',
-                'owner_user_uuid_v7',
-                'parent_gallery_uuid_v7',
-                'updated_at',
-                'preview_image_mime_type',
-                'preview_image_size_bytes',
-            ])
-            ->with([
-                'owner:id,uuid_v7,display_name',
-                'parentGallery:uuid_v7,title,slug,owner_user_id,owner_user_uuid_v7',
-            ])
-            ->orderByDesc('updated_at')
-            ->get()
-            ->filter(fn (Gallery $gallery) => $gallery->isViewableBy($user))
-            ->values();
+        if ($user) {
+            return view('galleries.index', [
+                'archivePageTitle' => 'My Archives',
+                'archiveStats' => $this->archiveStatsService->forUser($user),
+                ...$this->dashboardService->dashboardViewData($user, DashboardService::PAGE_MY_ARCHIVES),
+            ]);
+        }
 
         return view('galleries.index', [
-            'archiveSections' => $this->archiveSections($galleries, $user),
-            'archiveStats' => $this->archiveStatsService->forUser($user),
-            'archivePageTitle' => $user ? 'My Archives' : 'Public Archives',
+            'archiveSections' => $this->dashboardService->archiveBrowserSections(null),
+            'archiveStats' => $this->archiveStatsService->forUser(null),
+            'archivePageTitle' => 'Public Archives',
         ]);
+    }
+
+    public function updateLayout(Request $request)
+    {
+        $user = $request->user();
+        if (! $user) {
+            abort(401);
+        }
+
+        $validated = $request->validate([
+            'layout' => ['required', 'array', 'min:1', 'max:24'],
+            'layout.*.id' => ['required', 'string', 'max:120'],
+            'layout.*.type' => ['required', 'string', Rule::in($this->dashboardService->availableWidgetTypes(DashboardService::PAGE_MY_ARCHIVES))],
+            'layout.*.x' => ['required', 'integer', 'min:0', 'max:47'],
+            'layout.*.y' => ['required', 'integer', 'min:0', 'max:800'],
+            'layout.*.w' => ['required', 'integer', 'min:1', 'max:48'],
+            'layout.*.h' => ['required', 'integer', 'min:1', 'max:240'],
+            'layout.*.grid_version' => ['nullable', 'integer'],
+        ]);
+
+        $layout = array_values($validated['layout']);
+
+        if ($message = $this->dashboardService->singleInstanceRuleMessage(DashboardService::PAGE_MY_ARCHIVES, $layout)) {
+            return response()->json([
+                'message' => $message,
+            ], 422);
+        }
+
+        $this->dashboardService->saveLayout($user, DashboardService::PAGE_MY_ARCHIVES, $layout);
+
+        return response()->json([
+            'saved' => true,
+            'updated_at' => now()->toIso8601String(),
+        ]);
+    }
+
+    public function widget(Request $request, string $type)
+    {
+        $user = $request->user();
+        if (! $user) {
+            abort(401);
+        }
+
+        $payload = $this->dashboardService->widgetMarkup($user, DashboardService::PAGE_MY_ARCHIVES, $type);
+        if (! $payload) {
+            abort(404);
+        }
+
+        return response()->json($payload);
+    }
+
+    public function widgetInstance(Request $request, string $widgetId)
+    {
+        $user = $request->user();
+        if (! $user) {
+            abort(401);
+        }
+
+        $payload = $this->dashboardService->widgetInstance(
+            $user,
+            DashboardService::PAGE_MY_ARCHIVES,
+            $widgetId,
+            $request->input('exclude_image_id'),
+            $request->input('exclude_image_uuid_v7')
+        );
+
+        if (! $payload) {
+            abort(404);
+        }
+
+        return response()->json($payload);
+    }
+
+    public function updateWidgetSettings(Request $request, string $widgetId)
+    {
+        $user = $request->user();
+        if (! $user) {
+            abort(401);
+        }
+
+        $layout = $this->dashboardService->effectiveDashboardLayout($user, DashboardService::PAGE_MY_ARCHIVES);
+        $widget = collect($layout)->firstWhere('id', $widgetId);
+        if (! is_array($widget)) {
+            return response()->json([
+                'message' => 'That widget could not be found on your My Archives page.',
+            ], 404);
+        }
+
+        $widgetType = (string) ($widget['type'] ?? '');
+        $data = $request->validate([
+            'style_slug' => [
+                'nullable',
+                'string',
+                Rule::exists('widget_card_styles', 'slug')->where(function ($query) use ($widgetType) {
+                    $query->where('widget_type', $widgetType);
+                }),
+            ],
+            'settings' => ['nullable', 'array'],
+            'settings.gallery_id' => ['nullable', 'integer'],
+            'settings.gallery_uuid_v7' => ['nullable', 'uuid'],
+            'settings.title_mode' => ['nullable', 'string', Rule::in($this->dashboardService->archiveViewerTitleModes())],
+            'settings.custom_title' => ['nullable', 'string', 'max:120'],
+            'settings.recent_days' => ['nullable', 'integer', Rule::in($this->dashboardService->recentUploadDayOptions())],
+            'settings.image_scope' => ['nullable', 'string', Rule::in($this->dashboardService->imageOfDaySources())],
+            'settings.archive_source' => ['nullable', 'string', Rule::in($this->dashboardService->myArchivesSources())],
+            'settings.card_size' => ['nullable', 'string', Rule::in(['s', 'm', 'l'])],
+            'settings.show_shadow' => ['nullable', 'boolean'],
+        ]);
+
+        $payload = $this->dashboardService->updateWidgetSettings(
+            $user,
+            DashboardService::PAGE_MY_ARCHIVES,
+            $widgetId,
+            $data['style_slug'] ?? null,
+            (array) ($data['settings'] ?? [])
+        );
+
+        if (! $payload) {
+            return response()->json([
+                'message' => 'That widget could not be found on your My Archives page.',
+            ], 404);
+        }
+
+        return response()->json($payload);
     }
 
     public function create()
@@ -292,64 +403,6 @@ class GalleryController extends Controller
         $message = implode(' ', $messageParts);
 
         return redirect()->route('galleries.index')->with('status', $message);
-    }
-
-    private function archiveSections(Collection $galleries, ?User $user): array
-    {
-        $all = collect($galleries);
-
-        if (! $user) {
-            return [[
-                'key' => 'public',
-                'title' => 'Public Archives',
-                'empty_message' => 'No public archives are available yet.',
-                'galleries' => $this->archiveForest($all->values()),
-            ]];
-        }
-
-        return [
-            [
-                'key' => 'mine',
-                'title' => 'My Archives',
-                'empty_message' => 'You do not own any archives yet.',
-                'galleries' => $this->archiveForest(
-                    $all->filter(fn (Gallery $gallery) => $gallery->owner_user_uuid_v7 === $user->uuid_v7)->values()
-                ),
-            ],
-            [
-                'key' => 'shared',
-                'title' => 'Shared Archives',
-                'empty_message' => 'No private archives are currently shared with you.',
-                'galleries' => $this->archiveForest(
-                    $all
-                        ->reject(fn (Gallery $gallery) => $gallery->owner_user_uuid_v7 === $user->uuid_v7)
-                        ->where('visibility', 'restricted')
-                        ->values()
-                ),
-            ],
-            [
-                'key' => 'public',
-                'title' => 'Public Archives',
-                'empty_message' => 'No public archives from other users are available right now.',
-                'galleries' => $this->archiveForest(
-                    $all
-                        ->reject(fn (Gallery $gallery) => $gallery->owner_user_uuid_v7 === $user->uuid_v7)
-                        ->where('visibility', 'public')
-                        ->values()
-                ),
-            ],
-        ];
-    }
-
-    private function archiveForest(Collection $galleries): Collection
-    {
-        $forest = GalleryHierarchy::buildForest($galleries);
-
-        return GalleryHierarchy::flattenForest($forest)->each(function (Gallery $gallery): void {
-            $gallery->setAttribute('visible_nested_archive_count', $gallery->relationLoaded('childGalleries')
-                ? $gallery->childGalleries->count()
-                : 0);
-        })->isEmpty() ? collect() : $forest;
     }
 
     private function descendantArchiveRoots(Gallery $gallery, ?User $user): Collection

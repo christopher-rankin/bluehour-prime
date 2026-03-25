@@ -40,6 +40,10 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/home/widget-instances/{widgetId}', [HomeController::class, 'widgetInstance'])->name('home.widget.instance');
     Route::put('/home/widgets/{widgetId}/settings', [HomeController::class, 'updateWidgetSettings'])->name('home.widget.settings');
     Route::put('/home/layout', [HomeController::class, 'updateLayout'])->name('home.layout.update');
+    Route::get('/archives/widgets/{type}', [GalleryController::class, 'widget'])->name('galleries.widget');
+    Route::get('/archives/widget-instances/{widgetId}', [GalleryController::class, 'widgetInstance'])->name('galleries.widget.instance');
+    Route::put('/archives/widgets/{widgetId}/settings', [GalleryController::class, 'updateWidgetSettings'])->name('galleries.widget.settings');
+    Route::put('/archives/layout', [GalleryController::class, 'updateLayout'])->name('galleries.layout.update');
     Route::view('/expeditions', 'expeditions.index')->name('expeditions.index');
     Route::view('/logbook', 'logbook.index')->name('logbook.index');
     Route::view('/observations', 'observations.index')->name('observations.index');

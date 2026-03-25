@@ -3,35 +3,43 @@
 @section('title', $archivePageTitle)
 
 @section('header_stats')
-    @include('partials.archive-stats-inline', ['archiveStats' => $archiveStats])
+    @isset($archiveStats)
+        @include('partials.archive-stats-inline', ['archiveStats' => $archiveStats])
+    @endisset
+@endsection
+
+@section('dashboard_header_actions')
+    @auth
+        <button type="button" id="dashboard-edit-toggle" data-label-view="Edit Layout" data-label-edit="Apply">Edit Layout</button>
+        <button type="button" id="dashboard-cancel-toggle" hidden>Cancel</button>
+    @endauth
 @endsection
 
 @section('content')
-<section>
-    @foreach ($archiveSections as $section)
-        <div class="archive-section">
-            @if ($loop->first)
-                <h1>{{ $section['title'] }}</h1>
-            @else
-                <h2>{{ $section['title'] }}</h2>
-            @endif
-
-            @if ($section['galleries']->isEmpty())
-                <p>{{ $section['empty_message'] }}</p>
-            @else
-                <div class="archive-tree">
-                    @foreach ($section['galleries'] as $gallery)
-                        @include('galleries._tree-node', ['gallery' => $gallery, 'depth' => 0])
-                    @endforeach
-                </div>
-            @endif
-        </div>
-    @endforeach
-</section>
+@auth
+    @include('partials.dashboard-canvas', [
+        'layoutSaveUrl' => route('galleries.layout.update'),
+        'widgetRefreshBaseUrl' => url('/archives/widgets'),
+        'widgetInstanceBaseUrl' => url('/archives/widget-instances'),
+        'widgetSettingsBaseUrl' => url('/archives/widgets'),
+    ])
+@else
+    <section>
+        @include('galleries.widgets.archive-browser', ['archiveSections' => $archiveSections])
+    </section>
+@endauth
 @endsection
 
 @section('header_actions')
-    <form method="get" action="{{ route('galleries.create') }}" class="inline-form">
-        <button type="submit">New Archive</button>
-    </form>
+    @auth
+        <form method="get" action="{{ route('galleries.create') }}" class="inline-form">
+            <button type="submit">New Archive</button>
+        </form>
+    @endauth
+@endsection
+
+@section('scripts')
+    @auth
+        <script src="{{ asset('js/home-dashboard.js') }}?v={{ filemtime(public_path('js/home-dashboard.js')) }}"></script>
+    @endauth
 @endsection

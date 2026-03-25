@@ -52,6 +52,12 @@
         ])
         @break
 
+    @case('archive_browser')
+        @include('galleries.widgets.archive-browser', [
+            'archiveSections' => $archiveBrowserSections,
+        ])
+        @break
+
     @case('my_images_grid')
         @include('library.widgets.my-images-grid', ['images' => $myImagesGrid])
         @break

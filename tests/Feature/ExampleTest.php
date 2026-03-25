@@ -92,6 +92,22 @@ class ExampleTest extends TestCase
         $response->assertSee('<title>My Archives | Bluehour Atlas</title>', false);
     }
 
+    public function test_authenticated_my_archives_page_renders_dashboard_widgets(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->get(route('galleries.index'));
+
+        $response->assertOk();
+        $response->assertSee('Edit Layout');
+        $response->assertSee('id="dashboard-grid"', false);
+        $response->assertSee('data-page-id="my-archives"', false);
+        $response->assertSee('data-widget-type="archive_browser"', false);
+        $response->assertSee('value="archive_browser"', false);
+        $response->assertSee('New Archive');
+        $response->assertSee('Archive Browser');
+    }
+
     public function test_quick_upload_actions_are_enabled_when_staged_uploads_exist(): void
     {
         $user = User::factory()->create();
@@ -614,6 +630,7 @@ class ExampleTest extends TestCase
             ],
             'enabled_widgets' => [
                 'home' => ['archive_updates', 'quick_upload', 'recent_uploads', 'archive_viewer', 'image_of_day', 'my_archives'],
+                'my_archives' => ['archive_browser', 'archive_updates', 'quick_upload', 'recent_uploads', 'archive_viewer', 'image_of_day', 'my_archives'],
                 'my_images' => ['archive_selector', 'my_images_grid', 'image_inspector', 'image_search', 'quick_upload', 'recent_uploads', 'archive_updates', 'archive_viewer', 'image_of_day', 'my_archives'],
             ],
         ]);
@@ -766,6 +783,31 @@ class ExampleTest extends TestCase
         $this->assertSame($payload['layout'], $layout->layout_json);
     }
 
+    public function test_authenticated_user_can_save_my_archives_widget_layout(): void
+    {
+        $user = User::factory()->create();
+
+        $payload = [
+            'layout' => [
+                ['id' => 'archive_browser-1', 'type' => 'archive_browser', 'x' => 0, 'y' => 0, 'w' => 48, 'h' => 40],
+                ['id' => 'archive_updates-1', 'type' => 'archive_updates', 'x' => 0, 'y' => 40, 'w' => 24, 'h' => 16],
+            ],
+        ];
+
+        $response = $this->actingAs($user)
+            ->putJson(route('galleries.layout.update'), $payload);
+
+        $response->assertOk();
+        $response->assertJson(['saved' => true]);
+
+        $layout = DashboardLayout::query()
+            ->where('user_uuid_v7', $user->uuid_v7)
+            ->where('page_key', 'my_archives')
+            ->firstOrFail();
+
+        $this->assertSame($payload['layout'], $layout->layout_json);
+    }
+
     public function test_homepage_layout_rejects_duplicate_archive_updates_widgets(): void
     {
         $user = User::factory()->create();
@@ -892,6 +934,7 @@ class ExampleTest extends TestCase
         $response = $this->actingAs($admin)->put(route('admin.widgets.update'), [
             'enabled_widgets' => [
                 'home' => ['archive_updates', 'quick_upload', 'recent_uploads', 'archive_viewer', 'image_of_day', 'my_archives'],
+                'my_archives' => ['archive_browser', 'archive_updates'],
                 'my_images' => ['my_images_grid', 'quick_upload'],
             ],
         ]);
@@ -912,6 +955,10 @@ class ExampleTest extends TestCase
         $this->assertDatabaseMissing('widget_page_assignments', [
             'page_key' => 'my_images',
             'widget_type' => 'recent_uploads',
+        ]);
+        $this->assertDatabaseHas('widget_page_assignments', [
+            'page_key' => 'my_archives',
+            'widget_type' => 'archive_browser',
         ]);
     }
 
@@ -1064,6 +1111,26 @@ class ExampleTest extends TestCase
         $response->assertOk();
         $response->assertJsonPath('type', 'my_archives');
         $this->assertStringContainsString('Private Archive', (string) $response->json('html'));
+    }
+
+    public function test_authenticated_user_can_fetch_archive_browser_widget_markup(): void
+    {
+        $user = User::factory()->create();
+
+        Gallery::create([
+            'title' => 'Widget Browser Archive',
+            'slug' => 'widget-browser-archive',
+            'description' => 'Archive browser widget test',
+            'visibility' => 'restricted',
+            'owner_user_id' => $user->id,
+        ]);
+
+        $response = $this->actingAs($user)
+            ->getJson(route('galleries.widget', ['type' => 'archive_browser']));
+
+        $response->assertOk();
+        $response->assertJsonPath('type', 'archive_browser');
+        $this->assertStringContainsString('Widget Browser Archive', (string) $response->json('html'));
     }
 
     public function test_user_can_save_archive_viewer_widget_settings_for_accessible_archive(): void
