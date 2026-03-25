@@ -13,18 +13,32 @@ class RecycleBinService
     public function recycleGallery(Gallery $gallery): array
     {
         return DB::transaction(function () use ($gallery): array {
+            $galleryUuids = collect([$gallery->uuid_v7])
+                ->merge($gallery->descendantUuidBinaries())
+                ->filter(fn ($uuid) => is_string($uuid) && strlen($uuid) === 16)
+                ->unique(fn (string $uuid) => bin2hex($uuid))
+                ->values();
+
             $imageUuids = GalleryImage::query()
-                ->where('gallery_uuid_v7', $gallery->uuid_v7)
+                ->whereIn('gallery_uuid_v7', $galleryUuids->all())
                 ->pluck('image_uuid_v7')
                 ->unique()
                 ->values();
 
-            $gallery->delete();
+            Gallery::query()
+                ->whereIn('uuid_v7', $galleryUuids->all())
+                ->get()
+                ->each(function (Gallery $nestedGallery): void {
+                    if (! $nestedGallery->trashed()) {
+                        $nestedGallery->delete();
+                    }
+                });
 
-            $recycledImageIds = $this->recycleOrphanedImages($imageUuids, $gallery->uuid_v7);
+            $recycledImageIds = $this->recycleOrphanedImages($imageUuids, $galleryUuids);
 
             return [
                 'gallery_id' => $gallery->id,
+                'gallery_count' => $galleryUuids->count(),
                 'image_ids' => $recycledImageIds->all(),
                 'recycled_at' => $gallery->deleted_at,
             ];
@@ -90,7 +104,7 @@ class RecycleBinService
         });
     }
 
-    private function recycleOrphanedImages(Collection $imageUuids, string $deletedGalleryUuid): Collection
+    private function recycleOrphanedImages(Collection $imageUuids, Collection $deletedGalleryUuids): Collection
     {
         if ($imageUuids->isEmpty()) {
             return collect();
@@ -102,10 +116,10 @@ class RecycleBinService
             ->keyBy(fn (Image $image) => bin2hex($image->uuid_v7));
 
         return $imageUuids
-            ->filter(function (string $imageUuid) use ($deletedGalleryUuid): bool {
+            ->filter(function (string $imageUuid) use ($deletedGalleryUuids): bool {
                 return ! GalleryImage::query()
                     ->where('image_uuid_v7', $imageUuid)
-                    ->where('gallery_uuid_v7', '!=', $deletedGalleryUuid)
+                    ->whereNotIn('gallery_uuid_v7', $deletedGalleryUuids->all())
                     ->whereHas('gallery')
                     ->exists();
             })

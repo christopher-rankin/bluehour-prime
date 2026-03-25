@@ -32,6 +32,25 @@
             </select>
         </label>
 
+        @php
+            $selectedParentGalleryUuidV7 = old('parent_gallery_uuid_v7', $selectedParentGalleryUuidV7 ?? '');
+        @endphp
+        <label>Parent Archive
+            <select name="parent_gallery_uuid_v7">
+                <option value="">Top level archive</option>
+                @foreach ($parentGalleryOptions as $parentGalleryOption)
+                    <option
+                        value="{{ $parentGalleryOption['uuid_v7'] }}"
+                        title="{{ $parentGalleryOption['path'] }}"
+                        @selected($selectedParentGalleryUuidV7 === $parentGalleryOption['uuid_v7'])
+                    >
+                        {{ $parentGalleryOption['label'] }}
+                    </option>
+                @endforeach
+            </select>
+            <span class="meta">Choose another one of your archives if this archive should live inside it.</span>
+        </label>
+
         <fieldset>
             <legend>Allowed Users (for private archive entries)</legend>
             <div class="allowed-users-grid">

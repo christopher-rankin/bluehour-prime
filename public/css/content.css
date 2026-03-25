@@ -1077,6 +1077,33 @@ p {
     margin-top: 2.1rem;
 }
 
+.archive-tree {
+    display: grid;
+    gap: 1rem;
+}
+
+.archive-tree--nested {
+    margin-bottom: 1.5rem;
+}
+
+.archive-tree-node {
+    position: relative;
+    display: grid;
+    gap: 0.85rem;
+}
+
+.archive-tree-card {
+    margin-left: calc(var(--archive-depth, 0) * 1.6rem);
+}
+
+.archive-tree-children {
+    display: grid;
+    gap: 0.85rem;
+    padding-left: 0.9rem;
+    border-left: 1px solid color-mix(in srgb, var(--border) 76%, transparent);
+    margin-left: calc(var(--archive-depth, 0) * 1.6rem + 0.8rem);
+}
+
 .card,
 .thumb-card,
 .panel {
@@ -1613,6 +1640,16 @@ button[hidden] {
 
 .gallery-card-owner {
     margin-top: -0.05rem;
+}
+
+.gallery-card-path,
+.gallery-card-children,
+.archive-ancestry {
+    margin-bottom: 0.45rem;
+}
+
+.archive-ancestry a {
+    color: inherit;
 }
 
 .section-head {

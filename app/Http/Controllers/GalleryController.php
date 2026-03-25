@@ -10,8 +10,11 @@ use App\Models\Image;
 use App\Models\User;
 use App\Services\ArchiveStatsService;
 use App\Services\RecycleBinService;
+use App\Support\GalleryHierarchy;
+use App\Support\UuidV7;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -40,11 +43,15 @@ class GalleryController extends Controller
                 'visibility',
                 'owner_user_id',
                 'owner_user_uuid_v7',
+                'parent_gallery_uuid_v7',
                 'updated_at',
                 'preview_image_mime_type',
                 'preview_image_size_bytes',
             ])
-            ->with('owner:id,uuid_v7,display_name')
+            ->with([
+                'owner:id,uuid_v7,display_name',
+                'parentGallery:uuid_v7,title,slug,owner_user_id,owner_user_uuid_v7',
+            ])
             ->orderByDesc('updated_at')
             ->get()
             ->filter(fn (Gallery $gallery) => $gallery->isViewableBy($user))
@@ -67,6 +74,8 @@ class GalleryController extends Controller
             'users' => $users,
             'selectedUserIds' => [],
             'previewImages' => $authUser ? $this->previewImagesForUser($authUser) : collect(),
+            'parentGalleryOptions' => $authUser ? $this->parentGalleryOptionsForOwner($authUser) : [],
+            'selectedParentGalleryUuidV7' => old('parent_gallery_uuid_v7', $this->normalizeUuidV7(request()->query('parent_gallery_uuid_v7'))),
         ]);
     }
 
@@ -78,6 +87,7 @@ class GalleryController extends Controller
             'slug' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'visibility' => ['required', 'in:public,restricted'],
+            'parent_gallery_uuid_v7' => ['nullable', 'uuid'],
             'permitted_user_ids' => ['array'],
             'permitted_user_ids.*' => ['integer', 'exists:users,id'],
             'permitted_user_uuid_v7s' => ['array'],
@@ -89,6 +99,7 @@ class GalleryController extends Controller
         ]);
 
         $slug = $this->uniqueSlug($data['slug'] ?: $data['title']);
+        $parentGallery = $this->resolvedParentGallery($data['parent_gallery_uuid_v7'] ?? null, $user);
 
         $gallery = Gallery::create([
             'title' => $data['title'],
@@ -96,6 +107,7 @@ class GalleryController extends Controller
             'description' => $data['description'] ?? null,
             'visibility' => $data['visibility'],
             'owner_user_id' => $user->id,
+            'parent_gallery_uuid_v7' => $parentGallery?->uuid_v7,
         ]);
 
         $this->syncPermissions($gallery, $this->resolvedPermittedUserIds($data));
@@ -119,6 +131,8 @@ class GalleryController extends Controller
             'users' => $users,
             'selectedUserIds' => $selectedUserIds,
             'previewImages' => $this->previewImagesForGallery($gallery),
+            'parentGalleryOptions' => $this->parentGalleryOptionsForOwner($gallery->owner, $gallery),
+            'selectedParentGalleryUuidV7' => old('parent_gallery_uuid_v7', $gallery->parentGallery?->uuid_v7_text),
         ]);
     }
 
@@ -134,6 +148,7 @@ class GalleryController extends Controller
             'slug' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'visibility' => ['required', 'in:public,restricted'],
+            'parent_gallery_uuid_v7' => ['nullable', 'uuid'],
             'permitted_user_ids' => ['array'],
             'permitted_user_ids.*' => ['integer', 'exists:users,id'],
             'permitted_user_uuid_v7s' => ['array'],
@@ -144,11 +159,14 @@ class GalleryController extends Controller
             'preview_image_uuid_v7' => ['nullable', 'uuid'],
         ]);
 
+        $parentGallery = $this->resolvedParentGallery($data['parent_gallery_uuid_v7'] ?? null, $gallery->owner ?? $user, $gallery);
+
         $gallery->update([
             'title' => $data['title'],
             'slug' => $this->uniqueSlug($data['slug'] ?: $data['title'], $gallery->id),
             'description' => $data['description'] ?? null,
             'visibility' => $data['visibility'],
+            'parent_gallery_uuid_v7' => $parentGallery?->uuid_v7,
         ]);
 
         $this->syncPermissions($gallery, $this->resolvedPermittedUserIds($data));
@@ -198,12 +216,25 @@ class GalleryController extends Controller
             $metadataMap[$item->image_id] = $this->metadataItemsForGallery($item->image, $gallery);
         }
 
+        $ancestorChain = $gallery->ancestorChain()
+            ->filter(fn (Gallery $ancestor) => $ancestor->isViewableBy($user))
+            ->values();
+
+        $parentGallery = $gallery->parentGallery && $gallery->parentGallery->isViewableBy($user)
+            ? $gallery->parentGallery
+            : null;
+
+        $nestedArchiveRoots = $this->descendantArchiveRoots($gallery, $user);
+
         return view('galleries.show', [
             'gallery' => $gallery->load('metadataConfigs', 'owner'),
             'galleryImages' => $galleryImages,
             'metadataMap' => $metadataMap,
             'canManage' => $gallery->isManageableBy($user),
             'isFavorited' => $gallery->isFavoritedBy($user),
+            'ancestorChain' => $ancestorChain,
+            'parentGallery' => $parentGallery,
+            'nestedArchiveRoots' => $nestedArchiveRoots,
         ]);
     }
 
@@ -247,14 +278,23 @@ class GalleryController extends Controller
         $result = $this->recycleBinService->recycleGallery($gallery);
 
         $recycledImageCount = count($result['image_ids'] ?? []);
-        $message = $recycledImageCount > 0
-            ? "Archive moved to the Recycle Bin. {$recycledImageCount} image(s) were moved with it."
-            : 'Archive moved to the Recycle Bin.';
+        $recycledNestedArchiveCount = max(0, ((int) ($result['gallery_count'] ?? 1)) - 1);
+        $messageParts = ['Archive moved to the Recycle Bin.'];
+
+        if ($recycledNestedArchiveCount > 0) {
+            $messageParts[] = $recycledNestedArchiveCount.' nested archive(s) were moved with it.';
+        }
+
+        if ($recycledImageCount > 0) {
+            $messageParts[] = $recycledImageCount.' image(s) were moved with it.';
+        }
+
+        $message = implode(' ', $messageParts);
 
         return redirect()->route('galleries.index')->with('status', $message);
     }
 
-    private function archiveSections($galleries, ?User $user): array
+    private function archiveSections(Collection $galleries, ?User $user): array
     {
         $all = collect($galleries);
 
@@ -263,7 +303,7 @@ class GalleryController extends Controller
                 'key' => 'public',
                 'title' => 'Public Archives',
                 'empty_message' => 'No public archives are available yet.',
-                'galleries' => $all->values(),
+                'galleries' => $this->archiveForest($all->values()),
             ]];
         }
 
@@ -272,27 +312,163 @@ class GalleryController extends Controller
                 'key' => 'mine',
                 'title' => 'My Archives',
                 'empty_message' => 'You do not own any archives yet.',
-                'galleries' => $all->filter(fn (Gallery $gallery) => $gallery->owner_user_uuid_v7 === $user->uuid_v7)->values(),
+                'galleries' => $this->archiveForest(
+                    $all->filter(fn (Gallery $gallery) => $gallery->owner_user_uuid_v7 === $user->uuid_v7)->values()
+                ),
             ],
             [
                 'key' => 'shared',
                 'title' => 'Shared Archives',
                 'empty_message' => 'No private archives are currently shared with you.',
-                'galleries' => $all
-                    ->reject(fn (Gallery $gallery) => $gallery->owner_user_uuid_v7 === $user->uuid_v7)
-                    ->where('visibility', 'restricted')
-                    ->values(),
+                'galleries' => $this->archiveForest(
+                    $all
+                        ->reject(fn (Gallery $gallery) => $gallery->owner_user_uuid_v7 === $user->uuid_v7)
+                        ->where('visibility', 'restricted')
+                        ->values()
+                ),
             ],
             [
                 'key' => 'public',
                 'title' => 'Public Archives',
                 'empty_message' => 'No public archives from other users are available right now.',
-                'galleries' => $all
-                    ->reject(fn (Gallery $gallery) => $gallery->owner_user_uuid_v7 === $user->uuid_v7)
-                    ->where('visibility', 'public')
-                    ->values(),
+                'galleries' => $this->archiveForest(
+                    $all
+                        ->reject(fn (Gallery $gallery) => $gallery->owner_user_uuid_v7 === $user->uuid_v7)
+                        ->where('visibility', 'public')
+                        ->values()
+                ),
             ],
         ];
+    }
+
+    private function archiveForest(Collection $galleries): Collection
+    {
+        $forest = GalleryHierarchy::buildForest($galleries);
+
+        return GalleryHierarchy::flattenForest($forest)->each(function (Gallery $gallery): void {
+            $gallery->setAttribute('visible_nested_archive_count', $gallery->relationLoaded('childGalleries')
+                ? $gallery->childGalleries->count()
+                : 0);
+        })->isEmpty() ? collect() : $forest;
+    }
+
+    private function descendantArchiveRoots(Gallery $gallery, ?User $user): Collection
+    {
+        $descendantUuids = $gallery->descendantUuidBinaries();
+
+        if ($descendantUuids === []) {
+            return collect();
+        }
+
+        $descendants = Gallery::query()
+            ->select([
+                'id',
+                'uuid_v7',
+                'title',
+                'slug',
+                'description',
+                'visibility',
+                'owner_user_id',
+                'owner_user_uuid_v7',
+                'parent_gallery_uuid_v7',
+                'updated_at',
+                'preview_image_mime_type',
+                'preview_image_size_bytes',
+            ])
+            ->with([
+                'owner:id,uuid_v7,display_name',
+                'parentGallery:uuid_v7,title,slug,owner_user_id,owner_user_uuid_v7',
+            ])
+            ->whereIn('uuid_v7', $descendantUuids)
+            ->orderBy('title')
+            ->get()
+            ->filter(fn (Gallery $descendant) => $descendant->isViewableBy($user))
+            ->values();
+
+        $forest = GalleryHierarchy::buildForest($descendants);
+        GalleryHierarchy::flattenForest($forest)->each(function (Gallery $descendant): void {
+            $descendant->setAttribute('visible_nested_archive_count', $descendant->relationLoaded('childGalleries')
+                ? $descendant->childGalleries->count()
+                : 0);
+        });
+
+        return $forest;
+    }
+
+    private function parentGalleryOptionsForOwner(?User $owner, ?Gallery $gallery = null): array
+    {
+        if (! $owner) {
+            return [];
+        }
+
+        $excludedUuids = $gallery
+            ? collect([$gallery->uuid_v7])->merge($gallery->descendantUuidBinaries())->all()
+            : [];
+
+        $options = Gallery::query()
+            ->select(['uuid_v7', 'title', 'parent_gallery_uuid_v7'])
+            ->where('owner_user_uuid_v7', $owner->uuid_v7)
+            ->when($excludedUuids !== [], function ($query) use ($excludedUuids): void {
+                $query->whereNotIn('uuid_v7', $excludedUuids);
+            })
+            ->orderBy('title')
+            ->get();
+
+        $forest = GalleryHierarchy::buildForest($options);
+
+        return GalleryHierarchy::flattenForest($forest)
+            ->map(fn (Gallery $option): array => [
+                'uuid_v7' => $option->uuid_v7_text,
+                'label' => (string) ($option->getAttribute('hierarchy_label') ?? $option->title),
+                'path' => (string) ($option->getAttribute('hierarchy_path') ?? $option->title),
+            ])
+            ->values()
+            ->all();
+    }
+
+    private function resolvedParentGallery(mixed $parentGalleryUuid, ?User $owner, ?Gallery $gallery = null): ?Gallery
+    {
+        $normalizedParentUuid = $this->normalizeUuidV7($parentGalleryUuid);
+        if (! $normalizedParentUuid) {
+            return null;
+        }
+
+        if (! $owner) {
+            throw ValidationException::withMessages([
+                'parent_gallery_uuid_v7' => 'Only owned archives can be used as parent archives.',
+            ]);
+        }
+
+        $query = Gallery::query()
+            ->where('uuid_v7', UuidV7::stringToBinary($normalizedParentUuid))
+            ->where('owner_user_uuid_v7', $owner->uuid_v7);
+
+        if ($gallery) {
+            $query->where('uuid_v7', '!=', $gallery->uuid_v7);
+        }
+
+        /** @var Gallery|null $parentGallery */
+        $parentGallery = $query->first();
+
+        if (! $parentGallery) {
+            throw ValidationException::withMessages([
+                'parent_gallery_uuid_v7' => 'Choose one of your existing archives as the parent archive.',
+            ]);
+        }
+
+        if ($gallery) {
+            $descendantKeys = collect($gallery->descendantUuidBinaries())
+                ->map(fn (string $uuid) => bin2hex($uuid))
+                ->all();
+
+            if (in_array(bin2hex($parentGallery->uuid_v7), $descendantKeys, true)) {
+                throw ValidationException::withMessages([
+                    'parent_gallery_uuid_v7' => 'An archive cannot be moved inside one of its own nested archives.',
+                ]);
+            }
+        }
+
+        return $parentGallery;
     }
 
     private function uniqueSlug(string $value, ?int $ignoreId = null): string

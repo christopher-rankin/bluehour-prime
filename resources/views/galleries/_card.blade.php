@@ -27,7 +27,7 @@
             method="post"
             action="{{ route('galleries.destroy', $gallery) }}"
             class="gallery-card-delete-form"
-            onsubmit="return confirm('Move this archive to the Recycle Bin? Images that only live in this archive will move there too.');"
+            onsubmit="return confirm('Move this archive and any nested archives to the Recycle Bin? Images that only live in this archive tree will move there too.');"
         >
             @csrf
             @method('DELETE')
@@ -47,6 +47,12 @@
     @unless ($isOwnedByCurrentUser)
         <p class="meta gallery-card-owner">By {{ $ownerName }}</p>
     @endunless
+    @if (($gallery->hierarchy_depth ?? 0) > 0)
+        <p class="meta gallery-card-path">Nested archive</p>
+    @endif
+    @if (($gallery->visible_nested_archive_count ?? 0) > 0)
+        <p class="meta gallery-card-children">{{ $gallery->visible_nested_archive_count }} nested archive{{ $gallery->visible_nested_archive_count === 1 ? '' : 's' }}</p>
+    @endif
     <p>{{ $gallery->description ?: 'No description' }}</p>
     @if ($isOwnedByCurrentUser)
         <div class="card-actions">

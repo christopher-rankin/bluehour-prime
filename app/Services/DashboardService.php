@@ -14,6 +14,7 @@ use App\Models\StarRating;
 use App\Models\User;
 use App\Models\WidgetCardStyle;
 use App\Models\WidgetPageAssignment;
+use App\Support\GalleryHierarchy;
 use App\Support\UuidV7;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -1814,14 +1815,18 @@ class DashboardService
             return [];
         }
 
-        return $this->viewableGalleriesQuery($user)
-            ->select(['id', 'title', 'uuid_v7'])
+        $galleries = $this->viewableGalleriesQuery($user)
+            ->select(['id', 'title', 'uuid_v7', 'parent_gallery_uuid_v7'])
             ->orderBy('title')
-            ->get()
+            ->get();
+
+        $pathMap = GalleryHierarchy::pathMap($galleries);
+
+        return $galleries
             ->map(fn (Gallery $gallery): array => [
                 'id' => $gallery->id,
                 'uuid_v7' => $gallery->uuid_v7_text,
-                'title' => $gallery->title,
+                'title' => $pathMap[bin2hex($gallery->uuid_v7)] ?? $gallery->title,
             ])
             ->values()
             ->all();
@@ -1833,17 +1838,21 @@ class DashboardService
             return [];
         }
 
-        return $this->manageableGalleriesQuery($user)
+        $galleries = $this->manageableGalleriesQuery($user)
             ->orderBy('title')
             ->get()
             ->reject(function (Gallery $gallery) use ($user): bool {
                 return $gallery->owner_user_uuid_v7 === $user->uuid_v7
                     && $gallery->title === 'Quick Upload';
-            })
+            });
+
+        $pathMap = GalleryHierarchy::pathMap($galleries);
+
+        return $galleries
             ->map(fn (Gallery $gallery): array => [
                 'id' => $gallery->id,
                 'uuid_v7' => $gallery->uuid_v7_text,
-                'title' => $gallery->title,
+                'title' => $pathMap[bin2hex($gallery->uuid_v7)] ?? $gallery->title,
             ])
             ->values()
             ->all();
@@ -2138,6 +2147,7 @@ class DashboardService
                 'title',
                 'slug',
                 'visibility',
+                'parent_gallery_uuid_v7',
                 'preview_image_mime_type',
                 'preview_image_size_bytes',
                 'updated_at',
@@ -2149,24 +2159,29 @@ class DashboardService
             ])
             ->orderBy('title')
             ->get()
-            ->map(function (Gallery $gallery): array {
-                $visibilityLabel = $gallery->visibility === 'public' ? 'Public archive' : 'Private archive';
+            ->pipe(function (Collection $galleries): Collection {
+                $pathMap = GalleryHierarchy::pathMap($galleries);
 
-                return [
-                    'id' => (int) $gallery->id,
-                    'title' => $gallery->title,
-                    'slug' => $gallery->slug,
-                    'visibility' => $gallery->visibility,
-                    'visibility_label' => $visibilityLabel,
-                    'image_count' => (int) ($gallery->image_count ?? 0),
-                    'preview_url' => $gallery->hasPreviewImage() ? route('galleries.preview', $gallery) : null,
-                    'tooltip' => implode("\n", [
-                        'Archive: '.$gallery->title,
-                        'Visibility: '.$visibilityLabel,
-                        'Images: '.(int) ($gallery->image_count ?? 0),
-                        'Updated: '.($gallery->updated_at?->diffForHumans() ?? 'recently'),
-                    ]),
-                ];
+                return $galleries->map(function (Gallery $gallery) use ($pathMap): array {
+                    $visibilityLabel = $gallery->visibility === 'public' ? 'Public archive' : 'Private archive';
+                    $titlePath = $pathMap[bin2hex($gallery->uuid_v7)] ?? $gallery->title;
+
+                    return [
+                        'id' => (int) $gallery->id,
+                        'title' => $titlePath,
+                        'slug' => $gallery->slug,
+                        'visibility' => $gallery->visibility,
+                        'visibility_label' => $visibilityLabel,
+                        'image_count' => (int) ($gallery->image_count ?? 0),
+                        'preview_url' => $gallery->hasPreviewImage() ? route('galleries.preview', $gallery) : null,
+                        'tooltip' => implode("\n", [
+                            'Archive: '.$titlePath,
+                            'Visibility: '.$visibilityLabel,
+                            'Images: '.(int) ($gallery->image_count ?? 0),
+                            'Updated: '.($gallery->updated_at?->diffForHumans() ?? 'recently'),
+                        ]),
+                    ];
+                });
             })
             ->values();
     }
@@ -2247,7 +2262,7 @@ class DashboardService
     private function manageableGalleriesQuery(User $user): Builder
     {
         $query = Gallery::query()
-            ->select(['id', 'title', 'owner_user_id', 'owner_user_uuid_v7', 'uuid_v7']);
+            ->select(['id', 'title', 'owner_user_id', 'owner_user_uuid_v7', 'uuid_v7', 'parent_gallery_uuid_v7']);
 
         if (! $user->isAdmin()) {
             $query->where('owner_user_uuid_v7', $user->uuid_v7);
