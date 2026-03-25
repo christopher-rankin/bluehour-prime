@@ -8,6 +8,7 @@ use App\Models\Image;
 use App\Models\ImageVariant;
 use App\Models\ThemeBackgroundAsset;
 use App\Models\ThemeDefinition;
+use App\Models\ThemeImage;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -59,12 +60,76 @@ class AccountSettingsTest extends TestCase
             'theme_uuid_v7' => $frontierTheme->uuid_v7_text,
         ]);
         $response->assertJsonPath('theme_preference', $frontierTheme->uuid_v7_text);
+        $response->assertJsonPath('theme_assets.header_logo_url', app(\App\Services\ThemeService::class)->headerLogoUrlFor('the-final-frontier'));
+        $response->assertJsonPath('theme_assets.favicon_url', app(\App\Services\ThemeService::class)->faviconUrlFor('the-final-frontier'));
 
         $this->assertDatabaseHas('users', [
             'id' => $user->id,
             'theme_preference' => 'the-final-frontier',
         ]);
         $this->assertSame($frontierTheme->uuid_v7_text, $user->fresh()->preferredThemeUuid());
+    }
+
+    public function test_theme_update_json_returns_uploaded_theme_image_set_urls_when_present(): void
+    {
+        $theme = ThemeDefinition::query()->where('key', 'the-final-frontier')->firstOrFail();
+        $user = User::factory()->create([
+            'theme_preference' => 'light',
+        ]);
+
+        $favicon = ThemeImage::create([
+            'theme_definition_uuid_v7' => $theme->uuid_v7,
+            'variant_key' => ThemeImage::VARIANT_FAVICON,
+            'filename' => 'frontier.ico',
+            'mime_type' => 'image/x-icon',
+            'width' => null,
+            'height' => null,
+            'filesize_bytes' => 12,
+            'binary_blob' => 'frontier-favicon',
+            'is_active' => true,
+        ]);
+        $logo = ThemeImage::create([
+            'theme_definition_uuid_v7' => $theme->uuid_v7,
+            'variant_key' => ThemeImage::VARIANT_ICON_256,
+            'filename' => 'frontier-256.png',
+            'mime_type' => 'image/png',
+            'width' => 256,
+            'height' => 256,
+            'filesize_bytes' => 128,
+            'binary_blob' => 'frontier-logo',
+            'is_active' => true,
+        ]);
+        ThemeImage::create([
+            'theme_definition_uuid_v7' => $theme->uuid_v7,
+            'variant_key' => ThemeImage::VARIANT_ICON_32,
+            'filename' => 'frontier-32.png',
+            'mime_type' => 'image/png',
+            'width' => 32,
+            'height' => 32,
+            'filesize_bytes' => 64,
+            'binary_blob' => 'frontier-32',
+            'is_active' => true,
+        ]);
+        ThemeImage::create([
+            'theme_definition_uuid_v7' => $theme->uuid_v7,
+            'variant_key' => ThemeImage::VARIANT_ICON_180,
+            'filename' => 'frontier-180.png',
+            'mime_type' => 'image/png',
+            'width' => 180,
+            'height' => 180,
+            'filesize_bytes' => 96,
+            'binary_blob' => 'frontier-180',
+            'is_active' => true,
+        ]);
+
+        $response = $this->actingAs($user)
+            ->putJson(route('account.theme'), [
+                'theme_preference' => 'the-final-frontier',
+            ]);
+
+        $response->assertOk();
+        $response->assertJsonPath('theme_assets.favicon_url', route('theme.image', $favicon));
+        $response->assertJsonPath('theme_assets.header_logo_url', route('theme.image', $logo));
     }
 
     public function test_account_settings_page_shows_disabled_apply_button(): void

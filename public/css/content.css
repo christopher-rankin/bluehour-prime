@@ -1261,6 +1261,10 @@ p {
         contrast(1.12)
         drop-shadow(0 1px 0 rgb(255 255 255 / 0.09))
         drop-shadow(0 -1px 0 rgb(0 0 0 / 0.1));
+    transition:
+        opacity 280ms ease,
+        transform 280ms ease,
+        filter 280ms ease;
 }
 
 .archive-ghost-thumb::after {

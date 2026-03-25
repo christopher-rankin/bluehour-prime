@@ -237,7 +237,88 @@
         themeSelect.dataset.currentTheme = appliedThemeIdentifier;
         themeSelect.dataset.currentThemeKey = appliedThemeKey;
         themeSelect.value = appliedThemeIdentifier;
+        applyThemeAssets(payload && payload.theme_assets ? payload.theme_assets : null);
         applyBackgroundPayload(payload);
+    }
+
+    function applyThemeAssets(themeAssets) {
+        if (!themeAssets || typeof themeAssets !== 'object') {
+            return;
+        }
+
+        const headerLogo = document.querySelector('.header-logo-image');
+        if (headerLogo && themeAssets.header_logo_url) {
+            transitionImageSource(headerLogo, themeAssets.header_logo_url);
+        }
+
+        const archivePlaceholderLogos = Array.from(document.querySelectorAll('.archive-ghost-thumb-logo'));
+        archivePlaceholderLogos.forEach(function (image) {
+            if (themeAssets.archive_placeholder_logo_url) {
+                transitionImageSource(image, themeAssets.archive_placeholder_logo_url);
+            }
+        });
+
+        const faviconLink = document.querySelector('link[rel="icon"][sizes="any"]');
+        if (faviconLink && themeAssets.favicon_url) {
+            faviconLink.href = themeAssets.favicon_url;
+            if (themeAssets.favicon_mime_type) {
+                faviconLink.type = themeAssets.favicon_mime_type;
+            }
+        }
+
+        const favicon32Link = document.querySelector('link[rel="icon"][sizes="32x32"]');
+        if (favicon32Link && themeAssets.favicon_32_url) {
+            favicon32Link.href = themeAssets.favicon_32_url;
+            if (themeAssets.favicon_32_mime_type) {
+                favicon32Link.type = themeAssets.favicon_32_mime_type;
+            }
+        }
+
+        const appleTouchIconLink = document.querySelector('link[rel="apple-touch-icon"][sizes="180x180"]');
+        if (appleTouchIconLink && themeAssets.apple_touch_icon_url) {
+            appleTouchIconLink.href = themeAssets.apple_touch_icon_url;
+        }
+    }
+
+    function transitionImageSource(image, nextSrc) {
+        if (!image || !nextSrc) {
+            return;
+        }
+
+        const currentSrc = image.currentSrc || image.src || '';
+        if (currentSrc === nextSrc) {
+            return;
+        }
+
+        const preloadImage = new Image();
+        let swapped = false;
+
+        const applySwap = function () {
+            if (swapped) {
+                return;
+            }
+
+            swapped = true;
+            image.classList.add('is-theme-logo-fading');
+
+            window.setTimeout(function () {
+                image.src = nextSrc;
+
+                window.requestAnimationFrame(function () {
+                    window.requestAnimationFrame(function () {
+                        image.classList.remove('is-theme-logo-fading');
+                    });
+                });
+            }, 180);
+        };
+
+        preloadImage.addEventListener('load', applySwap, { once: true });
+        preloadImage.addEventListener('error', applySwap, { once: true });
+        preloadImage.src = nextSrc;
+
+        if (preloadImage.complete) {
+            applySwap();
+        }
     }
 
     function requestJson(url, payload, defaultMessage) {

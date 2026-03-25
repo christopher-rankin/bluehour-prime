@@ -249,6 +249,7 @@ class AccountController extends Controller
                 'theme_preference' => $resolvedThemeUuid ?? $resolvedThemeKey,
                 'theme_key' => $resolvedThemeKey,
                 'theme_uuid_v7' => $resolvedThemeUuid,
+                'theme_assets' => $this->themeAssetPayload($resolvedThemeKey),
                 'theme_background_texture' => $backgroundPayload['theme_background_texture'],
                 'background_source' => $backgroundPayload['background_source'],
                 'background_image_url' => $backgroundPayload['background_image_url'],
@@ -783,6 +784,19 @@ class AccountController extends Controller
         }
 
         abort(404);
+    }
+
+    private function themeAssetPayload(?string $themeKey): array
+    {
+        return [
+            'header_logo_url' => $this->themeService->headerLogoUrlFor($themeKey),
+            'archive_placeholder_logo_url' => $this->themeService->archivePlaceholderLogoUrlFor($themeKey),
+            'favicon_url' => $this->themeService->faviconUrlFor($themeKey),
+            'favicon_mime_type' => $this->themeService->themeImageMimeTypeFor($themeKey, \App\Models\ThemeImage::VARIANT_FAVICON),
+            'favicon_32_url' => $this->themeService->themeImageUrlFor($themeKey, \App\Models\ThemeImage::VARIANT_ICON_32),
+            'favicon_32_mime_type' => $this->themeService->themeImageMimeTypeFor($themeKey, \App\Models\ThemeImage::VARIANT_ICON_32),
+            'apple_touch_icon_url' => $this->themeService->appleTouchIconUrlFor($themeKey),
+        ];
     }
 
     private function preservesBackgroundImageTransparency(Image $image): bool
