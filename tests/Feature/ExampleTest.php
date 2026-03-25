@@ -1046,6 +1046,21 @@ class ExampleTest extends TestCase
             'label' => 'Archive Contact Sheet',
         ]);
         $this->assertDatabaseHas('widget_card_styles', [
+            'widget_type' => 'archive_selector',
+            'slug' => 'landscape-4x3',
+            'label' => '4:3 Landscape',
+        ]);
+        $this->assertDatabaseHas('widget_card_styles', [
+            'widget_type' => 'archive_selector',
+            'slug' => 'landscape-9x16',
+            'label' => '16:9 Landscape',
+        ]);
+        $this->assertDatabaseHas('widget_card_styles', [
+            'widget_type' => 'archive_selector',
+            'slug' => 'portrait-3x4',
+            'label' => '3:4 Portrait',
+        ]);
+        $this->assertDatabaseHas('widget_card_styles', [
             'widget_type' => 'recent_uploads',
             'slug' => 'image-only',
             'label' => 'Image only',

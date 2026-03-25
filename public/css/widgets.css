@@ -1380,6 +1380,47 @@
     align-content: start;
 }
 
+.dash-widget[data-widget-type="archive_selector"][data-card-style="landscape-4x3"] .archive-selector-list,
+.dash-widget[data-widget-type="archive_selector"][data-card-style="landscape-9x16"] .archive-selector-list,
+.dash-widget[data-widget-type="archive_selector"][data-card-style="portrait-3x4"] .archive-selector-list {
+    grid-template-columns: repeat(auto-fit, minmax(var(--archive-selector-grid-min-width), 1fr));
+    gap: 0.7rem;
+}
+
+.dash-widget[data-widget-type="archive_selector"][data-card-style="landscape-4x3"] .archive-selector-item,
+.dash-widget[data-widget-type="archive_selector"][data-card-style="landscape-9x16"] .archive-selector-item,
+.dash-widget[data-widget-type="archive_selector"][data-card-style="portrait-3x4"] .archive-selector-item {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 0.55rem;
+    height: 100%;
+}
+
+.dash-widget[data-widget-type="archive_selector"][data-card-style="landscape-4x3"] .archive-selector-thumb,
+.dash-widget[data-widget-type="archive_selector"][data-card-style="landscape-9x16"] .archive-selector-thumb,
+.dash-widget[data-widget-type="archive_selector"][data-card-style="portrait-3x4"] .archive-selector-thumb {
+    width: 100%;
+    height: auto;
+}
+
+.dash-widget[data-widget-type="archive_selector"][data-card-style="landscape-4x3"] .archive-selector-thumb {
+    aspect-ratio: 4 / 3;
+}
+
+.dash-widget[data-widget-type="archive_selector"][data-card-style="landscape-9x16"] .archive-selector-thumb {
+    aspect-ratio: 16 / 9;
+}
+
+.dash-widget[data-widget-type="archive_selector"][data-card-style="portrait-3x4"] .archive-selector-thumb {
+    aspect-ratio: 3 / 4;
+}
+
+.dash-widget[data-widget-type="archive_selector"][data-card-style="landscape-4x3"] .archive-selector-name,
+.dash-widget[data-widget-type="archive_selector"][data-card-style="landscape-9x16"] .archive-selector-name,
+.dash-widget[data-widget-type="archive_selector"][data-card-style="portrait-3x4"] .archive-selector-name {
+    white-space: normal;
+}
+
 .image-inspector-empty {
     padding: 0.2rem 0;
 }
