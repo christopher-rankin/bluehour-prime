@@ -248,6 +248,7 @@ class ExampleTest extends TestCase
         $response->assertSee('value="archive_selector"', false);
         $response->assertSee('value="image_inspector"', false);
         $response->assertSee('value="my_images_grid"', false);
+        $response->assertSee('Open Archive Selector widget settings', false);
         $response->assertSee('data-page-widget="archive-selector"', false);
         $response->assertSee('data-page-widget="image-grid"', false);
         $response->assertSee('data-page-widget="image-inspector"', false);
@@ -871,6 +872,36 @@ class ExampleTest extends TestCase
         ]);
     }
 
+    public function test_user_can_save_archive_selector_widget_settings_for_my_images_page(): void
+    {
+        $user = User::factory()->create();
+
+        $style = WidgetCardStyle::where('widget_type', 'archive_selector')
+            ->where('slug', 'archive-contact-sheet')
+            ->firstOrFail();
+
+        $response = $this->actingAs($user)->putJson(route('library.widget.settings', ['widgetId' => 'archive_selector-1']), [
+            'style_slug' => 'archive-contact-sheet',
+            'settings' => [
+                'card_size' => 'l',
+                'show_shadow' => true,
+            ],
+        ]);
+
+        $response->assertOk();
+        $response->assertJsonPath('preference.style_slug', 'archive-contact-sheet');
+        $response->assertJsonPath('preference.settings.card_size', 'l');
+        $response->assertJsonPath('preference.settings.show_shadow', true);
+
+        $this->assertDatabaseHas('home_widget_preferences', [
+            'user_id' => $user->id,
+            'page_key' => 'my_images',
+            'widget_id' => 'archive_selector-1',
+            'widget_type' => 'archive_selector',
+            'widget_card_style_id' => $style->id,
+        ]);
+    }
+
     public function test_widget_preferences_are_scoped_by_page(): void
     {
         $user = User::factory()->create();
@@ -998,6 +1029,21 @@ class ExampleTest extends TestCase
             'widget_type' => 'recent_uploads',
             'slug' => 'image-poster',
             'label' => 'Image Poster',
+        ]);
+        $this->assertDatabaseHas('widget_card_styles', [
+            'widget_type' => 'archive_selector',
+            'slug' => 'archive-strip',
+            'label' => 'Archive Strip',
+        ]);
+        $this->assertDatabaseHas('widget_card_styles', [
+            'widget_type' => 'archive_selector',
+            'slug' => 'archive-panel',
+            'label' => 'Archive Panel',
+        ]);
+        $this->assertDatabaseHas('widget_card_styles', [
+            'widget_type' => 'archive_selector',
+            'slug' => 'archive-contact-sheet',
+            'label' => 'Archive Contact Sheet',
         ]);
         $this->assertDatabaseHas('widget_card_styles', [
             'widget_type' => 'recent_uploads',

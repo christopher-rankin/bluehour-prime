@@ -1616,6 +1616,7 @@
 
     function widgetSupportsImmediateStyleApply(widgetType) {
         return widgetType === 'archive_viewer'
+            || widgetType === 'archive_selector'
             || widgetType === 'archive_updates'
             || widgetType === 'recent_uploads'
             || widgetType === 'image_of_day';
@@ -1731,6 +1732,23 @@
             };
         }
 
+        if (widgetType === 'archive_selector') {
+            return {
+                fields: {
+                    style: true,
+                    cardSize: true,
+                    gallery: false,
+                    titleMode: false,
+                    customTitle: false,
+                    recentDays: false,
+                    imageScope: false,
+                    archiveSource: false,
+                    shadow: true,
+                },
+                hasDeferredApply: false,
+            };
+        }
+
         return {
             fields: {
                 style: false,
@@ -1830,6 +1848,7 @@
         }
 
         return {
+            card_size: normalizedWidgetCardSize(settings?.card_size),
             show_shadow: normalizedWidgetShadowSetting(settings?.show_shadow),
         };
     }

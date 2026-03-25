@@ -116,7 +116,7 @@ class DashboardService
             'minW' => 10,
             'minH' => 14,
             'order' => 35,
-            'has_settings' => false,
+            'has_settings' => true,
             'has_refresh' => false,
             'single_instance' => true,
         ],
