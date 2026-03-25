@@ -5,10 +5,13 @@ namespace Tests\Feature;
 use App\Models\ThemeBackgroundAsset;
 use App\Models\ThemeDefinition;
 use App\Models\Image;
+use App\Models\ThemeImage;
 use App\Models\User;
+use App\Services\ThemeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
+use ZipArchive;
 
 class AdminThemeManagementTest extends TestCase
 {
@@ -38,6 +41,8 @@ class AdminThemeManagementTest extends TestCase
             ->assertSee('Background Texture')
             ->assertSee('Background Image Presets')
             ->assertSee('Save Current as Preset')
+            ->assertSee('Theme Image Set')
+            ->assertSee('Upload Theme Image Set')
             ->assertSee('theme-editor-live-preview-logo', false)
             ->assertSee('theme-editor-live-preview-photo-card--seven', false)
             ->assertSee('data-theme-preview-tooltip-box', false)
@@ -241,5 +246,130 @@ class AdminThemeManagementTest extends TestCase
         $this->assertNull($theme->theme_background_asset_id);
         $this->assertNull($theme->theme_background_asset_uuid_v7);
         $this->assertDatabaseMissing('theme_background_assets', ['id' => $asset->id]);
+    }
+
+    public function test_admin_can_upload_theme_image_set_and_active_theme_uses_it(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $defaultThemeKey = app(ThemeService::class)->defaultThemeKey();
+        $theme = ThemeDefinition::query()->where('key', $defaultThemeKey)->firstOrFail();
+
+        $response = $this->actingAs($admin)->post(route('admin.themes.image-set.store', $theme), [
+            'theme_image_zip' => $this->themeImageSetZipUpload(),
+        ]);
+
+        $response->assertRedirect(route('admin.themes.edit', $theme));
+
+        $themeImages = ThemeImage::query()
+            ->where('theme_definition_uuid_v7', $theme->uuid_v7)
+            ->get()
+            ->keyBy('variant_key');
+
+        $this->assertCount(count(ThemeImage::requiredVariantKeys()), $themeImages);
+        $this->assertArrayHasKey(ThemeImage::VARIANT_FAVICON, $themeImages->all());
+        $this->assertArrayHasKey(ThemeImage::VARIANT_ICON_256, $themeImages->all());
+
+        $this->assertSame(
+            route('theme.image', $themeImages[ThemeImage::VARIANT_FAVICON]),
+            app(ThemeService::class)->faviconUrlFor($theme->key)
+        );
+        $this->assertSame(
+            route('theme.image', $themeImages[ThemeImage::VARIANT_ICON_256]),
+            app(ThemeService::class)->headerLogoUrlFor($theme->key)
+        );
+
+        $response = $this->actingAs($admin)->get(route('admin.themes.edit', $theme));
+
+        $response->assertOk();
+        $response->assertSee(route('theme.image', $themeImages[ThemeImage::VARIANT_ICON_256]), false);
+    }
+
+    public function test_theme_image_set_upload_reports_missing_required_images(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $theme = ThemeDefinition::query()->firstOrFail();
+
+        $response = $this->actingAs($admin)
+            ->from(route('admin.themes.edit', $theme))
+            ->post(route('admin.themes.image-set.store', $theme), [
+                'theme_image_zip' => $this->themeImageSetZipUpload([ThemeImage::VARIANT_ICON_512]),
+            ]);
+
+        $response->assertRedirect(route('admin.themes.edit', $theme));
+        $response->assertSessionHasErrors('theme_image_zip');
+        $this->assertDatabaseCount('theme_images', 0);
+
+        $this->actingAs($admin)
+            ->followingRedirects()
+            ->post(route('admin.themes.image-set.store', $theme), [
+                'theme_image_zip' => $this->themeImageSetZipUpload([ThemeImage::VARIANT_ICON_512]),
+            ])
+            ->assertSee('512x512 image');
+    }
+
+    private function themeImageSetZipUpload(array $skipVariantKeys = []): UploadedFile
+    {
+        $path = tempnam(sys_get_temp_dir(), 'theme-image-set');
+        if ($path === false) {
+            throw new \RuntimeException('Unable to create a temporary zip file for testing.');
+        }
+
+        $zipPath = $path.'.zip';
+        rename($path, $zipPath);
+
+        $this->beforeApplicationDestroyed(static function () use ($zipPath): void {
+            @unlink($zipPath);
+        });
+
+        $zip = new ZipArchive();
+        $result = $zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+        if ($result !== true) {
+            throw new \RuntimeException('Unable to open a temporary zip file for testing.');
+        }
+
+        foreach (ThemeImage::variantDefinitions() as $variantKey => $variant) {
+            if (in_array($variantKey, $skipVariantKeys, true)) {
+                continue;
+            }
+
+            if ($variantKey === ThemeImage::VARIANT_FAVICON) {
+                $zip->addFromString('favicon.ico', 'theme-favicon');
+                continue;
+            }
+
+            $zip->addFromString(
+                $variant['label'].'.png',
+                $this->pngBytes((int) $variant['width'], (int) $variant['height'])
+            );
+        }
+
+        $zip->close();
+
+        return new UploadedFile($zipPath, 'theme-image-set.zip', 'application/zip', null, true);
+    }
+
+    private function pngBytes(int $width, int $height): string
+    {
+        $image = imagecreatetruecolor($width, $height);
+        if ($image === false) {
+            throw new \RuntimeException('Unable to create a test image.');
+        }
+
+        $background = imagecolorallocate($image, 56, 88, 124);
+        $highlight = imagecolorallocate($image, 220, 228, 240);
+        imagefill($image, 0, 0, $background);
+        imageline($image, 0, 0, $width - 1, $height - 1, $highlight);
+        imageline($image, $width - 1, 0, 0, $height - 1, $highlight);
+
+        ob_start();
+        imagepng($image);
+        $png = ob_get_clean();
+        imagedestroy($image);
+
+        if (! is_string($png) || $png === '') {
+            throw new \RuntimeException('Unable to encode a test image.');
+        }
+
+        return $png;
     }
 }

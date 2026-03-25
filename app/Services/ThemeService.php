@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\ThemeImage;
 use App\Models\ThemeDefinition;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
@@ -131,6 +132,58 @@ class ThemeService
             : null;
     }
 
+    public function themeImageSetFor(?string $themeKey): array
+    {
+        $definition = $this->definitionFor($themeKey);
+        $images = $definition['theme_images'] ?? null;
+
+        return is_array($images)
+            ? $images
+            : [];
+    }
+
+    public function themeImageUrlFor(?string $themeKey, string $variantKey): string
+    {
+        $image = $this->themeImageSetFor($themeKey)[$variantKey] ?? null;
+
+        if (is_array($image) && filled($image['url'] ?? null)) {
+            return (string) $image['url'];
+        }
+
+        return asset($this->fallbackThemeImagePath($variantKey));
+    }
+
+    public function themeImageMimeTypeFor(?string $themeKey, string $variantKey): string
+    {
+        $image = $this->themeImageSetFor($themeKey)[$variantKey] ?? null;
+
+        if (is_array($image) && filled($image['mime_type'] ?? null)) {
+            return (string) $image['mime_type'];
+        }
+
+        return $this->fallbackThemeImageMimeType($variantKey);
+    }
+
+    public function headerLogoUrlFor(?string $themeKey): string
+    {
+        return $this->themeImageUrlFor($themeKey, ThemeImage::VARIANT_ICON_256);
+    }
+
+    public function archivePlaceholderLogoUrlFor(?string $themeKey): string
+    {
+        return $this->themeImageUrlFor($themeKey, ThemeImage::VARIANT_ICON_256);
+    }
+
+    public function appleTouchIconUrlFor(?string $themeKey): string
+    {
+        return $this->themeImageUrlFor($themeKey, ThemeImage::VARIANT_ICON_180);
+    }
+
+    public function faviconUrlFor(?string $themeKey): string
+    {
+        return $this->themeImageUrlFor($themeKey, ThemeImage::VARIANT_FAVICON);
+    }
+
     public function definitionFor(?string $themeKey): array
     {
         $definitions = $this->definitions();
@@ -147,11 +200,17 @@ class ThemeService
             return collect($this->fallbackDefinitions());
         }
 
-        $definitions = ThemeDefinition::query()
+        $query = ThemeDefinition::query()
             ->with('backgroundAsset.image')
             ->where('is_active', true)
             ->orderBy('sort_order')
-            ->orderBy('label')
+            ->orderBy('label');
+
+        if (Schema::hasTable('theme_images')) {
+            $query->with('themeImages');
+        }
+
+        $definitions = $query
             ->get()
             ->mapWithKeys(fn (ThemeDefinition $theme): array => [
                 $theme->key => [
@@ -159,6 +218,7 @@ class ThemeService
                     'label' => $theme->label,
                     'background_texture' => $theme->background_texture,
                     'background_asset' => $this->normalizedBackgroundAsset($theme),
+                    'theme_images' => $this->normalizedThemeImages($theme),
                     'tokens' => is_array($theme->tokens) ? $theme->tokens : [],
                 ],
             ]);
@@ -193,6 +253,50 @@ class ThemeService
             'position_y_percent' => (float) ($asset->position_y_percent ?? 50),
             'opacity' => (float) ($asset->opacity ?? 1),
         ];
+    }
+
+    private function normalizedThemeImages(ThemeDefinition $theme): array
+    {
+        if (! Schema::hasTable('theme_images')) {
+            return [];
+        }
+
+        return $theme->themeImages
+            ->filter(fn (ThemeImage $image): bool => (bool) $image->is_active)
+            ->mapWithKeys(fn (ThemeImage $image): array => [
+                $image->variant_key => [[
+                    'url' => route('theme.image', $image),
+                    'mime_type' => (string) ($image->mime_type ?: $this->fallbackThemeImageMimeType($image->variant_key)),
+                    'filename' => $image->filename,
+                    'width' => $image->width,
+                    'height' => $image->height,
+                ]],
+            ])
+            ->map(fn (array $items): array => $items[0])
+            ->all();
+    }
+
+    private function fallbackThemeImagePath(string $variantKey): string
+    {
+        return match ($variantKey) {
+            ThemeImage::VARIANT_FAVICON => 'images/bluehour_atlas_icon/favicon.ico',
+            ThemeImage::VARIANT_ICON_32 => 'images/bluehour_atlas_icon/bluehour_atlas_32.png',
+            ThemeImage::VARIANT_ICON_64 => 'images/bluehour_atlas_icon/bluehour_atlas_64.png',
+            ThemeImage::VARIANT_ICON_128 => 'images/bluehour_atlas_icon/bluehour_atlas_128.png',
+            ThemeImage::VARIANT_ICON_180 => 'images/bluehour_atlas_icon/bluehour_atlas_180.png',
+            ThemeImage::VARIANT_ICON_192 => 'images/bluehour_atlas_icon/bluehour_atlas_192.png',
+            ThemeImage::VARIANT_ICON_256 => 'images/bluehour_atlas_icon/bluehour_atlas_256.png',
+            ThemeImage::VARIANT_ICON_512 => 'images/bluehour_atlas_icon/bluehour_atlas_512.png',
+            ThemeImage::VARIANT_ICON_1024 => 'images/bluehour_atlas_icon/bluehour_atlas_1024.png',
+            default => 'images/bluehour_atlas_icon/bluehour_atlas_256.png',
+        };
+    }
+
+    private function fallbackThemeImageMimeType(string $variantKey): string
+    {
+        return $variantKey === ThemeImage::VARIANT_FAVICON
+            ? 'image/x-icon'
+            : 'image/png';
     }
 
     private function fallbackDefinitions(): array

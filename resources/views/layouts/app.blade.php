@@ -11,6 +11,12 @@
     $activeBackgroundSource = 'none';
     $themeBackgroundTexture = null;
     $activeBackgroundImageStyle = [];
+    $headerLogoUrl = $themeService->headerLogoUrlFor($activeTheme);
+    $faviconUrl = $themeService->faviconUrlFor($activeTheme);
+    $faviconMimeType = $themeService->themeImageMimeTypeFor($activeTheme, \App\Models\ThemeImage::VARIANT_FAVICON);
+    $favicon32Url = $themeService->themeImageUrlFor($activeTheme, \App\Models\ThemeImage::VARIANT_ICON_32);
+    $favicon32MimeType = $themeService->themeImageMimeTypeFor($activeTheme, \App\Models\ThemeImage::VARIANT_ICON_32);
+    $appleTouchIconUrl = $themeService->appleTouchIconUrlFor($activeTheme);
 
     $route = request()->route();
     $routeName = $route?->getName() ?? '';
@@ -164,9 +170,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $fullPageTitle }}</title>
-    <link rel="icon" href="{{ asset('images/bluehour_atlas_icon/favicon.ico') }}" sizes="any">
-    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/bluehour_atlas_icon/bluehour_atlas_32.png') }}">
-    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/bluehour_atlas_icon/bluehour_atlas_180.png') }}">
+    <link rel="icon" href="{{ $faviconUrl }}" sizes="any" type="{{ $faviconMimeType }}">
+    <link rel="icon" type="{{ $favicon32MimeType }}" sizes="32x32" href="{{ $favicon32Url }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ $appleTouchIconUrl }}">
     <style>
         @include('layouts.theme-vars')
     </style>
@@ -197,7 +203,7 @@
         <a class="header-logo-link" href="{{ route('home') }}" aria-label="Bluehour Atlas Home" title="Bluehour Atlas">
             <img
                 class="header-logo-image"
-                src="{{ asset('images/bluehour_atlas_icon/bluehour_atlas_256.png') }}"
+                src="{{ $headerLogoUrl }}"
                 alt="Bluehour Atlas icon"
             >
         </a>

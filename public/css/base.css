@@ -1349,14 +1349,14 @@ body.is-dashboard-edit-mode .content-shell {
 
 .dash-widget[data-widget-shadow="true"] {
     box-shadow:
-        var(--widget-drop-shadow, 0 16px 34px rgb(var(--shadow-rgb, 5 4 16) / 0.34), 0 0 24px rgb(255 255 255 / 0.07)),
+        var(--widget-drop-shadow, 0 18px 42px rgb(var(--shadow-rgb, 5 4 16) / 0.34), 0 0 32px rgb(255 255 255 / 0.07)),
         var(--widget-border-glow-shadow);
 }
 
 .dash-widget.is-dash-active {
     z-index: 5;
     box-shadow:
-        var(--widget-drop-shadow-strong, 0 18px 40px rgb(var(--shadow-rgb, 5 4 16) / 0.42), 0 0 28px rgb(255 255 255 / 0.1)),
+        var(--widget-drop-shadow-strong, 0 22px 54px rgb(var(--shadow-rgb, 5 4 16) / 0.42), 0 0 36px rgb(255 255 255 / 0.1)),
         var(--widget-border-glow-shadow-strong);
 }
 

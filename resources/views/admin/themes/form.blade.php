@@ -16,6 +16,7 @@
 
 @section('content')
 @php
+    $themeService = app(\App\Services\ThemeService::class);
     $previewTokens = [
         'bg' => ['label' => 'Site Backdrop', 'description' => 'The deep site backdrop behind the main page surfaces.'],
         'bg-glow' => ['label' => 'Ambient Glow', 'description' => 'The ambient glow tone used in textured and atmospheric surfaces.'],
@@ -70,7 +71,7 @@
     };
 
     $themeName = old('label', $theme->label);
-    $previewLogoUrl = asset('images/bluehour_atlas_icon/bluehour_atlas_256.png');
+    $previewLogoUrl = $themeService->headerLogoUrlFor($theme->key);
     $selectedBackgroundTexture = old('background_texture', $theme->background_texture);
     $selectedBackgroundAsset = old('theme_background_asset_uuid_v7', $theme->backgroundAsset?->uuid_v7_text);
     $selectedBackgroundAssetRecord = $backgroundAssets->first(
@@ -81,6 +82,7 @@
     $selectedBackgroundAssetPositionX = old('background_asset_position_x_percent', (string) min(100, max(0, (float) ($selectedBackgroundAssetRecord?->position_x_percent ?? 50))));
     $selectedBackgroundAssetPositionY = old('background_asset_position_y_percent', (string) min(100, max(0, (float) ($selectedBackgroundAssetRecord?->position_y_percent ?? 50))));
     $selectedBackgroundAssetOpacity = old('background_asset_opacity', (string) min(100, max(0, round(((float) ($selectedBackgroundAssetRecord?->opacity ?? 1)) * 100))));
+    $themeImagesByVariant = $theme->themeImages->keyBy('variant_key');
 @endphp
 <section class="form-shell account-settings-shell theme-editor-shell">
     <div class="section-head">
@@ -575,6 +577,48 @@
                         <button type="submit" form="theme-background-upload-form">Upload Background Image Preset</button>
                     </fieldset>
                 </section>
+
+                <section class="panel">
+                    <h2>Theme Image Set</h2>
+                    <p class="meta">Upload a zip that includes a favicon plus one image at each required resolution. Bluehour scans the archive before saving anything.</p>
+
+                    <div class="theme-image-set-grid">
+                        @foreach ($themeImageVariants as $variantKey => $variant)
+                            @php
+                                $themeImage = $themeImagesByVariant->get($variantKey);
+                                $imageUrl = $themeImage ? route('theme.image', $themeImage) : null;
+                            @endphp
+                            <article class="theme-image-set-card">
+                                <div class="theme-image-set-thumb-shell">
+                                    @if ($imageUrl && $variantKey !== \App\Models\ThemeImage::VARIANT_FAVICON)
+                                        <img class="theme-image-set-thumb" src="{{ $imageUrl }}" alt="{{ $variant['label'] }} preview">
+                                    @elseif ($imageUrl)
+                                        <div class="theme-image-set-favicon-chip">ICO</div>
+                                    @else
+                                        <div class="theme-image-set-empty">Missing</div>
+                                    @endif
+                                </div>
+                                <div class="theme-image-set-meta">
+                                    <strong>{{ $variant['label'] }}</strong>
+                                    <span>{{ $variant['description'] }}</span>
+                                    @if ($themeImage)
+                                        <span>{{ $themeImage->filename }}</span>
+                                    @endif
+                                </div>
+                            </article>
+                        @endforeach
+                    </div>
+
+                    <fieldset class="theme-token-fieldset">
+                        <legend>Upload Theme Image Set</legend>
+                        <label>
+                            Theme image zip
+                            <input type="file" name="theme_image_zip" form="theme-image-set-upload-form" accept=".zip,application/zip" required>
+                        </label>
+                        <p class="meta">Required contents: favicon.ico, 32x32, 64x64, 128x128, 180x180, 192x192, 256x256, 512x512, and 1024x1024.</p>
+                        <button type="submit" form="theme-image-set-upload-form">Upload Theme Image Set</button>
+                    </fieldset>
+                </section>
             </div>
         </div>
 
@@ -594,6 +638,16 @@
         <input type="hidden" name="preset_position_x_percent" value="{{ $selectedBackgroundAssetPositionX }}" data-theme-background-preset-position-x>
         <input type="hidden" name="preset_position_y_percent" value="{{ $selectedBackgroundAssetPositionY }}" data-theme-background-preset-position-y>
         <input type="hidden" name="preset_opacity" value="{{ $selectedBackgroundAssetOpacity }}" data-theme-background-preset-opacity>
+    </form>
+
+    <form
+        id="theme-image-set-upload-form"
+        method="post"
+        action="{{ route('admin.themes.image-set.store', $theme) }}"
+        enctype="multipart/form-data"
+        style="display: none;"
+    >
+        @csrf
     </form>
 
     <form

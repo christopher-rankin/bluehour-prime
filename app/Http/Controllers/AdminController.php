@@ -8,6 +8,7 @@ use App\Models\Image;
 use App\Models\ImageVariant;
 use App\Models\ThemeBackgroundAsset;
 use App\Models\ThemeDefinition;
+use App\Models\ThemeImage;
 use App\Models\User;
 use App\Services\DashboardService;
 use App\Services\ImageService;
@@ -17,6 +18,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use ZipArchive;
 
 class AdminController extends Controller
 {
@@ -146,7 +148,7 @@ class AdminController extends Controller
     {
         return view('admin.themes.index', [
             'themes' => ThemeDefinition::query()
-                ->with('backgroundAsset.image')
+                ->with(['backgroundAsset.image', 'themeImages'])
                 ->orderBy('sort_order')
                 ->orderBy('label')
                 ->get(),
@@ -189,7 +191,7 @@ class AdminController extends Controller
     public function editTheme(ThemeDefinition $theme)
     {
         return view('admin.themes.form', [
-            'theme' => $theme->load('backgroundAsset.image'),
+            'theme' => $theme->load(['backgroundAsset.image', 'themeImages']),
             'tokenKeys' => $this->themeTokenKeys($theme),
             'backgroundTextures' => $this->backgroundTextureOptions(),
             'backgroundAssets' => ThemeBackgroundAsset::query()
@@ -197,6 +199,7 @@ class AdminController extends Controller
                 ->where('theme_definition_uuid_v7', $theme->uuid_v7)
                 ->orderBy('label')
                 ->get(),
+            'themeImageVariants' => ThemeImage::variantDefinitions(),
         ]);
     }
 
@@ -312,6 +315,52 @@ class AdminController extends Controller
         return redirect()
             ->route('admin.themes.edit', $theme->fresh())
             ->with('status', 'Background asset uploaded.');
+    }
+
+    public function uploadThemeImageSet(Request $request, ThemeDefinition $theme)
+    {
+        $data = $request->validate([
+            'theme_image_zip' => ['required', 'file', 'max:51200', 'mimes:zip'],
+        ]);
+
+        $file = $request->file('theme_image_zip');
+        if (! $file instanceof UploadedFile) {
+            return redirect()
+                ->route('admin.themes.edit', $theme)
+                ->withErrors(['theme_image_zip' => 'Please choose a zip file to upload.']);
+        }
+
+        try {
+            $variantPayloads = $this->themeImagePayloadsFromZip($file);
+        } catch (\RuntimeException $exception) {
+            return redirect()
+                ->route('admin.themes.edit', $theme)
+                ->withErrors(['theme_image_zip' => $exception->getMessage()]);
+        }
+
+        DB::transaction(function () use ($theme, $variantPayloads): void {
+            foreach ($variantPayloads as $variantKey => $payload) {
+                ThemeImage::query()->updateOrCreate(
+                    [
+                        'theme_definition_uuid_v7' => $theme->uuid_v7,
+                        'variant_key' => $variantKey,
+                    ],
+                    [
+                        'filename' => $payload['filename'],
+                        'mime_type' => $payload['mime_type'],
+                        'width' => $payload['width'],
+                        'height' => $payload['height'],
+                        'filesize_bytes' => $payload['filesize_bytes'],
+                        'binary_blob' => $payload['binary_blob'],
+                        'is_active' => true,
+                    ]
+                );
+            }
+        });
+
+        return redirect()
+            ->route('admin.themes.edit', $theme->fresh())
+            ->with('status', 'Theme image set uploaded.');
     }
 
     public function storeThemeBackgroundPreset(Request $request, ThemeDefinition $theme)
@@ -580,5 +629,110 @@ class AdminController extends Controller
         }
 
         return $candidate;
+    }
+
+    private function themeImagePayloadsFromZip(UploadedFile $file): array
+    {
+        $zip = new ZipArchive();
+        $openResult = $zip->open($file->getRealPath());
+        if ($openResult !== true) {
+            throw new \RuntimeException('Bluehour could not open that zip file. Please try exporting it again.');
+        }
+
+        $definitions = ThemeImage::variantDefinitions();
+        $payloads = [];
+
+        try {
+            for ($index = 0; $index < $zip->numFiles; $index++) {
+                $entryName = (string) $zip->getNameIndex($index);
+                if ($entryName === '' || str_ends_with($entryName, '/')) {
+                    continue;
+                }
+
+                $contents = $zip->getFromIndex($index);
+                if (! is_string($contents) || $contents === '') {
+                    continue;
+                }
+
+                $filename = pathinfo($entryName, PATHINFO_BASENAME);
+                $extension = strtolower((string) pathinfo($filename, PATHINFO_EXTENSION));
+
+                if ($extension === 'ico' && ! isset($payloads[ThemeImage::VARIANT_FAVICON])) {
+                    $payloads[ThemeImage::VARIANT_FAVICON] = [
+                        'filename' => $filename,
+                        'mime_type' => 'image/x-icon',
+                        'width' => null,
+                        'height' => null,
+                        'filesize_bytes' => strlen($contents),
+                        'binary_blob' => $contents,
+                    ];
+
+                    continue;
+                }
+
+                if (! in_array($extension, ['png', 'jpg', 'jpeg', 'webp'], true)) {
+                    continue;
+                }
+
+                $dimensions = @getimagesizefromstring($contents);
+                if (! is_array($dimensions)) {
+                    continue;
+                }
+
+                $width = isset($dimensions[0]) ? (int) $dimensions[0] : null;
+                $height = isset($dimensions[1]) ? (int) $dimensions[1] : null;
+                if (! $width || ! $height) {
+                    continue;
+                }
+
+                foreach ($definitions as $variantKey => $definition) {
+                    if ($variantKey === ThemeImage::VARIANT_FAVICON || isset($payloads[$variantKey])) {
+                        continue;
+                    }
+
+                    if ((int) ($definition['width'] ?? 0) !== $width || (int) ($definition['height'] ?? 0) !== $height) {
+                        continue;
+                    }
+
+                    $payloads[$variantKey] = [
+                        'filename' => $filename,
+                        'mime_type' => (string) ($dimensions['mime'] ?? $this->mimeTypeForThemeImageExtension($extension)),
+                        'width' => $width,
+                        'height' => $height,
+                        'filesize_bytes' => strlen($contents),
+                        'binary_blob' => $contents,
+                    ];
+
+                    break;
+                }
+            }
+        } finally {
+            $zip->close();
+        }
+
+        $missing = collect($definitions)
+            ->reject(fn (array $definition, string $variantKey): bool => isset($payloads[$variantKey]))
+            ->map(fn (array $definition): string => (string) $definition['description'])
+            ->values()
+            ->all();
+
+        if ($missing !== []) {
+            throw new \RuntimeException(
+                'Theme image sets must include '.implode(', ', $missing).'.'
+            );
+        }
+
+        return $payloads;
+    }
+
+    private function mimeTypeForThemeImageExtension(string $extension): string
+    {
+        return match ($extension) {
+            'png' => 'image/png',
+            'jpg', 'jpeg' => 'image/jpeg',
+            'webp' => 'image/webp',
+            'ico' => 'image/x-icon',
+            default => 'application/octet-stream',
+        };
     }
 }

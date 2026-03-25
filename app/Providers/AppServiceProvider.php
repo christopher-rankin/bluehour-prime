@@ -17,6 +17,7 @@ use App\Models\StarRating;
 use App\Models\Tag;
 use App\Models\ThemeBackgroundAsset;
 use App\Models\ThemeDefinition;
+use App\Models\ThemeImage;
 use App\Models\User;
 use App\Models\WidgetCardStyle;
 use App\Models\ImageTagAssignment;
@@ -44,6 +45,7 @@ class AppServiceProvider extends ServiceProvider
         HomeWidgetPreference::class,
         ThemeBackgroundAsset::class,
         ThemeDefinition::class,
+        ThemeImage::class,
         Tag::class,
         ImageTagAssignment::class,
     ];

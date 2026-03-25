@@ -3,6 +3,7 @@
 @section('title', 'Themes')
 
 @section('content')
+@php($themeService = app(\App\Services\ThemeService::class))
 <section>
     <div class="section-head">
         <h1>Theme Editor</h1>
@@ -18,7 +19,7 @@
                         class="theme-editor-card-preview"
                         style="--theme-preview-page-bg: {{ $theme->tokens['page-bg'] ?? '#111111' }}; --theme-preview-header-bg: {{ $theme->tokens['header-bg'] ?? ($theme->tokens['page-bg'] ?? '#111111') }}; --theme-preview-card: {{ $theme->tokens['card'] ?? '#222222' }}; --theme-preview-border: {{ $theme->tokens['border'] ?? '#444444' }}; --theme-preview-link: {{ $theme->tokens['link'] ?? '#88aaff' }}; --theme-preview-ink: {{ $theme->tokens['ink'] ?? '#f3f3f3' }}; --theme-preview-muted: {{ $theme->tokens['muted'] ?? '#b9bdd0' }}; --theme-preview-accent: {{ $theme->tokens['accent'] ?? '#d6b18c' }}; --theme-preview-radius: {{ $theme->tokens['box-radius'] ?? '10px' }}; --theme-preview-widget-glow: {{ $theme->tokens['widget-glow'] ?? 'transparent' }};"
                     >
-                        <img class="theme-editor-card-preview-logo" src="{{ asset('images/bluehour_atlas_icon/bluehour_atlas_256.png') }}" alt="">
+                        <img class="theme-editor-card-preview-logo" src="{{ $themeService->headerLogoUrlFor($theme->key) }}" alt="">
                         <div class="theme-editor-card-preview-header">
                             <div class="theme-editor-card-preview-stripe">
                                 <span class="theme-editor-card-preview-menu-line"></span>
@@ -49,6 +50,7 @@
                     <p class="meta">Key: {{ $theme->key }}</p>
                     <p class="meta">Texture: {{ $theme->background_texture ?: 'None' }}</p>
                     <p class="meta">Background asset: {{ $theme->backgroundAsset?->label ?? 'None' }}</p>
+                    <p class="meta">Logo image set: {{ $theme->themeImages->count() }}/{{ count(\App\Models\ThemeImage::requiredVariantKeys()) }}</p>
                     <p class="meta">Status: {{ $theme->is_active ? 'Active' : 'Inactive' }}</p>
                 </article>
             @endforeach

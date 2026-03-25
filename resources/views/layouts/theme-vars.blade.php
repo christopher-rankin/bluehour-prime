@@ -176,8 +176,8 @@
     $widgetDropShadow = static function (?string $color, bool $active = false): string {
         if (! is_string($color) || trim($color) === '') {
             return $active
-                ? '0 18px 38px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 70%, transparent), 0 6px 16px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 56%, transparent)'
-                : '0 14px 30px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 58%, transparent), 0 4px 12px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 44%, transparent)';
+                ? '0 22px 54px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 72%, transparent), 0 10px 24px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 56%, transparent)'
+                : '0 18px 42px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 60%, transparent), 0 8px 18px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 44%, transparent)';
         }
 
         $normalized = trim($color);
@@ -196,8 +196,8 @@
 
         if (! $rgb) {
             return $active
-                ? '0 18px 38px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 70%, transparent), 0 6px 16px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 56%, transparent)'
-                : '0 14px 30px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 58%, transparent), 0 4px 12px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 44%, transparent)';
+                ? '0 22px 54px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 72%, transparent), 0 10px 24px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 56%, transparent)'
+                : '0 18px 42px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 60%, transparent), 0 8px 18px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 44%, transparent)';
         }
 
         [$r, $g, $b] = $rgb;
@@ -205,13 +205,13 @@
 
         if ($luminance < 0.36) {
             return $active
-                ? '0 0 0 1px color-mix(in srgb, var(--header-line-top, #ffffff) 42%, transparent), 0 18px 36px color-mix(in srgb, var(--header-line-top, #ffffff) 28%, transparent), 0 6px 16px color-mix(in srgb, var(--header-line-top, #ffffff) 18%, transparent)'
-                : '0 0 0 1px color-mix(in srgb, var(--header-line-top, #ffffff) 28%, transparent), 0 14px 28px color-mix(in srgb, var(--header-line-top, #ffffff) 20%, transparent), 0 4px 10px color-mix(in srgb, var(--header-line-top, #ffffff) 14%, transparent)';
+                ? '0 0 0 1px color-mix(in srgb, var(--header-line-top, #ffffff) 42%, transparent), 0 22px 48px color-mix(in srgb, var(--header-line-top, #ffffff) 30%, transparent), 0 10px 22px color-mix(in srgb, var(--header-line-top, #ffffff) 20%, transparent)'
+                : '0 0 0 1px color-mix(in srgb, var(--header-line-top, #ffffff) 28%, transparent), 0 18px 38px color-mix(in srgb, var(--header-line-top, #ffffff) 22%, transparent), 0 8px 18px color-mix(in srgb, var(--header-line-top, #ffffff) 14%, transparent)';
         }
 
         return $active
-            ? '0 18px 38px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 70%, transparent), 0 6px 16px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 56%, transparent)'
-            : '0 14px 30px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 58%, transparent), 0 4px 12px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 44%, transparent)';
+            ? '0 22px 54px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 72%, transparent), 0 10px 24px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 56%, transparent)'
+            : '0 18px 42px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 60%, transparent), 0 8px 18px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 44%, transparent)';
     };
 @endphp
 :root,

@@ -326,6 +326,7 @@ class DashboardService
 
     public function __construct(
         private readonly ImageEngagementService $imageEngagementService,
+        private readonly ThemeService $themeService,
     ) {
     }
 
@@ -1657,7 +1658,7 @@ class DashboardService
             return route('galleries.preview', $gallery);
         }
 
-        return asset('images/bluehour_atlas_icon/bluehour_atlas_128.png');
+        return $this->themeService->themeImageUrlFor($this->themeService->defaultThemeKey(), \App\Models\ThemeImage::VARIANT_ICON_128);
     }
 
     private function quickUploadDrafts(?User $user): Collection

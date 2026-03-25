@@ -125,10 +125,11 @@
                             <div class="preview-image-grid">
                                 @foreach ($previewImages as $previewImage)
                                     @php
+                                        $themeService = app(\App\Services\ThemeService::class);
                                         $thumbVariant = $previewImage->variant('thumb');
                                         $thumbUrl = $thumbVariant
                                             ? route('images.variant', [$gallery, $previewImage, 'thumb'])
-                                            : asset('images/bluehour_atlas_icon/bluehour_atlas_128.png');
+                                            : $themeService->themeImageUrlFor(auth()->user()?->preferredTheme(), \App\Models\ThemeImage::VARIANT_ICON_128);
                                     @endphp
                                     <label class="preview-image-card">
                                         <input

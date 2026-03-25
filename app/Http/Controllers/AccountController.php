@@ -7,6 +7,7 @@ use App\Models\GalleryImage;
 use App\Models\Image;
 use App\Models\ImageVariant;
 use App\Models\ThemeBackgroundAsset;
+use App\Models\ThemeImage;
 use App\Models\User;
 use App\Services\AvatarService;
 use App\Services\ThemeService;
@@ -730,6 +731,20 @@ class AccountController extends Controller
         }
 
         return $this->backgroundImageResponseForImage($image, 'private, max-age=3600');
+    }
+
+    public function themeImage(ThemeImage $themeImage)
+    {
+        $binary = $themeImage->binary_blob;
+        if (! is_string($binary) || $binary === '') {
+            abort(404);
+        }
+
+        return response($binary, 200, [
+            'Content-Type' => $themeImage->mime_type ?: 'application/octet-stream',
+            'Content-Length' => (string) strlen($binary),
+            'Cache-Control' => 'public, max-age=86400',
+        ]);
     }
 
     private function backgroundImageResponseForImage(Image $image, string $cacheControl)

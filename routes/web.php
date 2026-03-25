@@ -30,6 +30,7 @@ Route::get('/g/{gallery:slug}/image/{image}/{variant}', [ImageController::class,
     ->whereIn('variant', ['thumb', 'display'])
     ->name('images.variant');
 Route::get('/users/{user}/avatar', [AccountController::class, 'avatar'])->name('users.avatar');
+Route::get('/theme-images/{themeImage}', [AccountController::class, 'themeImage'])->name('theme.image');
 Route::get('/g/{gallery:slug}/image/{image}/download', [ImageController::class, 'download'])->name('images.download');
 Route::get('/g/{gallery:slug}/image/{image}', [ImageController::class, 'show'])->name('images.show');
 Route::post('/g/{gallery:slug}/image/{image}/vote', [ImageController::class, 'vote'])->name('images.vote');
@@ -120,6 +121,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::put('/themes/{theme}', [AdminController::class, 'updateTheme'])->name('themes.update');
     Route::post('/themes/{theme}/background-presets', [AdminController::class, 'storeThemeBackgroundPreset'])->name('themes.background-presets.store');
     Route::post('/themes/{theme}/background-assets', [AdminController::class, 'uploadThemeBackgroundAsset'])->name('themes.background-assets.store');
+    Route::post('/themes/{theme}/image-set', [AdminController::class, 'uploadThemeImageSet'])->name('themes.image-set.store');
     Route::delete('/themes/{theme}/background-assets/{asset}', [AdminController::class, 'destroyThemeBackgroundAsset'])->name('themes.background-assets.destroy');
     Route::get('/widgets', [AdminController::class, 'widgets'])->name('widgets');
     Route::put('/widgets', [AdminController::class, 'updateWidgets'])->name('widgets.update');

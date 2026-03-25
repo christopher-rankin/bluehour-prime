@@ -48,4 +48,10 @@ class ThemeDefinition extends Model
     {
         return $this->hasMany(ThemeBackgroundAsset::class, 'theme_definition_uuid_v7', 'uuid_v7');
     }
+
+    public function themeImages()
+    {
+        return $this->hasMany(ThemeImage::class, 'theme_definition_uuid_v7', 'uuid_v7')
+            ->orderBy('variant_key');
+    }
 }
