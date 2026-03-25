@@ -278,6 +278,20 @@ class AdminThemeManagementTest extends TestCase
             app(ThemeService::class)->headerLogoUrlFor($theme->key)
         );
 
+        $fallbackTheme = ThemeDefinition::query()
+            ->where('key', '!=', $theme->key)
+            ->orderBy('label')
+            ->firstOrFail();
+
+        $this->assertSame(
+            route('theme.image', $themeImages[ThemeImage::VARIANT_ICON_256]),
+            app(ThemeService::class)->headerLogoUrlFor($fallbackTheme->key)
+        );
+        $this->assertSame(
+            route('theme.image', $themeImages[ThemeImage::VARIANT_FAVICON]),
+            app(ThemeService::class)->faviconUrlFor($fallbackTheme->key)
+        );
+
         $response = $this->actingAs($admin)->get(route('admin.themes.edit', $theme));
 
         $response->assertOk();

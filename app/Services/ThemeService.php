@@ -134,12 +134,20 @@ class ThemeService
 
     public function themeImageSetFor(?string $themeKey): array
     {
-        $definition = $this->definitionFor($themeKey);
-        $images = $definition['theme_images'] ?? null;
+        $normalizedThemeKey = $this->normalizeThemeKey($themeKey);
+        $definition = $this->definitionFor($normalizedThemeKey);
+        $images = $this->normalizedThemeImagesFromDefinition($definition);
 
-        return is_array($images)
-            ? $images
-            : [];
+        if ($images !== []) {
+            return $images;
+        }
+
+        $defaultThemeKey = $this->defaultThemeKey();
+        if ($normalizedThemeKey === $defaultThemeKey) {
+            return [];
+        }
+
+        return $this->normalizedThemeImagesFromDefinition($this->definitionFor($defaultThemeKey));
     }
 
     public function themeImageUrlFor(?string $themeKey, string $variantKey): string
@@ -297,6 +305,15 @@ class ThemeService
         return $variantKey === ThemeImage::VARIANT_FAVICON
             ? 'image/x-icon'
             : 'image/png';
+    }
+
+    private function normalizedThemeImagesFromDefinition(array $definition): array
+    {
+        $images = $definition['theme_images'] ?? null;
+
+        return is_array($images)
+            ? $images
+            : [];
     }
 
     private function fallbackDefinitions(): array
