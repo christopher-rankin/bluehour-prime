@@ -1453,6 +1453,10 @@ body.is-dashboard-edit-mode .content-shell {
         color 220ms ease;
 }
 
+.dash-widget-gear[data-widget-settings-button] {
+    transform: translateY(-1px);
+}
+
 .dash-widget-gear:hover {
     background: color-mix(in srgb, var(--card) 68%, black 32%);
 }
