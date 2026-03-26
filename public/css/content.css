@@ -1434,6 +1434,22 @@ p {
     margin: 0 0 0.7rem;
 }
 
+.managed-image-grid-footer {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.8rem;
+}
+
+.managed-image-grid-more[hidden],
+.managed-image-grid-footer[hidden] {
+    display: none !important;
+}
+
+.managed-image-grid-status {
+    min-height: 1lh;
+}
+
 .library-thumb-delete-form,
 .library-thumb-restore-form {
     position: absolute;

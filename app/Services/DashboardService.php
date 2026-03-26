@@ -52,6 +52,10 @@ class DashboardService
         'public',
     ];
 
+    private const MY_IMAGES_GRID_INITIAL_PAGE_SIZE = 60;
+
+    private const MY_IMAGES_GRID_MAX_PAGE_SIZE = 120;
+
     private const PAGE_DEFINITIONS = [
         self::PAGE_HOME => [
             'label' => 'Home',
@@ -1197,6 +1201,8 @@ class DashboardService
         mixed $excludeImageId = null,
         mixed $excludeImageUuid = null,
         array $context = [],
+        ?int $page = null,
+        ?int $perPage = null,
     ): ?array {
         $layout = $this->effectiveDashboardLayout($user, $pageKey);
         $widget = collect($layout)->firstWhere('id', $widgetId);
@@ -1221,7 +1227,9 @@ class DashboardService
                     $this->resolveModelPrimaryKey(Image::class, $excludeImageId, $excludeImageUuid)
                 ),
             ])->render()
-            : $this->renderWidgetBody($user, $pageKey, $widgetType, $preference, $context);
+            : ($widgetType === 'my_images_grid'
+                ? view('library.widgets.my-images-grid', $this->myImagesGridViewData($user, $page, $perPage))->render()
+                : $this->renderWidgetBody($user, $pageKey, $widgetType, $preference, $context));
 
         return [
             'widget_id' => $widgetId,
@@ -1452,9 +1460,7 @@ class DashboardService
         }
 
         if ($widgetType === 'my_images_grid') {
-            return view('library.widgets.my-images-grid', [
-                'images' => $this->myImagesPayload($user),
-            ])->render();
+            return view('library.widgets.my-images-grid', $this->myImagesGridViewData($user))->render();
         }
 
         if ($widgetType === 'image_inspector') {
@@ -2388,10 +2394,16 @@ class DashboardService
         ];
     }
 
-    private function myImagesPayload(User $user): Collection
+    private function myImagesGridViewData(User $user, ?int $page = null, ?int $perPage = null): array
     {
-        return $this->managedImageCardPayloads(
-            $this->manageableImageListingQuery($user)
+        $currentPage = max(1, (int) ($page ?? 1));
+        $resolvedPerPage = max(1, min(
+            self::MY_IMAGES_GRID_MAX_PAGE_SIZE,
+            (int) ($perPage ?? self::MY_IMAGES_GRID_INITIAL_PAGE_SIZE)
+        ));
+        $offset = ($currentPage - 1) * $resolvedPerPage;
+
+        $images = $this->manageableImageListingQuery($user)
             ->whereDoesntHave('themeBackgroundAssets')
             ->with([
                 'owner:id,uuid_v7,display_name',
@@ -2399,9 +2411,29 @@ class DashboardService
                 'galleryImages.gallery.owner:id,uuid_v7,display_name',
             ])
             ->latest()
-            ->limit(500)
-            ->get()
-        );
+            ->skip($offset)
+            ->take($resolvedPerPage + 1)
+            ->get();
+
+        $hasMore = $images->count() > $resolvedPerPage;
+        $pageImages = $hasMore
+            ? $images->take($resolvedPerPage)->values()
+            : $images->values();
+
+        return [
+            'images' => $this->managedImageCardPayloads($pageImages),
+            'pagination' => [
+                'page' => $currentPage,
+                'per_page' => $resolvedPerPage,
+                'has_more' => $hasMore,
+                'next_page' => $hasMore ? $currentPage + 1 : null,
+            ],
+        ];
+    }
+
+    private function myImagesPayload(User $user, ?int $page = null, ?int $perPage = null): Collection
+    {
+        return $this->myImagesGridViewData($user, $page, $perPage)['images'];
     }
 
     private function managedImageCardPayloads(Collection $images): Collection

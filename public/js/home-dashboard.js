@@ -2620,6 +2620,13 @@
             gridElement.dataset.managedImageDeleteBound = 'true';
 
             gridElement.addEventListener('click', function (event) {
+                const loadMoreButton = event.target.closest('[data-managed-image-grid-more]');
+                if (loadMoreButton) {
+                    event.preventDefault();
+                    handleManagedImageGridLoadMore(gridElement, loadMoreButton);
+                    return;
+                }
+
                 const deleteButton = event.target.closest('[data-image-delete]');
                 if (!deleteButton) {
                     return;
@@ -2677,6 +2684,95 @@
                     });
             });
         });
+    }
+
+    function handleManagedImageGridLoadMore(gridElement, button) {
+        if (!(gridElement instanceof HTMLElement) || !(button instanceof HTMLElement)) {
+            return;
+        }
+
+        if (!widgetInstanceBaseUrl || gridElement.dataset.loadingMore === 'true') {
+            return;
+        }
+
+        const nextPage = Number.parseInt(gridElement.dataset.gridNextPage || '', 10) || null;
+        const perPage = Number.parseInt(gridElement.dataset.gridPerPage || '', 10) || null;
+        const widgetId = gridElement.closest('.dash-widget')?.dataset.widgetId || '';
+        const statusField = gridElement.querySelector('[data-managed-image-grid-status]');
+
+        if (!nextPage || !perPage || !widgetId) {
+            return;
+        }
+
+        gridElement.dataset.loadingMore = 'true';
+        button.disabled = true;
+        if (statusField) {
+            statusField.textContent = 'Loading more images...';
+        }
+
+        fetch(widgetInstanceUrl(widgetId, {
+            page: nextPage,
+            per_page: perPage,
+        }), {
+            headers: {
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+        })
+            .then(function (response) {
+                if (!response.ok) {
+                    throw new Error('Could not load more images.');
+                }
+                return response.json();
+            })
+            .then(function (payload) {
+                if (!payload || typeof payload.html !== 'string') {
+                    throw new Error('Could not load more images.');
+                }
+
+                const parsed = document.createElement('div');
+                parsed.innerHTML = payload.html;
+
+                const incomingGrid = parsed.querySelector('[data-managed-image-grid]');
+                const currentThumbGrid = gridElement.querySelector('.thumb-grid');
+                const incomingThumbGrid = incomingGrid?.querySelector('.thumb-grid');
+
+                if (!(incomingGrid instanceof HTMLElement) || !(currentThumbGrid instanceof HTMLElement) || !(incomingThumbGrid instanceof HTMLElement)) {
+                    throw new Error('Could not load more images.');
+                }
+
+                Array.from(incomingThumbGrid.querySelectorAll('[data-managed-image-card]')).forEach(function (card) {
+                    currentThumbGrid.appendChild(card);
+                });
+
+                gridElement.dataset.gridPage = incomingGrid.dataset.gridPage || String(nextPage);
+                gridElement.dataset.gridPerPage = incomingGrid.dataset.gridPerPage || String(perPage);
+                gridElement.dataset.gridHasMore = incomingGrid.dataset.gridHasMore || 'false';
+                gridElement.dataset.gridNextPage = incomingGrid.dataset.gridNextPage || '';
+
+                const footer = gridElement.querySelector('.managed-image-grid-footer');
+                const incomingHasMore = incomingGrid.dataset.gridHasMore === 'true';
+                if (footer instanceof HTMLElement) {
+                    footer.hidden = !incomingHasMore;
+                }
+                button.hidden = !incomingHasMore;
+                button.disabled = !incomingHasMore;
+
+                if (statusField) {
+                    statusField.textContent = incomingHasMore ? '' : 'All loaded.';
+                }
+
+                pageWidgetRuntime?.sync();
+            })
+            .catch(function (error) {
+                button.disabled = false;
+                if (statusField) {
+                    statusField.textContent = error.message || 'Could not load more images.';
+                }
+            })
+            .finally(function () {
+                gridElement.dataset.loadingMore = 'false';
+            });
     }
 
     function prependQuickUploadItem(item) {

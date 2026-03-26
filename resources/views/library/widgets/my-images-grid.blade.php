@@ -1,4 +1,18 @@
-<div data-managed-image-grid data-page-widget="image-grid">
+@php
+    $gridPage = (int) ($pagination['page'] ?? 1);
+    $gridPerPage = (int) ($pagination['per_page'] ?? 60);
+    $gridHasMore = (bool) ($pagination['has_more'] ?? false);
+    $gridNextPage = $pagination['next_page'] ?? null;
+@endphp
+
+<div
+    data-managed-image-grid
+    data-page-widget="image-grid"
+    data-grid-page="{{ $gridPage }}"
+    data-grid-per-page="{{ $gridPerPage }}"
+    data-grid-has-more="{{ $gridHasMore ? 'true' : 'false' }}"
+    data-grid-next-page="{{ $gridNextPage ?? '' }}"
+>
     @if ($images->isEmpty())
         <p data-page-image-grid-empty>No images uploaded yet.</p>
     @else
@@ -58,6 +72,12 @@
                     </div>
                 </article>
             @endforeach
+        </div>
+        <div class="managed-image-grid-footer" @if (! $gridHasMore) hidden @endif>
+            <button type="button" class="btn-link managed-image-grid-more" data-managed-image-grid-more @if (! $gridHasMore) hidden @endif>
+                Load More
+            </button>
+            <p class="meta managed-image-grid-status" data-managed-image-grid-status></p>
         </div>
     @endif
 </div>

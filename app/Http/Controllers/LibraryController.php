@@ -112,7 +112,9 @@ class LibraryController extends Controller
                     'gallery_uuid_v7' => $request->query('search_gallery_uuid_v7'),
                     'title' => $request->query('search_title'),
                 ]),
-            ]
+            ],
+            $request->integer('page') ?: null,
+            $request->integer('per_page') ?: null,
         );
 
         if (! $payload) {

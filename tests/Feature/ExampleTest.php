@@ -736,6 +736,75 @@ class ExampleTest extends TestCase
         $this->assertStringNotContainsString('binary_blob', $queries);
     }
 
+    public function test_my_images_grid_widget_limits_initial_payload_and_exposes_next_page(): void
+    {
+        $user = User::factory()->create();
+
+        foreach (range(1, 75) as $index) {
+            Image::create([
+                'owner_user_id' => $user->id,
+                'original_filename' => 'paged-image-'.$index.'.jpg',
+                'stored_filename' => 'paged-image-'.$index.'.jpg',
+                'mime_type' => 'image/jpeg',
+                'width' => 1600,
+                'height' => 1200,
+                'filesize_bytes' => 123456,
+                'checksum' => str_pad(dechex($index), 64, 'a'),
+                'original_blob' => 'image-binary-'.$index,
+                'metadata_json' => [],
+                'created_at' => now()->subMinutes(76 - $index),
+                'updated_at' => now()->subMinutes(76 - $index),
+            ]);
+        }
+
+        $response = $this->actingAs($user)->getJson(route('library.widget', ['type' => 'my_images_grid']));
+
+        $response->assertOk();
+        $response->assertJsonPath('type', 'my_images_grid');
+        $html = (string) $response->json('html');
+
+        $this->assertSame(60, substr_count($html, 'data-managed-image-card'));
+        $this->assertStringContainsString('data-grid-page="1"', $html);
+        $this->assertStringContainsString('data-grid-next-page="2"', $html);
+        $this->assertStringContainsString('Load More', $html);
+        $this->assertStringContainsString('data-grid-has-more="true"', $html);
+    }
+
+    public function test_my_images_grid_widget_instance_can_render_second_page(): void
+    {
+        $user = User::factory()->create();
+
+        foreach (range(1, 75) as $index) {
+            Image::create([
+                'owner_user_id' => $user->id,
+                'original_filename' => 'widget-page-'.$index.'.jpg',
+                'stored_filename' => 'widget-page-'.$index.'.jpg',
+                'mime_type' => 'image/jpeg',
+                'width' => 1600,
+                'height' => 1200,
+                'filesize_bytes' => 123456,
+                'checksum' => str_pad(dechex($index + 100), 64, 'b'),
+                'original_blob' => 'image-binary-'.$index,
+                'metadata_json' => [],
+                'created_at' => now()->subMinutes(76 - $index),
+                'updated_at' => now()->subMinutes(76 - $index),
+            ]);
+        }
+
+        $response = $this->actingAs($user)->getJson(
+            route('library.widget.instance', ['widgetId' => 'my_images_grid-1']).'?page=2&per_page=60'
+        );
+
+        $response->assertOk();
+        $response->assertJsonPath('type', 'my_images_grid');
+        $html = (string) $response->json('html');
+
+        $this->assertSame(15, substr_count($html, 'data-managed-image-card'));
+        $this->assertStringContainsString('data-grid-page="2"', $html);
+        $this->assertStringContainsString('data-grid-has-more="false"', $html);
+        $this->assertStringContainsString('data-grid-next-page=""', $html);
+    }
+
     public function test_archives_index_shows_new_archive_action_in_header(): void
     {
         $user = User::factory()->create();
