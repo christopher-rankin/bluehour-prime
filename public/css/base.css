@@ -544,7 +544,7 @@ a:hover {
     content: "";
     position: absolute;
     top: 0;
-    bottom: calc(-1 * var(--header-menu-shadow-depth));
+    bottom: 0;
     left: var(--header-logo-mid-gap);
     right: 0;
     border-radius: 999px;
