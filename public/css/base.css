@@ -58,7 +58,7 @@
     );
 }
 
-[data-theme='borg'] {
+[data-theme-custom-menu-stripe-preset='assimilated'] {
     --menu-stripe-custom-surface:
         linear-gradient(
             118deg,

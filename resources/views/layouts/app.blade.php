@@ -164,7 +164,11 @@
         }
     }
 @endphp
-<html lang="en" data-theme="{{ $activeTheme }}">
+<html
+    lang="en"
+    data-theme="{{ $activeTheme }}"
+    data-theme-custom-menu-stripe-preset="{{ $themeService->customMenuStripePresetFor($activeTheme) ?? '' }}"
+>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">

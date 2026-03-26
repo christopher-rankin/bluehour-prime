@@ -81,6 +81,21 @@ class AdminThemeManagementTest extends TestCase
             ->assertSee('No custom menu stripe preset exists for this theme yet.');
     }
 
+    public function test_custom_menu_stripe_setting_is_available_for_relabelled_assimilated_theme(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $theme = ThemeDefinition::query()->where('key', 'dark')->firstOrFail();
+        $theme->update(['label' => 'Assimilated']);
+
+        $this->assertTrue(app(ThemeService::class)->hasCustomMenuStripePreset($theme->key));
+
+        $this->actingAs($admin)
+            ->get(route('admin.themes.edit', $theme))
+            ->assertOk()
+            ->assertSee('Custom Menu Stripe')
+            ->assertSee('data-theme-custom-menu-stripe-toggle', false);
+    }
+
     public function test_widget_glow_setting_is_visible_for_romulus(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);

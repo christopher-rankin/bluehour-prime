@@ -85,6 +85,7 @@
     $selectedBackgroundAssetPositionY = old('background_asset_position_y_percent', (string) min(100, max(0, (float) ($selectedBackgroundAssetRecord?->position_y_percent ?? 50))));
     $selectedBackgroundAssetOpacity = old('background_asset_opacity', (string) min(100, max(0, round(((float) ($selectedBackgroundAssetRecord?->opacity ?? 1)) * 100))));
     $themeImagesByVariant = $theme->themeImages->keyBy('variant_key');
+    $customMenuStripePreset = $themeService->customMenuStripePresetFor($theme->key);
     $customMenuStripeAvailable = $themeService->hasCustomMenuStripePreset($theme->key);
     $customMenuStripeEnabled = old(
         'custom_menu_stripe_enabled',
@@ -106,6 +107,7 @@
                     class="panel theme-editor-preview-panel"
                     data-theme-live-preview
                     data-theme-key="{{ $theme->key }}"
+                    data-custom-menu-stripe-preset="{{ $customMenuStripePreset ?? '' }}"
                     data-custom-menu-stripe-available="{{ $customMenuStripeAvailable ? 'true' : 'false' }}"
                     data-custom-menu-stripe-enabled="{{ $customMenuStripeEnabled ? 'true' : 'false' }}"
                     style="

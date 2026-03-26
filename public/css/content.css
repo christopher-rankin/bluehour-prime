@@ -314,7 +314,7 @@ p {
     --theme-preview-menu-stripe-shadow: var(--theme-preview-menu-stripe-custom-shadow, var(--theme-preview-menu-stripe-default-shadow));
 }
 
-.theme-editor-preview-panel[data-theme-key='borg'] {
+.theme-editor-preview-panel[data-custom-menu-stripe-preset='assimilated'] {
     --theme-preview-menu-stripe-custom-surface:
         linear-gradient(
             118deg,

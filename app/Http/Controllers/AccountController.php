@@ -252,6 +252,7 @@ class AccountController extends Controller
                 'theme_key' => $resolvedThemeKey,
                 'theme_uuid_v7' => $resolvedThemeUuid,
                 'theme_label' => $resolvedThemeLabel,
+                'theme_custom_menu_stripe_preset' => $this->themeService->customMenuStripePresetFor($resolvedThemeKey),
                 'theme_assets' => $this->themeAssetPayload($resolvedThemeKey),
                 'theme_background_texture' => $backgroundPayload['theme_background_texture'],
                 'background_source' => $backgroundPayload['background_source'],

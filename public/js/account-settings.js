@@ -285,8 +285,12 @@
         const appliedThemeKey = payload && payload.theme_key
             ? payload.theme_key
             : (themeSelect.dataset.currentThemeKey || document.documentElement.getAttribute('data-theme') || '');
+        const appliedCustomMenuStripePreset = payload && Object.prototype.hasOwnProperty.call(payload, 'theme_custom_menu_stripe_preset')
+            ? (payload.theme_custom_menu_stripe_preset || '')
+            : (document.documentElement.getAttribute('data-theme-custom-menu-stripe-preset') || '');
 
         document.documentElement.setAttribute('data-theme', appliedThemeKey);
+        document.documentElement.setAttribute('data-theme-custom-menu-stripe-preset', appliedCustomMenuStripePreset);
         themeSelect.dataset.currentTheme = appliedThemeIdentifier;
         themeSelect.dataset.currentThemeKey = appliedThemeKey;
         themeSelect.value = appliedThemeIdentifier;
@@ -404,6 +408,7 @@
         const nextTheme = themeSelect.value;
         const previousTheme = themeSelect.dataset.currentTheme || themeSelect.value || '';
         const previousThemeKey = themeSelect.dataset.currentThemeKey || document.documentElement.getAttribute('data-theme') || '';
+        const previousCustomMenuStripePreset = document.documentElement.getAttribute('data-theme-custom-menu-stripe-preset') || '';
         const requestedThemeLabel = themeSelect.options[themeSelect.selectedIndex]?.textContent?.trim() || 'theme';
 
         themeRequestInFlight = true;
@@ -428,6 +433,7 @@
                 themeSelect.dataset.currentTheme = previousTheme;
                 themeSelect.dataset.currentThemeKey = previousThemeKey;
                 document.documentElement.setAttribute('data-theme', previousThemeKey);
+                document.documentElement.setAttribute('data-theme-custom-menu-stripe-preset', previousCustomMenuStripePreset);
                 setStatus(themeStatus, error.message || 'Could not update theme.');
             })
             .finally(function () {
