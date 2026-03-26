@@ -318,6 +318,15 @@ p {
     --theme-preview-menu-stripe-custom-surface:
         linear-gradient(
             90deg,
+            transparent 0 22%,
+            color-mix(in srgb, var(--theme-preview-menu-stripe-bg, var(--theme-preview-header-bg)) 6%, transparent) 28%,
+            color-mix(in srgb, var(--theme-preview-menu-stripe-bg, var(--theme-preview-header-bg)) 18%, transparent) 33%,
+            color-mix(in srgb, var(--theme-preview-menu-stripe-bg, var(--theme-preview-header-bg)) 40%, transparent) 38%,
+            color-mix(in srgb, var(--theme-preview-menu-stripe-bg, var(--theme-preview-header-bg)) 74%, transparent) 43%,
+            var(--theme-preview-menu-stripe-bg, color-mix(in srgb, var(--theme-preview-header-bg) 68%, var(--theme-preview-card) 32%)) 47%
+        ) 0 0 / 47% 100% no-repeat,
+        linear-gradient(
+            90deg,
             transparent 0 6.8%,
             color-mix(in srgb, var(--theme-preview-widget-glow, #61ffb3) 14%, transparent) 8.2% 18.4%,
             transparent 23.5%
@@ -371,17 +380,51 @@ p {
             transparent 90% 100%
         ) 0 0 / 38% 100% no-repeat,
         linear-gradient(
-            180deg,
-            transparent 0 31%,
-            rgb(190 255 226 / 0.18) 31% 32.1%,
-            transparent 32.1% 42.6%,
-            rgb(190 255 226 / 0.14) 42.6% 43.7%,
-            transparent 43.7% 54.2%,
-            rgb(190 255 226 / 0.12) 54.2% 55.3%,
-            transparent 55.3% 65.8%,
-            rgb(190 255 226 / 0.1) 65.8% 66.9%,
-            transparent 66.9% 100%
-        ) 0 0 / 38% 100% no-repeat,
+            90deg,
+            transparent 0 4%,
+            rgb(190 255 226 / 0.18) 4% 14%,
+            transparent 14% 17.5%,
+            color-mix(in srgb, var(--theme-preview-widget-glow, #61ffb3) 34%, white 14%) 17.5% 24.5%,
+            transparent 24.5% 28.5%,
+            rgb(190 255 226 / 0.12) 28.5% 36%,
+            transparent 36% 100%
+        ) 0 31.2% / 44% 1px no-repeat,
+        linear-gradient(
+            90deg,
+            transparent 0 6%,
+            rgb(190 255 226 / 0.14) 6% 11%,
+            transparent 11% 15%,
+            color-mix(in srgb, var(--theme-preview-widget-glow, #61ffb3) 28%, white 10%) 15% 22%,
+            transparent 22% 26%,
+            rgb(190 255 226 / 0.1) 26% 34%,
+            transparent 34% 38%,
+            rgb(190 255 226 / 0.16) 38% 43%,
+            transparent 43% 100%
+        ) 0 42.8% / 44% 1px no-repeat,
+        linear-gradient(
+            90deg,
+            transparent 0 3%,
+            color-mix(in srgb, var(--theme-preview-widget-glow, #61ffb3) 24%, white 10%) 3% 9%,
+            transparent 9% 13%,
+            rgb(190 255 226 / 0.12) 13% 21%,
+            transparent 21% 24%,
+            color-mix(in srgb, var(--theme-preview-widget-glow, #61ffb3) 30%, white 14%) 24% 31%,
+            transparent 31% 35%,
+            rgb(190 255 226 / 0.1) 35% 41%,
+            transparent 41% 100%
+        ) 0 54.4% / 44% 1px no-repeat,
+        linear-gradient(
+            90deg,
+            transparent 0 7%,
+            rgb(190 255 226 / 0.15) 7% 18%,
+            transparent 18% 21%,
+            rgb(190 255 226 / 0.09) 21% 27%,
+            transparent 27% 31%,
+            color-mix(in srgb, var(--theme-preview-widget-glow, #61ffb3) 26%, white 10%) 31% 37%,
+            transparent 37% 40%,
+            rgb(190 255 226 / 0.11) 40% 44%,
+            transparent 44% 100%
+        ) 0 65.9% / 44% 1px no-repeat,
         linear-gradient(
             90deg,
             rgb(0 0 0 / 0.2) 0%,
@@ -429,17 +472,17 @@ p {
             90deg,
             color-mix(in srgb, var(--theme-preview-menu-stripe-edge, rgb(255 255 255 / 0.12)) 22%, transparent) 0 1px,
             transparent 1px 14px
-        ) 0 0 / 38% 100% no-repeat,
+        ) 0 0 / 44% 100% no-repeat,
         repeating-linear-gradient(
             0deg,
             color-mix(in srgb, var(--theme-preview-menu-stripe-edge, rgb(255 255 255 / 0.12)) 14%, transparent) 0 1px,
             transparent 1px 14px
-        ) 0 0 / 38% 100% no-repeat,
+        ) 0 0 / 44% 100% no-repeat,
         repeating-linear-gradient(
             103deg,
             color-mix(in srgb, var(--theme-preview-widget-glow, #61ffb3) 9%, transparent) 0 1px,
             transparent 1px 24px
-        ) 0 0 / 38% 100% no-repeat,
+        ) 0 0 / 44% 100% no-repeat,
         linear-gradient(
             90deg,
             color-mix(in srgb, var(--theme-preview-header-bg) 90%, black 10%) 0%,
