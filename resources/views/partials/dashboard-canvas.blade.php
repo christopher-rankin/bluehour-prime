@@ -48,7 +48,7 @@
         data-widget-settings-base-url="{{ $widgetSettingsBaseUrl }}"
         data-csrf-token="{{ csrf_token() }}"
     >
-        @foreach ($dashboardDefaultLayout as $widget)
+        @foreach ($dashboardLayout as $widget)
             @php
                 $widgetType = $widget['type'];
                 $widgetTitle = $dashboardWidgetMeta[$widgetType]['title'] ?? 'Widget';
@@ -96,19 +96,9 @@
                     @endif
                 </header>
                 <div class="dash-widget-body">
-                    @include('partials.dashboard-widget-body', [
-                        'widgetType' => $widgetType,
-                        'galleryUpdates' => $galleryUpdates,
-                        'quickUploadDrafts' => $quickUploadDrafts,
-                        'manageableGalleries' => $manageableGalleries,
-                        'recentUploads' => $recentUploads,
-                        'myArchives' => $myArchives,
-                        'archiveBrowserSections' => $archiveBrowserSections,
-                        'archiveSelector' => $archiveSelector,
-                        'myImagesGrid' => $myImagesGrid,
-                        'imageInspector' => $imageInspector,
-                        'imageSearch' => $imageSearch,
-                    ])
+                    <div class="dash-widget-loading" data-widget-loading>
+                        <span class="dash-widget-loading-label">Loading widget...</span>
+                    </div>
                 </div>
             </article>
         @endforeach
@@ -120,23 +110,3 @@
         <span aria-hidden="true">&uarr;</span>
     </button>
 </div>
-
-@foreach ($dashboardWidgetMeta as $widgetType => $widgetMeta)
-    <template id="widget-template-{{ $widgetType }}">
-        <div>
-            @include('partials.dashboard-widget-body', [
-                'widgetType' => $widgetType,
-                'galleryUpdates' => $galleryUpdates,
-                'quickUploadDrafts' => $quickUploadDrafts,
-                'manageableGalleries' => $manageableGalleries,
-                'recentUploads' => $recentUploads,
-                'myArchives' => $myArchives,
-                'archiveBrowserSections' => $archiveBrowserSections,
-                'archiveSelector' => $archiveSelector,
-                'myImagesGrid' => $myImagesGrid,
-                'imageInspector' => $imageInspector,
-                'imageSearch' => $imageSearch,
-            ])
-        </div>
-    </template>
-@endforeach

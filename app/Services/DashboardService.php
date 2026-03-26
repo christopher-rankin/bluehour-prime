@@ -584,14 +584,6 @@ class DashboardService
         $dashboardLayout = $this->effectiveDashboardLayout($user, $pageKey);
         $dashboardDefaultLayout = $this->defaultLayoutForPage($pageKey);
         $widgetPreferences = $this->widgetPreferences($user, $pageKey, $widgetCardStyles, $dashboardLayout);
-        $initialWidgetPayloads = $this->initialDashboardWidgetPayloads(
-            $user,
-            $pageKey,
-            $dashboardLayout,
-            $dashboardDefaultLayout,
-            $widgetPreferences,
-            $context
-        );
 
         return [
             'dashboardPageKey' => $pageKey,
@@ -615,8 +607,6 @@ class DashboardService
             'widgetCardStyles' => $widgetCardStyles,
             'widgetPreferences' => $widgetPreferences,
             'viewableGalleries' => $this->viewableGalleryOptions($user),
-            'manageableGalleries' => $this->manageableGalleryOptions($user),
-            ...$initialWidgetPayloads,
         ];
     }
 
@@ -1744,93 +1734,6 @@ class DashboardService
         }
 
         return $preferences;
-    }
-
-    private function initialDashboardWidgetPayloads(
-        User $user,
-        string $pageKey,
-        array $dashboardLayout,
-        array $dashboardDefaultLayout,
-        array $widgetPreferences,
-        array $context = [],
-    ): array {
-        $payloads = [
-            'galleryUpdates' => collect(),
-            'recentUploads' => collect(),
-            'quickUploadDrafts' => collect(),
-            'myArchives' => collect(),
-            'archiveBrowserSections' => [],
-            'archiveSelector' => collect(),
-            'myImagesGrid' => collect(),
-            'imageInspector' => $this->imageInspectorPayload(),
-            'imageSearch' => $this->emptyImageSearchPayload(),
-        ];
-
-        $renderedWidgetTypes = $this->initialRenderWidgetTypes($dashboardLayout, $dashboardDefaultLayout);
-
-        if (in_array('archive_updates', $renderedWidgetTypes, true)) {
-            $payloads['galleryUpdates'] = $this->galleryUpdatesPayload(
-                $user,
-                $this->singleInstanceWidgetSettings($widgetPreferences, 'archive_updates')
-            );
-        }
-
-        if (in_array('recent_uploads', $renderedWidgetTypes, true)) {
-            $payloads['recentUploads'] = $this->recentUploadLinks(
-                $user,
-                $this->singleInstanceWidgetSettings($widgetPreferences, 'recent_uploads')
-            );
-        }
-
-        if (in_array('quick_upload', $renderedWidgetTypes, true)) {
-            $payloads['quickUploadDrafts'] = $this->quickUploadDrafts($user);
-        }
-
-        if (in_array('my_archives', $renderedWidgetTypes, true)) {
-            $payloads['myArchives'] = $this->myArchivesPayload($user, ['archive_source' => 'private']);
-        }
-
-        if (in_array('archive_browser', $renderedWidgetTypes, true)) {
-            $payloads['archiveBrowserSections'] = $this->archiveBrowserSections($user);
-        }
-
-        if (in_array('archive_selector', $renderedWidgetTypes, true)) {
-            $payloads['archiveSelector'] = $this->archiveSelectorPayload($user);
-        }
-
-        if (in_array('my_images_grid', $renderedWidgetTypes, true)) {
-            $payloads['myImagesGrid'] = $this->myImagesPayload($user);
-        }
-
-        if (in_array('image_search', $renderedWidgetTypes, true)) {
-            $payloads['imageSearch'] = $context['imageSearch'] ?? $this->buildImageSearchPayload($user);
-        }
-
-        return $payloads;
-    }
-
-    private function initialRenderWidgetTypes(array $dashboardLayout, array $dashboardDefaultLayout): array
-    {
-        return collect([...$dashboardLayout, ...$dashboardDefaultLayout])
-            ->pluck('type')
-            ->filter()
-            ->map(fn ($widgetType): string => $this->canonicalWidgetType((string) $widgetType))
-            ->unique()
-            ->values()
-            ->all();
-    }
-
-    private function emptyImageSearchPayload(): array
-    {
-        return [
-            'title' => '',
-            'gallery_id' => null,
-            'gallery_uuid_v7' => null,
-            'gallery_options' => [],
-            'has_filters' => false,
-            'result_count' => 0,
-            'images' => collect(),
-        ];
     }
 
     private function syncWidgetPreferences(User $user, string $pageKey, array $layout): void

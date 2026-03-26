@@ -121,31 +121,31 @@ class ImageEngagementTest extends TestCase
             'rating' => 5,
         ]);
 
-        $response = $this->actingAs($user)->get('/');
+        $response = $this->actingAs($user)->getJson(route('home.widget', ['type' => 'recent_uploads']));
 
         $response->assertOk();
-        $response->assertSee('Image: '.$image->original_filename, false);
-        $response->assertSee('Average rating: ★★★★★', false);
-        $response->assertSee('Archive: '.$gallery->title, false);
-        $response->assertSee('Owner: '.$user->display_name, false);
-        $response->assertSee('Dimensions: 1200x800', false);
-        $response->assertDontSee(' | Archive: '.$gallery->title, false);
+        $this->assertStringContainsString('Image: '.$image->original_filename, (string) $response->json('html'));
+        $this->assertStringContainsString('Average rating: ★★★★★', (string) $response->json('html'));
+        $this->assertStringContainsString('Archive: '.$gallery->title, (string) $response->json('html'));
+        $this->assertStringContainsString('Owner: '.$user->display_name, (string) $response->json('html'));
+        $this->assertStringContainsString('Dimensions: 1200x800', (string) $response->json('html'));
+        $this->assertStringNotContainsString(' | Archive: '.$gallery->title, (string) $response->json('html'));
     }
 
     public function test_my_images_page_widgets_include_multiline_tooltips_with_dimensions(): void
     {
         [$user, $gallery, $image] = $this->seedViewableImage();
 
-        $response = $this->actingAs($user)->get(route('library.index', [
-            'search_title' => 'observation',
-        ]));
+        $response = $this->actingAs($user)->getJson(
+            route('library.widget', ['type' => 'image_search']).'?search_title=observation'
+        );
 
         $response->assertOk();
-        $response->assertSee('Image: '.$image->original_filename, false);
-        $response->assertSee('Archive: '.$gallery->title, false);
-        $response->assertSee('Owner: '.$user->display_name, false);
-        $response->assertSee('Dimensions: 1200x800', false);
-        $response->assertDontSee(' | Archive: '.$gallery->title, false);
+        $this->assertStringContainsString('Image: '.$image->original_filename, (string) $response->json('html'));
+        $this->assertStringContainsString('Archive: '.$gallery->title, (string) $response->json('html'));
+        $this->assertStringContainsString('Owner: '.$user->display_name, (string) $response->json('html'));
+        $this->assertStringContainsString('Dimensions: 1200x800', (string) $response->json('html'));
+        $this->assertStringNotContainsString(' | Archive: '.$gallery->title, (string) $response->json('html'));
     }
 
     /**

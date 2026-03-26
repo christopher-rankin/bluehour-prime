@@ -72,6 +72,12 @@
     const widgetTypeAliases = {
         gallery_updates: 'archive_updates',
     };
+    const instanceWidgetTypes = new Set([
+        'archive_viewer',
+        'image_of_day',
+        'my_archives',
+        'recent_uploads',
+    ]);
     const debugCopyWidgetTypes = new Set([
         'debug_shared_context',
         'debug_recent_events',
@@ -398,10 +404,7 @@
                 if (previousWidgetBodies.has(widget.id)) {
                     body.innerHTML = previousWidgetBodies.get(widget.id) || '';
                 } else {
-                    const template = document.getElementById('widget-template-' + widget.type);
-                    if (template && template.content) {
-                        body.appendChild(template.content.cloneNode(true));
-                    }
+                    body.innerHTML = widgetLoadingMarkup();
                 }
 
                 const leftResizeHandle = document.createElement('button');
@@ -452,7 +455,7 @@
         syncQuickUploadHeaderProgress();
         syncInteractionOverlay();
         if (!isEditMode) {
-            refreshDynamicWidgetInstances();
+            refreshVisibleWidgetBodies();
         }
         if (pageWidgetRuntime) {
             pageWidgetRuntime.sync();
@@ -2850,8 +2853,28 @@
         });
     }
 
-    function refreshDynamicWidgetInstances() {
-        refreshWidgetInstancesByType(['archive_viewer', 'image_of_day', 'my_archives']);
+    function refreshVisibleWidgetBodies() {
+        const visibleWidgetTypes = Array.from(document.querySelectorAll('.dash-widget[data-widget-type]'))
+            .map(function (widgetElement) {
+                return widgetElement.dataset.widgetType || '';
+            })
+            .filter(Boolean);
+
+        if (visibleWidgetTypes.length === 0) {
+            return Promise.resolve();
+        }
+
+        const instanceTypes = Array.from(new Set(visibleWidgetTypes.filter(function (type) {
+            return instanceWidgetTypes.has(type);
+        })));
+        const markupTypes = Array.from(new Set(visibleWidgetTypes.filter(function (type) {
+            return !instanceWidgetTypes.has(type);
+        })));
+
+        return Promise.all([
+            refreshDashboardWidgets(markupTypes),
+            refreshWidgetInstancesByType(instanceTypes),
+        ]);
     }
 
     function refreshWidgetInstancesByType(types, options) {
@@ -2947,6 +2970,10 @@
             url.searchParams.set(entry[0], String(entry[1]));
         });
         return url.toString();
+    }
+
+    function widgetLoadingMarkup() {
+        return '<div class="dash-widget-loading" data-widget-loading><span class="dash-widget-loading-label">Loading widget...</span></div>';
     }
 
     function syncWidgetHeaderMetaFromBody(widgetElement) {

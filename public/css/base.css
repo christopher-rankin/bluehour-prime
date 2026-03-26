@@ -1639,6 +1639,41 @@ body.is-dashboard-edit-mode .content-shell {
     padding: 0.5rem;
 }
 
+.dash-widget-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 6.5rem;
+    border: 1px dashed color-mix(in srgb, var(--line) 65%, transparent);
+    border-radius: calc(var(--box-radius, 10px) - 2px);
+    background:
+        linear-gradient(
+            110deg,
+            color-mix(in srgb, var(--panel) 88%, transparent) 8%,
+            color-mix(in srgb, var(--panel-2) 72%, white 6%) 18%,
+            color-mix(in srgb, var(--panel) 88%, transparent) 33%
+        );
+    background-size: 220% 100%;
+    color: var(--muted);
+    text-align: center;
+    animation: dash-widget-loading-shimmer 1.2s ease-in-out infinite;
+}
+
+.dash-widget-loading-label {
+    font-size: 0.9rem;
+    letter-spacing: 0.01em;
+}
+
+@keyframes dash-widget-loading-shimmer {
+    0% {
+        background-position: 100% 0;
+    }
+
+    100% {
+        background-position: -100% 0;
+    }
+}
+
 .dash-widget-resize {
     position: absolute;
     bottom: 2px;

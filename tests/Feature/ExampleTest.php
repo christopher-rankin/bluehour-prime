@@ -60,9 +60,7 @@ class ExampleTest extends TestCase
         $response->assertDontSee('Open Quick Upload widget settings', false);
         $response->assertSee('Open My Recent Image Uploads widget settings', false);
         $response->assertSee('id="dashboard-cancel-toggle" hidden', false);
-        $response->assertSee('data-quick-upload-apply disabled', false);
-        $response->assertSee('data-quick-upload-cancel disabled', false);
-        $response->assertDontSee('No image selected');
+        $response->assertSee('data-widget-loading', false);
         $response->assertSee('<title>Home | Bluehour Atlas</title>', false);
     }
 
@@ -125,11 +123,14 @@ class ExampleTest extends TestCase
             'metadata_json' => [],
         ]);
 
-        $response = $this->actingAs($user)->get('/');
+        $pageResponse = $this->actingAs($user)->get('/');
+        $widgetResponse = $this->actingAs($user)->getJson(route('home.widget', ['type' => 'quick_upload']));
 
-        $response->assertOk();
-        $response->assertDontSee('data-quick-upload-apply disabled', false);
-        $response->assertDontSee('data-quick-upload-cancel disabled', false);
+        $pageResponse->assertOk();
+        $pageResponse->assertSee('data-widget-loading', false);
+        $widgetResponse->assertOk();
+        $this->assertStringNotContainsString('data-quick-upload-apply disabled', (string) $widgetResponse->json('html'));
+        $this->assertStringNotContainsString('data-quick-upload-cancel disabled', (string) $widgetResponse->json('html'));
     }
 
     public function test_quick_upload_browse_is_disabled_when_staged_queue_is_full(): void
@@ -151,11 +152,14 @@ class ExampleTest extends TestCase
             ]);
         }
 
-        $response = $this->actingAs($user)->get('/');
+        $pageResponse = $this->actingAs($user)->get('/');
+        $widgetResponse = $this->actingAs($user)->getJson(route('home.widget', ['type' => 'quick_upload']));
 
-        $response->assertOk();
-        $response->assertSee('data-quick-upload-browse disabled', false);
-        $response->assertSee('Apply or Cancel before uploading more.');
+        $pageResponse->assertOk();
+        $pageResponse->assertSee('data-widget-loading', false);
+        $widgetResponse->assertOk();
+        $this->assertStringContainsString('data-quick-upload-browse disabled', (string) $widgetResponse->json('html'));
+        $this->assertStringContainsString('Apply or Cancel before uploading more.', (string) $widgetResponse->json('html'));
     }
 
     public function test_galleries_index_is_a_separate_page(): void
@@ -204,15 +208,18 @@ class ExampleTest extends TestCase
         ]);
 
         $response = $this->actingAs($viewer)->get(route('galleries.index'));
+        $widgetResponse = $this->actingAs($viewer)->getJson(route('galleries.widget', ['type' => 'archive_browser']));
 
         $response->assertOk();
         $response->assertSee('My Archives');
-        $response->assertSee('Shared Archives');
-        $response->assertSee('Public Archives');
-        $response->assertSee($ownedGallery->title);
-        $response->assertSee($sharedGallery->title);
-        $response->assertSee($publicGallery->title);
-        $response->assertSee('By '.$owner->display_name);
+        $response->assertSee('data-widget-loading', false);
+        $widgetResponse->assertOk();
+        $this->assertStringContainsString('Shared Archives', (string) $widgetResponse->json('html'));
+        $this->assertStringContainsString('Public Archives', (string) $widgetResponse->json('html'));
+        $this->assertStringContainsString($ownedGallery->title, (string) $widgetResponse->json('html'));
+        $this->assertStringContainsString($sharedGallery->title, (string) $widgetResponse->json('html'));
+        $this->assertStringContainsString($publicGallery->title, (string) $widgetResponse->json('html'));
+        $this->assertStringContainsString('By '.$owner->display_name, (string) $widgetResponse->json('html'));
     }
 
     public function test_library_page_shows_archive_stats_bar_for_authenticated_user(): void
@@ -249,9 +256,7 @@ class ExampleTest extends TestCase
         $response->assertSee('value="image_inspector"', false);
         $response->assertSee('value="my_images_grid"', false);
         $response->assertSee('Open Archive Selector widget settings', false);
-        $response->assertSee('data-page-widget="archive-selector"', false);
-        $response->assertSee('data-page-widget="image-grid"', false);
-        $response->assertSee('data-page-widget="image-inspector"', false);
+        $response->assertSee('data-widget-loading', false);
         $response->assertSee('value="debug_shared_context"', false);
         $response->assertSee('value="debug_recent_events"', false);
         $response->assertSee('value="debug_registered_widgets"', false);
@@ -573,10 +578,13 @@ class ExampleTest extends TestCase
         ]);
 
         $libraryResponse = $this->actingAs($admin)->get(route('library.index'));
+        $libraryWidgetResponse = $this->actingAs($admin)->getJson(route('library.widget', ['type' => 'my_images_grid']));
 
         $libraryResponse->assertOk();
-        $libraryResponse->assertSee('regular-library-image.jpg');
-        $libraryResponse->assertDontSee('theme-background-image.png');
+        $libraryResponse->assertSee('data-widget-loading', false);
+        $libraryWidgetResponse->assertOk();
+        $this->assertStringContainsString('regular-library-image.jpg', (string) $libraryWidgetResponse->json('html'));
+        $this->assertStringNotContainsString('theme-background-image.png', (string) $libraryWidgetResponse->json('html'));
         $libraryResponse->assertDontSee('<button type="submit">System Images</button>', false);
 
         $systemImagesResponse = $this->actingAs($admin)->get(route('library.system-images'));
@@ -680,12 +688,15 @@ class ExampleTest extends TestCase
         DB::flushQueryLog();
         DB::enableQueryLog();
 
-        $response = $this->actingAs($user)->get(route('library.index'));
+        $pageResponse = $this->actingAs($user)->get(route('library.index'));
+        $widgetResponse = $this->actingAs($user)->getJson(route('library.widget', ['type' => 'my_images_grid']));
 
         DB::disableQueryLog();
 
-        $response->assertOk();
-        $response->assertSee('bulk-folder-test.jpg');
+        $pageResponse->assertOk();
+        $pageResponse->assertSee('data-widget-loading', false);
+        $widgetResponse->assertOk();
+        $this->assertStringContainsString('bulk-folder-test.jpg', (string) $widgetResponse->json('html'));
 
         $queries = collect(DB::getQueryLog())->pluck('query')->implode("\n");
 
