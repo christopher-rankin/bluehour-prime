@@ -27,4 +27,18 @@ class AuthLoginTest extends TestCase
         $this->assertAuthenticatedAs($user);
         $this->assertSame($user->id, auth()->id());
     }
+
+    public function test_login_page_disables_browser_caching(): void
+    {
+        $response = $this->get(route('login'));
+
+        $response->assertOk();
+        $cacheControl = (string) $response->headers->get('Cache-Control');
+        $this->assertStringContainsString('no-store', $cacheControl);
+        $this->assertStringContainsString('no-cache', $cacheControl);
+        $this->assertStringContainsString('must-revalidate', $cacheControl);
+        $this->assertStringContainsString('private', $cacheControl);
+        $response->assertHeader('Pragma', 'no-cache');
+        $response->assertHeader('Expires', '0');
+    }
 }

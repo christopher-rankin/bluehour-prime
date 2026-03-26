@@ -850,16 +850,26 @@ class DashboardService
             return null;
         }
 
-        return $this->rememberUserPageDashboardCache(
+        $workspaceId = $this->rememberUserPageDashboardCache(
             $user,
             $pageKey,
             'active-workspace',
-            fn (): ?DashboardWorkspace => DashboardWorkspace::query()
+            fn (): ?int => DashboardWorkspace::query()
                 ->where('user_uuid_v7', $user->uuid_v7)
                 ->where('page_key', $pageKey)
                 ->where('is_active', true)
-                ->first()
+                ->value('id')
         );
+
+        if (! is_numeric($workspaceId) || (int) $workspaceId < 1) {
+            return null;
+        }
+
+        return DashboardWorkspace::query()
+            ->where('id', (int) $workspaceId)
+            ->where('user_uuid_v7', $user->uuid_v7)
+            ->where('page_key', $pageKey)
+            ->first();
     }
 
     private function initialPageContext(

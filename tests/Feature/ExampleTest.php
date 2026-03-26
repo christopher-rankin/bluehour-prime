@@ -236,6 +236,38 @@ class ExampleTest extends TestCase
         $response->assertSee('Empty Recycle Bin');
     }
 
+    public function test_my_images_page_loads_with_active_workspace_when_database_cache_is_enabled(): void
+    {
+        config()->set('cache.default', 'database');
+
+        $user = User::factory()->create();
+
+        DashboardLayout::create([
+            'user_uuid_v7' => $user->uuid_v7,
+            'page_key' => 'my_images',
+            'layout_json' => [],
+        ]);
+
+        DashboardWorkspace::create([
+            'user_uuid_v7' => $user->uuid_v7,
+            'page_key' => 'my_images',
+            'name' => 'Saved View',
+            'is_active' => true,
+            'layout_json' => [
+                ['id' => 'archive_selector-poc', 'type' => 'archive_selector', 'x' => 0, 'y' => 0, 'w' => 10, 'h' => 20],
+                ['id' => 'my_images_grid-poc', 'type' => 'my_images_grid', 'x' => 10, 'y' => 0, 'w' => 20, 'h' => 20],
+                ['id' => 'image_inspector-poc', 'type' => 'image_inspector', 'x' => 30, 'y' => 0, 'w' => 18, 'h' => 20],
+            ],
+            'widget_preferences_json' => [],
+            'context_json' => [],
+        ]);
+
+        $response = $this->actingAs($user)->get(route('library.index'));
+
+        $response->assertOk();
+        $response->assertSee('My Images');
+    }
+
     public function test_my_images_page_renders_dashboard_canvas_and_widgets(): void
     {
         $user = User::factory()->create();
