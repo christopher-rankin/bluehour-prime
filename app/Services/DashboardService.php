@@ -1305,7 +1305,7 @@ class DashboardService
 
     public function archiveBrowserSections(?User $user): array
     {
-        $galleries = Gallery::query()
+        $galleries = $this->viewableGalleriesQuery($user)
             ->select([
                 'id',
                 'uuid_v7',
@@ -1326,7 +1326,6 @@ class DashboardService
             ])
             ->orderByDesc('updated_at')
             ->get()
-            ->filter(fn (Gallery $gallery) => $gallery->isViewableBy($user))
             ->values();
 
         if (! $user) {

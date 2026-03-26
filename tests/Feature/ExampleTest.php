@@ -1237,6 +1237,66 @@ class ExampleTest extends TestCase
         $this->assertStringContainsString('Widget Browser Archive', (string) $response->json('html'));
     }
 
+    public function test_archive_browser_widget_groups_only_viewable_archives_without_loading_hidden_results(): void
+    {
+        $viewer = User::factory()->create();
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+
+        $ownedGallery = Gallery::create([
+            'title' => 'Owned Archive',
+            'slug' => 'owned-archive-widget',
+            'description' => 'Owned archive',
+            'visibility' => 'restricted',
+            'owner_user_id' => $viewer->id,
+        ]);
+
+        $sharedGallery = Gallery::create([
+            'title' => 'Shared Archive',
+            'slug' => 'shared-archive-widget',
+            'description' => 'Shared archive',
+            'visibility' => 'restricted',
+            'owner_user_id' => $owner->id,
+        ]);
+
+        $publicGallery = Gallery::create([
+            'title' => 'Public Archive',
+            'slug' => 'public-archive-widget',
+            'description' => 'Public archive',
+            'visibility' => 'public',
+            'owner_user_id' => $owner->id,
+        ]);
+
+        $hiddenGallery = Gallery::create([
+            'title' => 'Hidden Archive',
+            'slug' => 'hidden-archive-widget',
+            'description' => 'Hidden archive',
+            'visibility' => 'restricted',
+            'owner_user_id' => $other->id,
+        ]);
+
+        \App\Models\GalleryPermission::create([
+            'gallery_id' => $sharedGallery->id,
+            'user_id' => $viewer->id,
+            'permission' => 'view',
+        ]);
+
+        $response = $this->actingAs($viewer)
+            ->getJson(route('galleries.widget', ['type' => 'archive_browser']));
+
+        $response->assertOk();
+        $response->assertJsonPath('type', 'archive_browser');
+        $html = (string) $response->json('html');
+
+        $this->assertStringContainsString('My Archives', $html);
+        $this->assertStringContainsString('Shared Archives', $html);
+        $this->assertStringContainsString('Public Archives', $html);
+        $this->assertStringContainsString($ownedGallery->title, $html);
+        $this->assertStringContainsString($sharedGallery->title, $html);
+        $this->assertStringContainsString($publicGallery->title, $html);
+        $this->assertStringNotContainsString($hiddenGallery->title, $html);
+    }
+
     public function test_user_can_save_archive_viewer_widget_settings_for_accessible_archive(): void
     {
         $user = User::factory()->create();
