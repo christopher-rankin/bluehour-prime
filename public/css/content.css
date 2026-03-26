@@ -317,10 +317,21 @@ p {
 .theme-editor-preview-panel[data-custom-menu-stripe-preset='assimilated'] {
     --theme-preview-menu-stripe-custom-surface:
         linear-gradient(
+            90deg,
+            rgb(0 0 0 / 0.2) 0%,
+            rgb(0 0 0 / 0.12) 24%,
+            transparent 42%
+        ),
+        linear-gradient(
             118deg,
             transparent 0 13%,
-            color-mix(in srgb, var(--theme-preview-widget-glow, #61ffb3) 18%, transparent) 16%,
-            transparent 19%
+            color-mix(in srgb, var(--theme-preview-widget-glow, #61ffb3) 22%, transparent) 16%,
+            transparent 19.5%
+        ),
+        radial-gradient(
+            circle at 10% 48%,
+            color-mix(in srgb, var(--theme-preview-widget-glow, #61ffb3) 44%, transparent) 0%,
+            transparent 8%
         ),
         radial-gradient(
             circle at 15% 52%,
@@ -332,16 +343,40 @@ p {
             color-mix(in srgb, var(--theme-preview-menu-stripe-edge, rgb(255 255 255 / 0.12)) 36%, transparent) 0%,
             transparent 8%
         ),
+        radial-gradient(
+            circle at 18% 39%,
+            color-mix(in srgb, var(--theme-preview-widget-glow, #61ffb3) 18%, transparent) 0%,
+            transparent 5%
+        ),
+        radial-gradient(
+            circle at 24% 58%,
+            color-mix(in srgb, var(--theme-preview-widget-glow, #61ffb3) 14%, transparent) 0%,
+            transparent 4%
+        ),
+        radial-gradient(circle at 9% 34%, rgb(190 255 226 / 0.14) 0 0.35%, transparent 0.8%),
+        radial-gradient(circle at 13% 61%, rgb(190 255 226 / 0.12) 0 0.3%, transparent 0.7%),
+        radial-gradient(circle at 20% 28%, rgb(190 255 226 / 0.12) 0 0.25%, transparent 0.65%),
+        radial-gradient(circle at 27% 66%, rgb(190 255 226 / 0.1) 0 0.22%, transparent 0.6%),
         repeating-linear-gradient(
             90deg,
-            color-mix(in srgb, var(--theme-preview-menu-stripe-edge, rgb(255 255 255 / 0.12)) 16%, transparent) 0 1px,
-            transparent 1px 20px
+            color-mix(in srgb, var(--theme-preview-menu-stripe-edge, rgb(255 255 255 / 0.12)) 18%, transparent) 0 1px,
+            transparent 1px 14px
+        ),
+        repeating-linear-gradient(
+            0deg,
+            color-mix(in srgb, var(--theme-preview-menu-stripe-edge, rgb(255 255 255 / 0.12)) 11%, transparent) 0 1px,
+            transparent 1px 14px
+        ),
+        repeating-linear-gradient(
+            103deg,
+            color-mix(in srgb, var(--theme-preview-widget-glow, #61ffb3) 9%, transparent) 0 1px,
+            transparent 1px 24px
         ),
         linear-gradient(
             90deg,
             color-mix(in srgb, var(--theme-preview-header-bg) 90%, black 10%) 0%,
-            color-mix(in srgb, var(--theme-preview-widget-glow, #61ffb3) 16%, var(--theme-preview-header-bg)) 18%,
-            color-mix(in srgb, var(--theme-preview-menu-stripe-bg, var(--theme-preview-header-bg)) 90%, black 10%) 34%,
+            color-mix(in srgb, var(--theme-preview-widget-glow, #61ffb3) 18%, var(--theme-preview-header-bg)) 18%,
+            color-mix(in srgb, var(--theme-preview-menu-stripe-bg, var(--theme-preview-header-bg)) 90%, black 10%) 36%,
             var(--theme-preview-menu-stripe-bg, color-mix(in srgb, var(--theme-preview-header-bg) 68%, var(--theme-preview-card) 32%)) 100%
         );
     --theme-preview-menu-stripe-custom-border: color-mix(in srgb, var(--theme-preview-menu-stripe-edge, rgb(255 255 255 / 0.12)) 70%, var(--theme-preview-widget-glow, #61ffb3) 30%);
