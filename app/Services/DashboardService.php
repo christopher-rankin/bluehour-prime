@@ -580,8 +580,18 @@ class DashboardService
     public function dashboardViewData(User $user, string $pageKey, array $context = []): array
     {
         $widgetCardStyles = $this->widgetCardStyles();
-        $widgetPreferences = $this->widgetPreferences($user, $pageKey, $widgetCardStyles);
         $activeWorkspace = $this->activeWorkspace($user, $pageKey);
+        $dashboardLayout = $this->effectiveDashboardLayout($user, $pageKey);
+        $dashboardDefaultLayout = $this->defaultLayoutForPage($pageKey);
+        $widgetPreferences = $this->widgetPreferences($user, $pageKey, $widgetCardStyles, $dashboardLayout);
+        $initialWidgetPayloads = $this->initialDashboardWidgetPayloads(
+            $user,
+            $pageKey,
+            $dashboardLayout,
+            $dashboardDefaultLayout,
+            $widgetPreferences,
+            $context
+        );
 
         return [
             'dashboardPageKey' => $pageKey,
@@ -591,8 +601,8 @@ class DashboardService
             'dashboardPageContext' => $this->initialPageContext($user, $pageKey, $context, $activeWorkspace),
             'dashboardEventCatalog' => self::PAGE_EVENT_CATALOGS[$pageKey] ?? [],
             'dashboardStorageKeySuffix' => $this->pageDefinition($pageKey)['storage_suffix'],
-            'dashboardLayout' => $this->effectiveDashboardLayout($user, $pageKey),
-            'dashboardDefaultLayout' => $this->defaultLayoutForPage($pageKey),
+            'dashboardLayout' => $dashboardLayout,
+            'dashboardDefaultLayout' => $dashboardDefaultLayout,
             'dashboardWidgetMeta' => $this->widgetMeta($pageKey),
             'dashboardWidgetOptions' => $this->widgetOptionsForPage($pageKey),
             'dashboardAvailableWidgetTypes' => $this->availableWidgetTypes($pageKey),
@@ -606,15 +616,7 @@ class DashboardService
             'widgetPreferences' => $widgetPreferences,
             'viewableGalleries' => $this->viewableGalleryOptions($user),
             'manageableGalleries' => $this->manageableGalleryOptions($user),
-            'galleryUpdates' => $this->galleryUpdatesPayload($user, $this->singleInstanceWidgetSettings($widgetPreferences, 'archive_updates')),
-            'recentUploads' => $this->recentUploadLinks($user, $this->singleInstanceWidgetSettings($widgetPreferences, 'recent_uploads')),
-            'quickUploadDrafts' => $this->quickUploadDrafts($user),
-            'myArchives' => $this->myArchivesPayload($user, ['archive_source' => 'private']),
-            'archiveBrowserSections' => $this->archiveBrowserSections($user),
-            'archiveSelector' => $this->archiveSelectorPayload($user),
-            'myImagesGrid' => $this->myImagesPayload($user),
-            'imageInspector' => $this->imageInspectorPayload(),
-            'imageSearch' => $context['imageSearch'] ?? $this->buildImageSearchPayload($user),
+            ...$initialWidgetPayloads,
         ];
     }
 
@@ -1706,7 +1708,7 @@ class DashboardService
             ->all();
     }
 
-    private function widgetPreferences(User $user, string $pageKey, array $widgetCardStyles): array
+    private function widgetPreferences(User $user, string $pageKey, array $widgetCardStyles, ?array $layout = null): array
     {
         $preferences = $user->homeWidgetPreferences()
             ->with('cardStyle')
@@ -1726,7 +1728,7 @@ class DashboardService
             })
             ->all();
 
-        foreach ($this->effectiveDashboardLayout($user, $pageKey) as $widget) {
+        foreach ($layout ?? $this->effectiveDashboardLayout($user, $pageKey) as $widget) {
             $widgetId = (string) ($widget['id'] ?? '');
             $widgetType = (string) ($widget['type'] ?? '');
             if ($widgetId === '' || $widgetType === '' || isset($preferences[$widgetId])) {
@@ -1742,6 +1744,93 @@ class DashboardService
         }
 
         return $preferences;
+    }
+
+    private function initialDashboardWidgetPayloads(
+        User $user,
+        string $pageKey,
+        array $dashboardLayout,
+        array $dashboardDefaultLayout,
+        array $widgetPreferences,
+        array $context = [],
+    ): array {
+        $payloads = [
+            'galleryUpdates' => collect(),
+            'recentUploads' => collect(),
+            'quickUploadDrafts' => collect(),
+            'myArchives' => collect(),
+            'archiveBrowserSections' => [],
+            'archiveSelector' => collect(),
+            'myImagesGrid' => collect(),
+            'imageInspector' => $this->imageInspectorPayload(),
+            'imageSearch' => $this->emptyImageSearchPayload(),
+        ];
+
+        $renderedWidgetTypes = $this->initialRenderWidgetTypes($dashboardLayout, $dashboardDefaultLayout);
+
+        if (in_array('archive_updates', $renderedWidgetTypes, true)) {
+            $payloads['galleryUpdates'] = $this->galleryUpdatesPayload(
+                $user,
+                $this->singleInstanceWidgetSettings($widgetPreferences, 'archive_updates')
+            );
+        }
+
+        if (in_array('recent_uploads', $renderedWidgetTypes, true)) {
+            $payloads['recentUploads'] = $this->recentUploadLinks(
+                $user,
+                $this->singleInstanceWidgetSettings($widgetPreferences, 'recent_uploads')
+            );
+        }
+
+        if (in_array('quick_upload', $renderedWidgetTypes, true)) {
+            $payloads['quickUploadDrafts'] = $this->quickUploadDrafts($user);
+        }
+
+        if (in_array('my_archives', $renderedWidgetTypes, true)) {
+            $payloads['myArchives'] = $this->myArchivesPayload($user, ['archive_source' => 'private']);
+        }
+
+        if (in_array('archive_browser', $renderedWidgetTypes, true)) {
+            $payloads['archiveBrowserSections'] = $this->archiveBrowserSections($user);
+        }
+
+        if (in_array('archive_selector', $renderedWidgetTypes, true)) {
+            $payloads['archiveSelector'] = $this->archiveSelectorPayload($user);
+        }
+
+        if (in_array('my_images_grid', $renderedWidgetTypes, true)) {
+            $payloads['myImagesGrid'] = $this->myImagesPayload($user);
+        }
+
+        if (in_array('image_search', $renderedWidgetTypes, true)) {
+            $payloads['imageSearch'] = $context['imageSearch'] ?? $this->buildImageSearchPayload($user);
+        }
+
+        return $payloads;
+    }
+
+    private function initialRenderWidgetTypes(array $dashboardLayout, array $dashboardDefaultLayout): array
+    {
+        return collect([...$dashboardLayout, ...$dashboardDefaultLayout])
+            ->pluck('type')
+            ->filter()
+            ->map(fn ($widgetType): string => $this->canonicalWidgetType((string) $widgetType))
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    private function emptyImageSearchPayload(): array
+    {
+        return [
+            'title' => '',
+            'gallery_id' => null,
+            'gallery_uuid_v7' => null,
+            'gallery_options' => [],
+            'has_filters' => false,
+            'result_count' => 0,
+            'images' => collect(),
+        ];
     }
 
     private function syncWidgetPreferences(User $user, string $pageKey, array $layout): void
