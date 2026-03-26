@@ -15,6 +15,7 @@
     const workspaceSaveAsStatus = document.getElementById('dashboard-workspace-save-as-status');
     const workspaceSaveAsConfirmButton = document.getElementById('dashboard-workspace-save-as-confirm');
     const workspaceSaveAsCancelButton = document.getElementById('dashboard-workspace-save-as-cancel');
+    const workspaceEditOnlyControls = Array.from(document.querySelectorAll('[data-workspace-edit-only]'));
     const editToggleButton = document.getElementById('dashboard-edit-toggle');
     const cancelButton = document.getElementById('dashboard-cancel-toggle');
     const contentShell = document.querySelector('.content-shell');
@@ -1098,6 +1099,12 @@
 
             workspaceSelect.disabled = saveInFlight || isEditMode;
         }
+
+        workspaceEditOnlyControls.forEach(function (control) {
+            if (control instanceof HTMLElement) {
+                control.hidden = !isEditMode;
+            }
+        });
 
         if (workspaceSaveButton) {
             workspaceSaveButton.disabled = saveInFlight || activeWorkspaceId === null || !workspaceIsDirty;
@@ -2237,6 +2244,7 @@
 
         syncEditActionState();
         syncInteractionOverlay();
+        refreshWorkspaceControls();
     }
 
     function handleCancelClick(event) {

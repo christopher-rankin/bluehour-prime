@@ -523,6 +523,8 @@
         bindEvents() {
             this.summary = this.element.querySelector('[data-page-image-grid-summary]');
             this.emptyMessage = this.element.querySelector('[data-page-image-grid-empty]');
+            this.emptyMessageNoSelection = this.element.dataset.emptyMessageNoSelection || 'Select an archive in the Archive Selector to view images.';
+            this.emptyMessageNoResults = this.element.dataset.emptyMessageNoResults || 'No images match the current page context.';
 
             this.element.addEventListener('click', (event) => {
                 const selectButton = event.target.closest('[data-image-select]');
@@ -626,7 +628,9 @@
             if (this.emptyMessage) {
                 this.emptyMessage.hidden = visibleCount !== 0;
                 if (visibleCount === 0) {
-                    this.emptyMessage.textContent = 'No images match the current page context.';
+                    this.emptyMessage.textContent = selectedArchiveId === null
+                        ? this.emptyMessageNoSelection
+                        : this.emptyMessageNoResults;
                 }
             }
 
@@ -658,6 +662,8 @@
             this.emptyState = this.element.querySelector('[data-image-inspector-empty]');
             this.card = this.element.querySelector('[data-image-inspector-card]');
             this.thumb = this.element.querySelector('[data-image-inspector-thumb]');
+            this.copy = this.element.querySelector('[data-image-inspector-copy]');
+            this.actions = this.element.querySelector('[data-image-inspector-actions]');
             this.title = this.element.querySelector('[data-image-inspector-title]');
             this.dimensions = this.element.querySelector('[data-image-inspector-dimensions]');
             this.uploaded = this.element.querySelector('[data-image-inspector-uploaded]');
@@ -686,6 +692,7 @@
             if (this.thumb) {
                 this.thumb.src = '';
                 this.thumb.alt = '';
+                this.thumb.hidden = true;
             }
             if (this.title) {
                 this.title.textContent = '';
@@ -706,7 +713,13 @@
                 this.manage.href = '#';
             }
             if (this.card) {
-                this.card.hidden = true;
+                this.card.hidden = false;
+            }
+            if (this.copy) {
+                this.copy.hidden = true;
+            }
+            if (this.actions) {
+                this.actions.hidden = true;
             }
             if (this.emptyState) {
                 this.emptyState.hidden = false;
@@ -756,6 +769,15 @@
             }
             if (this.card) {
                 this.card.hidden = false;
+            }
+            if (this.thumb) {
+                this.thumb.hidden = false;
+            }
+            if (this.copy) {
+                this.copy.hidden = false;
+            }
+            if (this.actions) {
+                this.actions.hidden = false;
             }
 
             if (this.thumb) {

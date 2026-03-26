@@ -12,9 +12,11 @@
     data-grid-per-page="{{ $gridPerPage }}"
     data-grid-has-more="{{ $gridHasMore ? 'true' : 'false' }}"
     data-grid-next-page="{{ $gridNextPage ?? '' }}"
+    data-empty-message-no-selection="Select an archive in the Archive Selector to view images."
+    data-empty-message-no-results="No images match the current page context."
 >
     @if ($images->isEmpty())
-        <p data-page-image-grid-empty>{{ $emptyMessage ?? 'No images uploaded yet.' }}</p>
+        <p data-page-image-grid-empty>{{ $emptyMessage ?? 'Select an archive in the Archive Selector to view images.' }}</p>
     @else
         <p class="meta managed-image-grid-summary" data-page-image-grid-summary></p>
         <div class="thumb-grid">

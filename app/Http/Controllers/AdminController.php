@@ -539,6 +539,8 @@ class AdminController extends Controller
     {
         $tokens = is_array($theme->tokens) ? array_keys($theme->tokens) : [];
         $tokens[] = 'box-radius';
+        $tokens[] = 'menu-stripe-bg';
+        $tokens[] = 'menu-stripe-edge';
         foreach ($this->conditionalEditorTokensFor($theme) as $tokenKey) {
             $tokens[] = $tokenKey;
         }

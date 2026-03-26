@@ -24,6 +24,8 @@
         'page-bg' => ['label' => 'Page Surface', 'description' => 'The main page content background color.'],
         'card' => ['label' => 'Panel Surface', 'description' => 'The main panel and widget body background color.'],
         'header-bg' => ['label' => 'Header Surface', 'description' => 'The background color for the page header region.'],
+        'menu-stripe-bg' => ['label' => 'Menu Stripe Surface', 'description' => 'The background color of the rounded menu stripe behind the main navigation links.'],
+        'menu-stripe-edge' => ['label' => 'Menu Stripe Edge', 'description' => 'The thin edge line around the rounded menu stripe behind the main navigation links.'],
         'border' => ['label' => 'Frame / Border', 'description' => 'The edge color for panels, cards, widgets, and separators.'],
         'ink' => ['label' => 'Primary Text', 'description' => 'The primary text color for navigation and body copy.'],
         'muted' => ['label' => 'Secondary Text', 'description' => 'The subdued text color for labels, metadata, and helper copy.'],
@@ -37,7 +39,7 @@
         'header-line-bottom' => ['label' => 'Header Divider Shadow', 'description' => 'The deepest tone in the 3D divider lines under the header.'],
     ];
     $themeColorGroups = [
-        'Surfaces & Atmosphere' => ['bg', 'bg-glow', 'widget-glow', 'page-bg', 'card', 'header-bg', 'border'],
+        'Surfaces & Atmosphere' => ['bg', 'bg-glow', 'widget-glow', 'page-bg', 'card', 'header-bg', 'menu-stripe-bg', 'menu-stripe-edge', 'border'],
         'Text & Links' => ['ink', 'muted', 'link', 'link-visited', 'button-ink', 'overlay-ink'],
         'Actions & Dividers' => ['accent', 'header-line-top', 'header-line-mid', 'header-line-bottom'],
     ];
@@ -106,6 +108,8 @@
                         --theme-preview-button-ink: {{ old('tokens.button-ink', $theme->tokens['button-ink'] ?? '#101010') }};
                         --theme-preview-card: {{ old('tokens.card', $theme->tokens['card'] ?? '#222222') }};
                         --theme-preview-header-bg: {{ old('tokens.header-bg', $theme->tokens['header-bg'] ?? ($theme->tokens['page-bg'] ?? '#111111')) }};
+                        --theme-preview-menu-stripe-bg: {{ old('tokens.menu-stripe-bg', $theme->tokens['menu-stripe-bg'] ?? 'color-mix(in srgb, var(--theme-preview-header-bg) 76%, white 24%)') }};
+                        --theme-preview-menu-stripe-edge: {{ old('tokens.menu-stripe-edge', $theme->tokens['menu-stripe-edge'] ?? 'rgb(255 255 255 / 0.12)') }};
                         --theme-preview-header-line-top: {{ old('tokens.header-line-top', $theme->tokens['header-line-top'] ?? '#e1e1e1') }};
                         --theme-preview-header-line-mid: {{ old('tokens.header-line-mid', $theme->tokens['header-line-mid'] ?? '#777777') }};
                         --theme-preview-header-line-bottom: {{ old('tokens.header-line-bottom', $theme->tokens['header-line-bottom'] ?? '#222222') }};
@@ -123,7 +127,7 @@
                     <div class="theme-editor-live-preview">
                         <img class="theme-editor-live-preview-logo" src="{{ $previewLogoUrl }}" alt="">
                         <div class="theme-editor-live-preview-header" data-theme-preview-tooltip data-token-key="header-bg" data-token-label="Header Surface">
-                            <div class="theme-editor-live-preview-stripe" data-theme-preview-tooltip data-token-key="header-bg" data-token-label="Header Surface">
+                            <div class="theme-editor-live-preview-stripe" data-theme-preview-tooltip data-token-key="menu-stripe-bg" data-token-label="Menu Stripe Surface">
                                 <div class="theme-editor-live-preview-line-row theme-editor-live-preview-line-row--menu">
                                     <span class="theme-editor-live-preview-menu-line" data-theme-preview-tooltip data-token-key="ink" data-token-label="Primary Text" style="--line-width: 31%; --line-height: 6px;"></span>
                                     <span class="theme-editor-live-preview-menu-line" data-theme-preview-tooltip data-token-key="ink" data-token-label="Primary Text" style="--line-width: 12%; --line-height: 4px;"></span>

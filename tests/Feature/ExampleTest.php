@@ -296,9 +296,10 @@ class ExampleTest extends TestCase
         $response->assertSee('Recent Uploads');
         $response->assertDontSee('My Recent Image Uploads');
         $response->assertSee('dashboard-workspace-select', false);
-        $response->assertSee('dashboard-workspace-save', false);
-        $response->assertSee('dashboard-workspace-save-as', false);
-        $response->assertSee('dashboard-workspace-reset', false);
+        $response->assertSee('dashboard-workspace-save" data-workspace-edit-only hidden', false);
+        $response->assertSee('dashboard-workspace-save-as" data-workspace-edit-only hidden', false);
+        $response->assertSee('dashboard-workspace-reset" class="dashboard-reset-btn" data-workspace-edit-only hidden', false);
+        $response->assertSee('data-workspace-view-mode-accessible="true"', false);
         $response->assertSee('dashboard-workspace-save-as-modal', false);
         $response->assertSee('dashboard-workspace-save-as-name', false);
     }
@@ -760,7 +761,7 @@ class ExampleTest extends TestCase
         $html = (string) $response->json('html');
 
         $this->assertSame(0, substr_count($html, 'data-managed-image-card'));
-        $this->assertStringContainsString('Select an archive to browse its images.', $html);
+        $this->assertStringContainsString('Select an archive in the Archive Selector to view images.', $html);
         $this->assertStringNotContainsString('Load More', $html);
     }
 

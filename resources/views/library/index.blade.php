@@ -66,7 +66,7 @@
 
 @section('footer_panel')
     @if (!empty($dashboardWorkspaceEnabled))
-        <div class="footer-workspace-drawer" id="dashboard-workspace-drawer">
+        <div class="footer-workspace-drawer footer-workspace-drawer--view-mode-accessible" id="dashboard-workspace-drawer" data-workspace-view-mode-accessible="true">
             <div class="footer-workspace-drawer-body">
                 <label for="dashboard-workspace-select" class="meta">Workspace</label>
                 <select id="dashboard-workspace-select">
@@ -75,9 +75,9 @@
                         <option value="{{ $workspace['id'] }}" @selected(($dashboardActiveWorkspaceId ?? null) === $workspace['id'])>{{ $workspace['name'] }}</option>
                     @endforeach
                 </select>
-                <button type="button" id="dashboard-workspace-save">Save</button>
-                <button type="button" id="dashboard-workspace-save-as">Save As...</button>
-                <button type="button" id="dashboard-workspace-reset" class="dashboard-reset-btn">Reset</button>
+                <button type="button" id="dashboard-workspace-save" data-workspace-edit-only hidden>Save</button>
+                <button type="button" id="dashboard-workspace-save-as" data-workspace-edit-only hidden>Save As...</button>
+                <button type="button" id="dashboard-workspace-reset" class="dashboard-reset-btn" data-workspace-edit-only hidden>Reset</button>
                 <p class="meta dashboard-workspace-status" id="dashboard-workspace-status" aria-live="polite"></p>
             </div>
         </div>

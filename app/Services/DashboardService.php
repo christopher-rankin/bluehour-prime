@@ -2450,7 +2450,7 @@ class DashboardService
                     'has_more' => false,
                     'next_page' => null,
                 ],
-                'emptyMessage' => 'Select an archive to browse its images.',
+                'emptyMessage' => 'Select an archive in the Archive Selector to view images.',
             ];
         }
 

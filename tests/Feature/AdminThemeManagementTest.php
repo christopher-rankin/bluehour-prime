@@ -39,6 +39,8 @@ class AdminThemeManagementTest extends TestCase
             ->assertSee('Theme Name')
             ->assertSee('Used for primary buttons and highlighted actions.')
             ->assertSee('Primary Action')
+            ->assertSee('Menu Stripe Surface')
+            ->assertSee('Menu Stripe Edge')
             ->assertSee('Background Texture')
             ->assertSee('Background Image Presets')
             ->assertSee('Save Current as Preset')

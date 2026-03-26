@@ -1431,7 +1431,13 @@
 }
 
 .image-inspector-empty {
-    padding: 0.2rem 0;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    padding: 1rem;
+    text-align: center;
+    color: var(--muted);
 }
 
 .image-inspector-card {
@@ -1441,16 +1447,19 @@
 }
 
 .image-inspector-thumb-shell {
+    display: grid;
+    place-items: center;
     border: 1px solid var(--border);
     border-radius: var(--box-radius-lg);
     overflow: hidden;
     background: color-mix(in srgb, var(--card) 88%, black 12%);
+    aspect-ratio: 4 / 3;
 }
 
 .image-inspector-thumb {
     display: block;
     width: 100%;
-    aspect-ratio: 4 / 3;
+    height: 100%;
     object-fit: cover;
 }
 
