@@ -658,7 +658,7 @@ a:hover {
 
 .submenu a {
     display: block;
-    font-size: calc(1rem + 3.5pt);
+    font-size: calc(1rem + 2.5pt);
     border-radius: var(--box-radius-xs);
     padding: 0.35rem 0.45rem;
     text-decoration: none;
