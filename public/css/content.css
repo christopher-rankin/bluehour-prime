@@ -369,7 +369,7 @@ p {
             transparent 0 24%,
             rgb(190 255 226 / 0.12) 24% 90%,
             transparent 90% 100%
-        ),
+        ) 0 0 / 38% 100% no-repeat,
         linear-gradient(
             180deg,
             transparent 0 31%,
@@ -381,7 +381,7 @@ p {
             transparent 55.3% 65.8%,
             rgb(190 255 226 / 0.1) 65.8% 66.9%,
             transparent 66.9% 100%
-        ),
+        ) 0 0 / 38% 100% no-repeat,
         linear-gradient(
             90deg,
             rgb(0 0 0 / 0.2) 0%,
@@ -429,17 +429,17 @@ p {
             90deg,
             color-mix(in srgb, var(--theme-preview-menu-stripe-edge, rgb(255 255 255 / 0.12)) 22%, transparent) 0 1px,
             transparent 1px 14px
-        ),
+        ) 0 0 / 38% 100% no-repeat,
         repeating-linear-gradient(
             0deg,
             color-mix(in srgb, var(--theme-preview-menu-stripe-edge, rgb(255 255 255 / 0.12)) 14%, transparent) 0 1px,
             transparent 1px 14px
-        ),
+        ) 0 0 / 38% 100% no-repeat,
         repeating-linear-gradient(
             103deg,
             color-mix(in srgb, var(--theme-preview-widget-glow, #61ffb3) 9%, transparent) 0 1px,
             transparent 1px 24px
-        ),
+        ) 0 0 / 38% 100% no-repeat,
         linear-gradient(
             90deg,
             color-mix(in srgb, var(--theme-preview-header-bg) 90%, black 10%) 0%,
