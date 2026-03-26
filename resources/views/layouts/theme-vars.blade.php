@@ -213,6 +213,38 @@
             ? '0 22px 54px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 72%, transparent), 0 10px 24px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 56%, transparent)'
             : '0 18px 42px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 60%, transparent), 0 8px 18px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 44%, transparent)';
     };
+    $menuStripeDropShadow = static function (?string $color): string {
+        if (! is_string($color) || trim($color) === '') {
+            return '0 9px 18px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 60%, transparent), 0 5px 10px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 44%, transparent)';
+        }
+
+        $normalized = trim($color);
+        $rgb = null;
+
+        if (preg_match('/^#([0-9a-f]{6})$/i', $normalized, $matches)) {
+            $hex = $matches[1];
+            $rgb = [
+                hexdec(substr($hex, 0, 2)),
+                hexdec(substr($hex, 2, 2)),
+                hexdec(substr($hex, 4, 2)),
+            ];
+        } elseif (preg_match('/^rgb\(\s*([0-9]{1,3})\s*[,\s]\s*([0-9]{1,3})\s*[,\s]\s*([0-9]{1,3})\s*\)$/i', $normalized, $matches)) {
+            $rgb = [(int) $matches[1], (int) $matches[2], (int) $matches[3]];
+        }
+
+        if (! $rgb) {
+            return '0 9px 18px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 60%, transparent), 0 5px 10px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 44%, transparent)';
+        }
+
+        [$r, $g, $b] = $rgb;
+        $luminance = ((0.2126 * $r) + (0.7152 * $g) + (0.0722 * $b)) / 255;
+
+        if ($luminance < 0.36) {
+            return '0 9px 18px color-mix(in srgb, var(--header-line-top, #ffffff) 22%, transparent), 0 5px 10px color-mix(in srgb, var(--header-line-top, #ffffff) 14%, transparent)';
+        }
+
+        return '0 9px 18px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 60%, transparent), 0 5px 10px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 44%, transparent)';
+    };
 @endphp
 :root,
 [data-theme='{{ $defaultTheme }}'] {
@@ -231,6 +263,7 @@
     --widget-border-glow-shadow-strong: 0 0 28px color-mix(in srgb, var(--widget-glow, transparent) 58%, transparent);
     --widget-drop-shadow: {{ $widgetDropShadow($defaultTokens['page-bg'] ?? null, false) }};
     --widget-drop-shadow-strong: {{ $widgetDropShadow($defaultTokens['page-bg'] ?? null, true) }};
+    --header-menu-drop-shadow: {{ $menuStripeDropShadow($defaultTokens['page-bg'] ?? null) }};
     --archive-ghost-logo-brightness: {{ $archiveGhostLogoBrightness($defaultTokens['page-bg'] ?? null) }};
     --archive-ghost-logo-opacity: {{ $archiveGhostLogoOpacity($defaultTokens['page-bg'] ?? null) }};
     --archive-ghost-logo-tint-rgb: {{ $archiveGhostLogoTintRgb($defaultTokens['header-bg'] ?? $defaultTokens['page-bg'] ?? null) }};
@@ -252,6 +285,7 @@
     --widget-border-glow-shadow-strong: 0 0 28px color-mix(in srgb, var(--widget-glow, transparent) 58%, transparent);
     --widget-drop-shadow: {{ $widgetDropShadow(($theme['tokens']['page-bg'] ?? null), false) }};
     --widget-drop-shadow-strong: {{ $widgetDropShadow(($theme['tokens']['page-bg'] ?? null), true) }};
+    --header-menu-drop-shadow: {{ $menuStripeDropShadow(($theme['tokens']['page-bg'] ?? null) ) }};
     --archive-ghost-logo-brightness: {{ $archiveGhostLogoBrightness(($theme['tokens']['page-bg'] ?? null)) }};
     --archive-ghost-logo-opacity: {{ $archiveGhostLogoOpacity(($theme['tokens']['page-bg'] ?? null)) }};
     --archive-ghost-logo-tint-rgb: {{ $archiveGhostLogoTintRgb(($theme['tokens']['header-bg'] ?? $theme['tokens']['page-bg'] ?? null)) }};
