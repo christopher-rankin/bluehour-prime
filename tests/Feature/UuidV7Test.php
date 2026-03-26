@@ -168,6 +168,33 @@ class UuidV7Test extends TestCase
         }
     }
 
+    public function test_hot_dashboard_and_gallery_tables_have_uuid_optimized_indexes(): void
+    {
+        $expectedIndexes = [
+            'home_widget_preferences' => [
+                'home_widget_preferences_user_uuid_v7_page_key_widget_id_index' => ['user_uuid_v7', 'page_key', 'widget_id'],
+                'home_widget_preferences_user_uuid_v7_page_key_widget_type_index' => ['user_uuid_v7', 'page_key', 'widget_type'],
+            ],
+            'gallery_permissions' => [
+                'gallery_permissions_gallery_uuid_v7_user_uuid_v7_index' => ['gallery_uuid_v7', 'user_uuid_v7'],
+            ],
+            'gallery_images' => [
+                'gallery_images_gallery_uuid_v7_image_uuid_v7_index' => ['gallery_uuid_v7', 'image_uuid_v7'],
+                'gallery_images_image_uuid_v7_gallery_uuid_v7_index' => ['image_uuid_v7', 'gallery_uuid_v7'],
+                'gallery_images_gallery_uuid_v7_sort_order_index' => ['gallery_uuid_v7', 'sort_order'],
+            ],
+        ];
+
+        foreach ($expectedIndexes as $table => $indexes) {
+            $tableIndexes = $this->tableIndexes($table);
+
+            foreach ($indexes as $indexName => $columns) {
+                $this->assertArrayHasKey($indexName, $tableIndexes, "Expected {$table}.{$indexName} to exist.");
+                $this->assertSame($columns, $tableIndexes[$indexName], "Unexpected columns for {$table}.{$indexName}.");
+            }
+        }
+    }
+
     public function test_foreign_uuid_v7_columns_are_populated_for_representative_relationships(): void
     {
         $user = User::factory()->create();
@@ -258,5 +285,43 @@ class UuidV7Test extends TestCase
         $this->assertSame($style->uuid_v7, $preference->widget_card_style_uuid_v7);
         $this->assertSame($user->uuid_v7, $draft->owner_user_uuid_v7);
         $this->assertSame($draft->uuid_v7, $draftVariant->quick_upload_draft_uuid_v7);
+    }
+
+    /**
+     * @return array<string, list<string>>
+     */
+    private function tableIndexes(string $table): array
+    {
+        $driver = DB::connection()->getDriverName();
+
+        if (in_array($driver, ['mysql', 'mariadb'], true)) {
+            return collect(DB::select("SHOW INDEX FROM {$table}"))
+                ->groupBy('Key_name')
+                ->map(fn ($rows): array => collect($rows)
+                    ->sortBy('Seq_in_index')
+                    ->pluck('Column_name')
+                    ->map(fn ($column): string => (string) $column)
+                    ->values()
+                    ->all())
+                ->all();
+        }
+
+        if ($driver === 'sqlite') {
+            return collect(DB::select("PRAGMA index_list('{$table}')"))
+                ->mapWithKeys(function ($index): array {
+                    $name = (string) $index->name;
+                    $columns = collect(DB::select("PRAGMA index_info('{$name}')"))
+                        ->sortBy('seqno')
+                        ->pluck('name')
+                        ->map(fn ($column): string => (string) $column)
+                        ->values()
+                        ->all();
+
+                    return [$name => $columns];
+                })
+                ->all();
+        }
+
+        $this->markTestSkipped("Index inspection is not implemented for the [{$driver}] driver.");
     }
 }
