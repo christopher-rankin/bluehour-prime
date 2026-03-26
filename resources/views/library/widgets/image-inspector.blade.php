@@ -1,10 +1,10 @@
 <div class="image-inspector-widget" data-page-widget="image-inspector">
     <article class="image-inspector-card" data-image-inspector-card>
-        <div class="image-inspector-thumb-shell">
+        <div class="image-inspector-thumb-shell" data-image-inspector-thumb-shell hidden>
             <img src="" alt="" class="image-inspector-thumb" data-image-inspector-thumb hidden>
-            <div class="image-inspector-empty" data-image-inspector-empty>
-                <p>{{ $imageInspector['empty_message'] ?? 'Select an image to inspect it here.' }}</p>
-            </div>
+        </div>
+        <div class="image-inspector-empty-panel" data-image-inspector-empty>
+            <p>{{ $imageInspector['empty_message'] ?? 'Select an image to inspect it here.' }}</p>
         </div>
         <div class="image-inspector-copy" data-image-inspector-copy hidden>
             <h4 class="image-inspector-title" data-image-inspector-title></h4>

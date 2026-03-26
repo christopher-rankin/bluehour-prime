@@ -15,6 +15,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class AccountController extends Controller
@@ -236,6 +237,7 @@ class AccountController extends Controller
         $user = $request->user();
         $resolvedThemeKey = $this->themeService->keyForIdentifier($data['theme_preference']);
         $resolvedThemeUuid = $this->themeService->uuidForKey($resolvedThemeKey);
+        $resolvedThemeLabel = $this->themeLabel($resolvedThemeKey);
         $user->update([
             'theme_preference' => $resolvedThemeKey,
             'theme_preference_uuid_v7' => $resolvedThemeUuid,
@@ -249,6 +251,7 @@ class AccountController extends Controller
                 'theme_preference' => $resolvedThemeUuid ?? $resolvedThemeKey,
                 'theme_key' => $resolvedThemeKey,
                 'theme_uuid_v7' => $resolvedThemeUuid,
+                'theme_label' => $resolvedThemeLabel,
                 'theme_assets' => $this->themeAssetPayload($resolvedThemeKey),
                 'theme_background_texture' => $backgroundPayload['theme_background_texture'],
                 'background_source' => $backgroundPayload['background_source'],
@@ -257,7 +260,7 @@ class AccountController extends Controller
             ]);
         }
 
-        return back()->with('status', 'Theme updated.');
+        return back()->with('status', sprintf('Applied %s.', $resolvedThemeLabel));
     }
 
     public function updateBackgroundPreference(Request $request): JsonResponse
@@ -322,7 +325,11 @@ class AccountController extends Controller
 
     private function themeOptions(): array
     {
-        return $this->themeService->preferenceOptions();
+        return collect($this->themeService->preferenceOptions())
+            ->sortBy(function (array $theme, string $identifier): string {
+                return mb_strtolower($theme['label'] ?? Str::headline($theme['key'] ?? $identifier));
+            })
+            ->all();
     }
 
     private function themePreferenceIdentifiers(): array
@@ -331,6 +338,13 @@ class AccountController extends Controller
             array_keys($this->themeOptions()),
             $this->themeService->keys()
         )));
+    }
+
+    private function themeLabel(?string $themeKey): string
+    {
+        $definition = $this->themeService->definitionFor($themeKey);
+
+        return (string) ($definition['label'] ?? Str::headline($definition['key'] ?? (string) $themeKey));
     }
 
     private function backgroundTextureOptions(): array

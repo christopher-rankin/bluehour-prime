@@ -661,6 +661,7 @@
         bindEvents() {
             this.emptyState = this.element.querySelector('[data-image-inspector-empty]');
             this.card = this.element.querySelector('[data-image-inspector-card]');
+            this.thumbShell = this.element.querySelector('[data-image-inspector-thumb-shell]');
             this.thumb = this.element.querySelector('[data-image-inspector-thumb]');
             this.copy = this.element.querySelector('[data-image-inspector-copy]');
             this.actions = this.element.querySelector('[data-image-inspector-actions]');
@@ -714,6 +715,10 @@
             }
             if (this.card) {
                 this.card.hidden = false;
+                this.card.classList.add('is-empty');
+            }
+            if (this.thumbShell) {
+                this.thumbShell.hidden = true;
             }
             if (this.copy) {
                 this.copy.hidden = true;
@@ -769,6 +774,10 @@
             }
             if (this.card) {
                 this.card.hidden = false;
+                this.card.classList.remove('is-empty');
+            }
+            if (this.thumbShell) {
+                this.thumbShell.hidden = false;
             }
             if (this.thumb) {
                 this.thumb.hidden = false;

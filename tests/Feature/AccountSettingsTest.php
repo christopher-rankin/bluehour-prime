@@ -34,6 +34,7 @@ class AccountSettingsTest extends TestCase
             ]);
 
         $response->assertRedirect(route('home'));
+        $response->assertSessionHas('status', 'Applied '.$darkTheme->label.'.');
         $this->assertDatabaseHas('users', [
             'id' => $user->id,
             'theme_preference' => 'dark',
@@ -58,6 +59,7 @@ class AccountSettingsTest extends TestCase
             'saved' => true,
             'theme_key' => 'the-final-frontier',
             'theme_uuid_v7' => $frontierTheme->uuid_v7_text,
+            'theme_label' => $frontierTheme->label,
         ]);
         $response->assertJsonPath('theme_preference', $frontierTheme->uuid_v7_text);
         $response->assertJsonPath('theme_assets.header_logo_url', app(\App\Services\ThemeService::class)->headerLogoUrlFor('the-final-frontier'));
@@ -259,6 +261,31 @@ class AccountSettingsTest extends TestCase
             'key' => 'romulus',
             'label' => 'Romulus',
         ]);
+    }
+
+    public function test_account_settings_theme_dropdown_is_sorted_alphabetically_by_label(): void
+    {
+        $user = User::factory()->create([
+            'theme_preference' => 'qonos',
+        ]);
+
+        $response = $this->actingAs($user)->get(route('account.edit'));
+
+        $response->assertOk();
+
+        preg_match('/<select[^>]*name="theme_preference"[^>]*>(.*?)<\\/select>/s', $response->getContent(), $selectMatch);
+        $this->assertNotEmpty($selectMatch[1] ?? null);
+
+        preg_match_all('/<option\\b[^>]*>(.*?)<\\/option>/s', $selectMatch[1], $optionMatches);
+        $optionLabels = array_map(
+            fn (string $label): string => trim(html_entity_decode(strip_tags($label), ENT_QUOTES | ENT_HTML5)),
+            $optionMatches[1] ?? []
+        );
+
+        $expectedOrder = $optionLabels;
+        usort($expectedOrder, fn (string $left, string $right): int => strcasecmp($left, $right));
+
+        $this->assertSame($expectedOrder, $optionLabels);
     }
 
     public function test_user_can_select_a_gravatar_avatar_from_account_settings(): void

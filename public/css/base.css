@@ -36,6 +36,7 @@
     --header-logo-top: -70px;
     --header-nav-offset: 133px;
     --header-stack-shift: 35px;
+    --header-menu-lift: 5px;
     --nav-avatar-size: 44px;
     --header-stripe-padding-y: 5px;
     --header-stripe-padding-x: 12px;
@@ -506,6 +507,7 @@ a:hover {
     justify-content: flex-end;
     align-items: flex-end;
     position: relative;
+    top: calc(-1 * var(--header-menu-lift));
     gap: calc(1rem + 25px);
     width: 100%;
     min-height: var(--header-stripe-height);
@@ -536,6 +538,24 @@ a:hover {
         0 6px 14px rgb(var(--shadow-rgb, 7 4 18) / 0.14);
     pointer-events: none;
     z-index: -1;
+}
+
+.top-nav-row::after {
+    content: "";
+    position: absolute;
+    top: calc(100% - 1px);
+    left: var(--header-logo-mid-gap);
+    right: 0;
+    height: var(--header-menu-lift);
+    border-radius: 0 0 999px 999px;
+    background: linear-gradient(
+        180deg,
+        rgb(var(--shadow-rgb, 5 4 16) / 0.26) 0%,
+        rgb(var(--shadow-rgb, 5 4 16) / 0.12) 60%,
+        transparent 100%
+    );
+    pointer-events: none;
+    z-index: -2;
 }
 
 .primary-nav {

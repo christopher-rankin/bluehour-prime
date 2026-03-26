@@ -404,6 +404,7 @@
         const nextTheme = themeSelect.value;
         const previousTheme = themeSelect.dataset.currentTheme || themeSelect.value || '';
         const previousThemeKey = themeSelect.dataset.currentThemeKey || document.documentElement.getAttribute('data-theme') || '';
+        const requestedThemeLabel = themeSelect.options[themeSelect.selectedIndex]?.textContent?.trim() || 'theme';
 
         themeRequestInFlight = true;
         themeSelect.disabled = true;
@@ -416,7 +417,10 @@
             .then(function (payload) {
                 return applyThemePayload(payload, nextTheme).then(function () {
                     syncSavedSnapshot();
-                    setStatus(themeStatus, 'Theme updated.');
+                    const appliedThemeLabel = payload && payload.theme_label
+                        ? payload.theme_label
+                        : requestedThemeLabel;
+                    setStatus(themeStatus, 'Applied ' + appliedThemeLabel + '.');
                 });
             })
             .catch(function (error) {
