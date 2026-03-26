@@ -37,7 +37,7 @@
     --header-nav-offset: 133px;
     --header-stack-shift: 35px;
     --header-menu-lift: 5px;
-    --header-menu-shadow-depth: calc(var(--header-menu-lift) * 2);
+    --header-menu-shadow-depth: var(--header-menu-lift);
     --nav-avatar-size: 44px;
     --header-stripe-padding-y: 5px;
     --header-stripe-padding-x: 12px;
