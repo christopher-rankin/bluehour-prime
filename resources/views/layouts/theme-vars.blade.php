@@ -1,6 +1,6 @@
 @php
-    $themePresets = app(\App\Services\ThemeService::class)->options();
-    $defaultTheme = app(\App\Services\ThemeService::class)->defaultThemeKey();
+    $themePresets = $themePresets ?? app(\App\Services\ThemeService::class)->options();
+    $defaultTheme = $defaultTheme ?? app(\App\Services\ThemeService::class)->defaultThemeKey();
     $defaultTokens = $themePresets[$defaultTheme]['tokens'] ?? [];
     $logoTintRgb = static function (?string $color): string {
         if (! is_string($color) || $color === '') {

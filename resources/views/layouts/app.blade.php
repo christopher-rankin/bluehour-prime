@@ -174,13 +174,13 @@
     <link rel="icon" type="{{ $favicon32MimeType }}" sizes="32x32" href="{{ $favicon32Url }}">
     <link rel="apple-touch-icon" sizes="180x180" href="{{ $appleTouchIconUrl }}">
     <style>
-        @include('layouts.theme-vars')
+        {!! $themeService->themeVariablesCss() !!}
     </style>
-    <link rel="stylesheet" href="{{ asset('css/base.css') }}?v={{ filemtime(public_path('css/base.css')) }}">
-    <link rel="stylesheet" href="{{ asset('css/content.css') }}?v={{ filemtime(public_path('css/content.css')) }}">
-    <link rel="stylesheet" href="{{ asset('css/widgets.css') }}?v={{ filemtime(public_path('css/widgets.css')) }}">
-    <link rel="stylesheet" href="{{ asset('css/components.css') }}?v={{ filemtime(public_path('css/components.css')) }}">
-    <link rel="stylesheet" href="{{ asset('css/responsive.css') }}?v={{ filemtime(public_path('css/responsive.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/base.css') }}?v={{ config('app.asset_version') }}">
+    <link rel="stylesheet" href="{{ asset('css/content.css') }}?v={{ config('app.asset_version') }}">
+    <link rel="stylesheet" href="{{ asset('css/widgets.css') }}?v={{ config('app.asset_version') }}">
+    <link rel="stylesheet" href="{{ asset('css/components.css') }}?v={{ config('app.asset_version') }}">
+    <link rel="stylesheet" href="{{ asset('css/responsive.css') }}?v={{ config('app.asset_version') }}">
 </head>
 @php
     $bodyClasses = array_values(array_filter([
@@ -357,8 +357,8 @@
     </div>
 </footer>
 
-<script src="{{ asset('js/lightbox.js') }}?v={{ filemtime(public_path('js/lightbox.js')) }}"></script>
-<script src="{{ asset('js/header-menu.js') }}?v={{ filemtime(public_path('js/header-menu.js')) }}"></script>
+<script src="{{ asset('js/lightbox.js') }}?v={{ config('app.asset_version') }}"></script>
+<script src="{{ asset('js/header-menu.js') }}?v={{ config('app.asset_version') }}"></script>
 <script>
     (function () {
         if (document.querySelector('.flash.flash-success:not([data-session-flash-success])')) {

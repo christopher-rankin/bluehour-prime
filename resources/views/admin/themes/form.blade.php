@@ -663,5 +663,5 @@
 @endsection
 
 @section('scripts')
-    <script src="{{ asset('js/theme-editor-form.js') }}?v={{ filemtime(public_path('js/theme-editor-form.js')) }}"></script>
+    <script src="{{ asset('js/theme-editor-form.js') }}?v={{ config('app.asset_version') }}"></script>
 @endsection

@@ -215,5 +215,5 @@
 @endsection
 
 @section('scripts')
-    <script src="{{ asset('js/account-settings.js') }}?v={{ filemtime(public_path('js/account-settings.js')) }}"></script>
+    <script src="{{ asset('js/account-settings.js') }}?v={{ config('app.asset_version') }}"></script>
 @endsection

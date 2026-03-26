@@ -6,10 +6,17 @@ use App\Models\ThemeImage;
 use App\Models\ThemeBackgroundAsset;
 use App\Models\ThemeDefinition;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 
 class ThemeService
 {
+    private const THEME_CACHE_REVISION_KEY = 'theme-service:revision';
+
+    private const DEFINITIONS_CACHE_KEY_PREFIX = 'theme-service:definitions';
+
+    private const THEME_CSS_CACHE_KEY_PREFIX = 'theme-service:css';
+
     public function defaultThemeUuid(): ?string
     {
         $defaultKey = $this->defaultThemeKey();
@@ -203,38 +210,81 @@ class ThemeService
             ?? $this->fallbackDefinitions()['bluehour-atlas'];
     }
 
+    public function themeVariablesCss(): string
+    {
+        if (! Schema::hasTable('theme_definitions')) {
+            return (string) view('layouts.theme-vars', [
+                'themePresets' => $this->options(),
+                'defaultTheme' => $this->defaultThemeKey(),
+            ])->render();
+        }
+
+        $cacheKey = sprintf(
+            '%s:%s',
+            self::THEME_CSS_CACHE_KEY_PREFIX,
+            $this->themeCacheRevision()
+        );
+
+        return Cache::rememberForever($cacheKey, function (): string {
+            return (string) view('layouts.theme-vars', [
+                'themePresets' => $this->options(),
+                'defaultTheme' => $this->defaultThemeKey(),
+            ])->render();
+        });
+    }
+
+    public function assetVersion(): string
+    {
+        return (string) config('app.asset_version', '1');
+    }
+
+    public static function bumpCacheRevision(): void
+    {
+        $nextRevision = ((int) Cache::get(self::THEME_CACHE_REVISION_KEY, 0)) + 1;
+
+        Cache::forever(self::THEME_CACHE_REVISION_KEY, $nextRevision);
+    }
+
     private function definitions(): Collection
     {
         if (! Schema::hasTable('theme_definitions')) {
             return collect($this->fallbackDefinitions());
         }
 
-        $query = ThemeDefinition::query()
-            ->with('backgroundAsset.image')
-            ->where('is_active', true)
-            ->orderBy('sort_order')
-            ->orderBy('label');
+        $cacheKey = sprintf(
+            '%s:%s',
+            self::DEFINITIONS_CACHE_KEY_PREFIX,
+            $this->themeCacheRevision()
+        );
 
-        if (Schema::hasTable('theme_images')) {
-            $query->with('themeImages');
-        }
+        return Cache::rememberForever($cacheKey, function (): Collection {
+            $query = ThemeDefinition::query()
+                ->with('backgroundAsset.image')
+                ->where('is_active', true)
+                ->orderBy('sort_order')
+                ->orderBy('label');
 
-        $definitions = $query
-            ->get()
-            ->mapWithKeys(fn (ThemeDefinition $theme): array => [
-                $theme->key => [
-                    'uuid_v7' => $theme->uuid_v7_text,
-                    'label' => $theme->label,
-                    'background_texture' => $theme->background_texture,
-                    'background_asset' => $this->normalizedBackgroundAsset($theme),
-                    'theme_images' => $this->normalizedThemeImages($theme),
-                    'tokens' => is_array($theme->tokens) ? $theme->tokens : [],
-                ],
-            ]);
+            if (Schema::hasTable('theme_images')) {
+                $query->with('themeImages');
+            }
 
-        return $definitions->isNotEmpty()
-            ? $definitions
-            : collect($this->fallbackDefinitions());
+            $definitions = $query
+                ->get()
+                ->mapWithKeys(fn (ThemeDefinition $theme): array => [
+                    $theme->key => [
+                        'uuid_v7' => $theme->uuid_v7_text,
+                        'label' => $theme->label,
+                        'background_texture' => $theme->background_texture,
+                        'background_asset' => $this->normalizedBackgroundAsset($theme),
+                        'theme_images' => $this->normalizedThemeImages($theme),
+                        'tokens' => is_array($theme->tokens) ? $theme->tokens : [],
+                    ],
+                ]);
+
+            return $definitions->isNotEmpty()
+                ? $definitions
+                : collect($this->fallbackDefinitions());
+        });
     }
 
     private function normalizeLegacyAlias(string $themeKey): string
@@ -310,9 +360,8 @@ class ThemeService
     private function fallbackThemeImageUrl(string $variantKey): string
     {
         $path = $this->fallbackThemeImagePath($variantKey);
-        $absolutePath = public_path($path);
 
-        return asset($path).(is_file($absolutePath) ? '?v='.filemtime($absolutePath) : '');
+        return asset($path).'?v='.$this->assetVersion();
     }
 
     private function fallbackThemeImageMimeType(string $variantKey): string
@@ -348,6 +397,19 @@ class ThemeService
         return is_array($images)
             ? $images
             : [];
+    }
+
+    private function themeCacheRevision(): int
+    {
+        $revision = Cache::get(self::THEME_CACHE_REVISION_KEY);
+
+        if (! is_numeric($revision)) {
+            Cache::forever(self::THEME_CACHE_REVISION_KEY, 1);
+
+            return 1;
+        }
+
+        return max(1, (int) $revision);
     }
 
     private function fallbackDefinitions(): array

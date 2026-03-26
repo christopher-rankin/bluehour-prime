@@ -191,8 +191,8 @@
 @endsection
 
 @section('scripts')
-    <script src="{{ asset('js/form-uuid-v7-sync.js') }}?v={{ filemtime(public_path('js/form-uuid-v7-sync.js')) }}"></script>
-    <script src="{{ asset('js/gallery-form.js') }}?v={{ filemtime(public_path('js/gallery-form.js')) }}"></script>
+    <script src="{{ asset('js/form-uuid-v7-sync.js') }}?v={{ config('app.asset_version') }}"></script>
+    <script src="{{ asset('js/gallery-form.js') }}?v={{ config('app.asset_version') }}"></script>
 @endsection
 
 @section('header_actions')

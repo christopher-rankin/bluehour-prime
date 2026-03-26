@@ -61,6 +61,6 @@
 
 @section('scripts')
     @auth
-        <script src="{{ asset('js/home-dashboard.js') }}?v={{ filemtime(public_path('js/home-dashboard.js')) }}"></script>
+        <script src="{{ asset('js/home-dashboard.js') }}?v={{ config('app.asset_version') }}"></script>
     @endauth
 @endsection

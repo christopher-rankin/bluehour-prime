@@ -21,6 +21,7 @@ use App\Models\ThemeImage;
 use App\Models\User;
 use App\Models\WidgetCardStyle;
 use App\Models\ImageTagAssignment;
+use App\Services\ThemeService;
 use App\Support\UuidV7;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
@@ -204,6 +205,7 @@ class AppServiceProvider extends ServiceProvider
         $this->registerUuidV7Generation();
         $this->registerLegacyIdHydration();
         $this->registerUuidV7ForeignKeySync();
+        $this->registerThemeCacheInvalidation();
     }
 
     private function registerUuidV7Generation(): void
@@ -250,6 +252,19 @@ class AppServiceProvider extends ServiceProvider
                     $model->setAttribute('id', (int) $legacyId);
                     $model->syncOriginalAttribute('id');
                 }
+            });
+        }
+    }
+
+    private function registerThemeCacheInvalidation(): void
+    {
+        foreach ([ThemeDefinition::class, ThemeBackgroundAsset::class, ThemeImage::class] as $modelClass) {
+            $modelClass::saved(static function (): void {
+                ThemeService::bumpCacheRevision();
+            });
+
+            $modelClass::deleted(static function (): void {
+                ThemeService::bumpCacheRevision();
             });
         }
     }

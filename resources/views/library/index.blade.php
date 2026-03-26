@@ -85,6 +85,6 @@
 @endsection
 
 @section('scripts')
-    <script src="{{ asset('js/widget-runtime.js') }}?v={{ filemtime(public_path('js/widget-runtime.js')) }}"></script>
-    <script src="{{ asset('js/home-dashboard.js') }}?v={{ filemtime(public_path('js/home-dashboard.js')) }}"></script>
+    <script src="{{ asset('js/widget-runtime.js') }}?v={{ config('app.asset_version') }}"></script>
+    <script src="{{ asset('js/home-dashboard.js') }}?v={{ config('app.asset_version') }}"></script>
 @endsection

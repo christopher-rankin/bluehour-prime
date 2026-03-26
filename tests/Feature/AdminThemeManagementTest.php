@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\ThemeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 use ZipArchive;
 
@@ -159,6 +160,36 @@ class AdminThemeManagementTest extends TestCase
         $this->assertSame($asset->uuid_v7_text, $theme->backgroundAsset?->uuid_v7_text);
         $this->assertSame('100.00', (string) $asset->width_percent);
         $this->assertSame('100.00', (string) $asset->height_percent);
+    }
+
+    public function test_theme_service_rebuilds_cached_theme_css_after_theme_update(): void
+    {
+        Cache::flush();
+
+        $theme = ThemeDefinition::query()->where('key', 'bluehour-atlas')->firstOrFail();
+        $service = app(ThemeService::class);
+
+        $initialCss = $service->themeVariablesCss();
+
+        $tokens = is_array($theme->tokens) ? $theme->tokens : [];
+        $tokens['page-bg'] = '#102938';
+
+        $theme->update(['tokens' => $tokens]);
+
+        $updatedCss = $service->themeVariablesCss();
+
+        $this->assertNotSame($initialCss, $updatedCss);
+        $this->assertStringContainsString('--page-bg: #102938;', $updatedCss);
+    }
+
+    public function test_fallback_theme_image_urls_use_configured_asset_version(): void
+    {
+        config()->set('app.asset_version', 'build-20260325');
+
+        $url = app(ThemeService::class)->themeImageUrlFor('bluehour-atlas', ThemeImage::VARIANT_ICON_256);
+
+        $this->assertStringContainsString('images/bluehour_atlas_icon/bluehour_atlas_256.png', $url);
+        $this->assertStringContainsString('?v=build-20260325', $url);
     }
 
     public function test_admin_can_save_background_image_preset_from_selected_asset(): void
