@@ -551,8 +551,8 @@ a:hover {
     background: transparent;
     box-shadow: var(
         --header-menu-drop-shadow,
-        0 18px 42px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 60%, transparent),
-        0 8px 18px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 44%, transparent)
+        0 12px 26px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 54%, transparent),
+        0 5px 10px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 38%, transparent)
     );
     pointer-events: none;
     z-index: -2;
