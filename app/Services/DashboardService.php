@@ -1228,7 +1228,17 @@ class DashboardService
                 ),
             ])->render()
             : ($widgetType === 'my_images_grid'
-                ? view('library.widgets.my-images-grid', $this->myImagesGridViewData($user, $page, $perPage))->render()
+                ? (function () use ($user, $context, $page, $perPage) {
+                    $filters = $this->resolvedMyImagesGridFilters($context);
+
+                    return view('library.widgets.my-images-grid', $this->myImagesGridViewData(
+                        $user,
+                        $filters['archive_id'],
+                        $filters['search_text'],
+                        $page,
+                        $perPage
+                    ))->render();
+                })()
                 : $this->renderWidgetBody($user, $pageKey, $widgetType, $preference, $context));
 
         return [
@@ -1460,7 +1470,13 @@ class DashboardService
         }
 
         if ($widgetType === 'my_images_grid') {
-            return view('library.widgets.my-images-grid', $this->myImagesGridViewData($user))->render();
+            $filters = $this->resolvedMyImagesGridFilters($context);
+
+            return view('library.widgets.my-images-grid', $this->myImagesGridViewData(
+                $user,
+                $filters['archive_id'],
+                $filters['search_text']
+            ))->render();
         }
 
         if ($widgetType === 'image_inspector') {
@@ -2394,7 +2410,28 @@ class DashboardService
         ];
     }
 
-    private function myImagesGridViewData(User $user, ?int $page = null, ?int $perPage = null): array
+    private function resolvedMyImagesGridFilters(array $context = []): array
+    {
+        $archiveId = $context['myImagesGridArchiveId']
+            ?? $context['imageSearch']['gallery_id']
+            ?? null;
+        $searchText = $context['myImagesGridSearchText']
+            ?? $context['imageSearch']['title']
+            ?? '';
+
+        return [
+            'archive_id' => is_numeric($archiveId) && (int) $archiveId > 0 ? (int) $archiveId : null,
+            'search_text' => trim((string) $searchText),
+        ];
+    }
+
+    private function myImagesGridViewData(
+        User $user,
+        ?int $selectedArchiveId = null,
+        string $searchText = '',
+        ?int $page = null,
+        ?int $perPage = null,
+    ): array
     {
         $currentPage = max(1, (int) ($page ?? 1));
         $resolvedPerPage = max(1, min(
@@ -2402,11 +2439,45 @@ class DashboardService
             (int) ($perPage ?? self::MY_IMAGES_GRID_INITIAL_PAGE_SIZE)
         ));
         $offset = ($currentPage - 1) * $resolvedPerPage;
+        $normalizedSearchText = trim($searchText);
+
+        if (! $selectedArchiveId) {
+            return [
+                'images' => collect(),
+                'pagination' => [
+                    'page' => 1,
+                    'per_page' => $resolvedPerPage,
+                    'has_more' => false,
+                    'next_page' => null,
+                ],
+                'emptyMessage' => 'Select an archive to browse its images.',
+            ];
+        }
+
+        if (! $this->manageableGalleriesQuery($user)->where('id', $selectedArchiveId)->exists()) {
+            return [
+                'images' => collect(),
+                'pagination' => [
+                    'page' => 1,
+                    'per_page' => $resolvedPerPage,
+                    'has_more' => false,
+                    'next_page' => null,
+                ],
+                'emptyMessage' => 'The selected archive is no longer available.',
+            ];
+        }
 
         $images = $this->manageableImageListingQuery($user)
             ->whereDoesntHave('themeBackgroundAssets')
+            ->whereHas('galleryImages', function (Builder $query) use ($selectedArchiveId): void {
+                $query->where('gallery_id', $selectedArchiveId);
+            })
+            ->when($normalizedSearchText !== '', function (Builder $query) use ($normalizedSearchText): void {
+                $query->where('original_filename', 'like', '%'.$normalizedSearchText.'%');
+            })
             ->with([
                 'owner:id,uuid_v7,display_name',
+                'variants:id,image_uuid_v7,variant_type',
                 'galleryImages.gallery:id,title,slug,uuid_v7',
                 'galleryImages.gallery.owner:id,uuid_v7,display_name',
             ])
@@ -2428,12 +2499,21 @@ class DashboardService
                 'has_more' => $hasMore,
                 'next_page' => $hasMore ? $currentPage + 1 : null,
             ],
+            'emptyMessage' => $normalizedSearchText !== ''
+                ? 'No images in the selected archive match the current search.'
+                : 'No images are available in the selected archive.',
         ];
     }
 
-    private function myImagesPayload(User $user, ?int $page = null, ?int $perPage = null): Collection
+    private function myImagesPayload(
+        User $user,
+        ?int $selectedArchiveId = null,
+        string $searchText = '',
+        ?int $page = null,
+        ?int $perPage = null,
+    ): Collection
     {
-        return $this->myImagesGridViewData($user, $page, $perPage)['images'];
+        return $this->myImagesGridViewData($user, $selectedArchiveId, $searchText, $page, $perPage)['images'];
     }
 
     private function managedImageCardPayloads(Collection $images): Collection
@@ -2451,7 +2531,9 @@ class DashboardService
                     'dimensions' => $this->formattedImageDimensions($image),
                     'image_id' => (int) $image->id,
                     'image_uuid_v7' => $image->uuid_v7_text,
-                    'thumb_url' => route('library.images.thumb', $image),
+                    'thumb_url' => $image->variant('thumb')
+                        ? route('library.images.thumb', $image)
+                        : $this->themeService->themeImageUrlFor($this->themeService->defaultThemeKey(), \App\Models\ThemeImage::VARIANT_ICON_128),
                     'manage_url' => route('library.images.galleries.edit', $image),
                     'delete_url' => route('library.images.destroy', $image),
                     'gallery_titles' => $galleries->pluck('title')->filter()->values(),

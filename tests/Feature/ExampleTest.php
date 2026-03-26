@@ -692,6 +692,13 @@ class ExampleTest extends TestCase
     public function test_library_page_does_not_query_image_or_variant_blobs(): void
     {
         $user = User::factory()->create();
+        $gallery = Gallery::create([
+            'title' => 'Bulk Folder Archive',
+            'slug' => 'bulk-folder-archive',
+            'description' => 'Bulk folder archive',
+            'visibility' => 'restricted',
+            'owner_user_id' => $user->id,
+        ]);
         $image = Image::create([
             'owner_user_id' => $user->id,
             'original_filename' => 'bulk-folder-test.jpg',
@@ -717,11 +724,17 @@ class ExampleTest extends TestCase
             'binary_blob' => str_repeat('thumb-binary', 256),
         ]);
 
+        GalleryImage::create([
+            'gallery_id' => $gallery->id,
+            'image_id' => $image->id,
+            'sort_order' => 1,
+        ]);
+
         DB::flushQueryLog();
         DB::enableQueryLog();
 
         $pageResponse = $this->actingAs($user)->get(route('library.index'));
-        $widgetResponse = $this->actingAs($user)->getJson(route('library.widget', ['type' => 'my_images_grid']));
+        $widgetResponse = $this->actingAs($user)->getJson(route('library.widget', ['type' => 'my_images_grid']).'?archive_id='.$gallery->id);
 
         DB::disableQueryLog();
 
@@ -736,26 +749,9 @@ class ExampleTest extends TestCase
         $this->assertStringNotContainsString('binary_blob', $queries);
     }
 
-    public function test_my_images_grid_widget_limits_initial_payload_and_exposes_next_page(): void
+    public function test_my_images_grid_widget_prompts_for_archive_before_loading_images(): void
     {
         $user = User::factory()->create();
-
-        foreach (range(1, 75) as $index) {
-            Image::create([
-                'owner_user_id' => $user->id,
-                'original_filename' => 'paged-image-'.$index.'.jpg',
-                'stored_filename' => 'paged-image-'.$index.'.jpg',
-                'mime_type' => 'image/jpeg',
-                'width' => 1600,
-                'height' => 1200,
-                'filesize_bytes' => 123456,
-                'checksum' => str_pad(dechex($index), 64, 'a'),
-                'original_blob' => 'image-binary-'.$index,
-                'metadata_json' => [],
-                'created_at' => now()->subMinutes(76 - $index),
-                'updated_at' => now()->subMinutes(76 - $index),
-            ]);
-        }
 
         $response = $this->actingAs($user)->getJson(route('library.widget', ['type' => 'my_images_grid']));
 
@@ -763,19 +759,99 @@ class ExampleTest extends TestCase
         $response->assertJsonPath('type', 'my_images_grid');
         $html = (string) $response->json('html');
 
-        $this->assertSame(60, substr_count($html, 'data-managed-image-card'));
-        $this->assertStringContainsString('data-grid-page="1"', $html);
-        $this->assertStringContainsString('data-grid-next-page="2"', $html);
-        $this->assertStringContainsString('Load More', $html);
-        $this->assertStringContainsString('data-grid-has-more="true"', $html);
+        $this->assertSame(0, substr_count($html, 'data-managed-image-card'));
+        $this->assertStringContainsString('Select an archive to browse its images.', $html);
+        $this->assertStringNotContainsString('Load More', $html);
     }
 
-    public function test_my_images_grid_widget_instance_can_render_second_page(): void
+    public function test_my_images_grid_widget_loads_selected_archive_images(): void
     {
         $user = User::factory()->create();
+        $gallery = Gallery::create([
+            'title' => 'Selected Archive',
+            'slug' => 'selected-archive-grid',
+            'description' => 'Selected archive',
+            'visibility' => 'restricted',
+            'owner_user_id' => $user->id,
+        ]);
+
+        $otherGallery = Gallery::create([
+            'title' => 'Other Archive',
+            'slug' => 'other-archive-grid',
+            'description' => 'Other archive',
+            'visibility' => 'restricted',
+            'owner_user_id' => $user->id,
+        ]);
+
+        foreach (range(1, 3) as $index) {
+            $image = Image::create([
+                'owner_user_id' => $user->id,
+                'original_filename' => 'selected-image-'.$index.'.jpg',
+                'stored_filename' => 'selected-image-'.$index.'.jpg',
+                'mime_type' => 'image/jpeg',
+                'width' => 1600,
+                'height' => 1200,
+                'filesize_bytes' => 123456,
+                'checksum' => str_pad(dechex($index + 200), 64, 'c'),
+                'original_blob' => 'image-binary-'.$index,
+                'metadata_json' => [],
+            ]);
+
+            GalleryImage::create([
+                'gallery_id' => $gallery->id,
+                'image_id' => $image->id,
+                'sort_order' => $index,
+            ]);
+        }
+
+        $otherImage = Image::create([
+            'owner_user_id' => $user->id,
+            'original_filename' => 'other-image.jpg',
+            'stored_filename' => 'other-image.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 1600,
+            'height' => 1200,
+            'filesize_bytes' => 123456,
+            'checksum' => str_pad(dechex(999), 64, 'd'),
+            'original_blob' => 'image-binary-other',
+            'metadata_json' => [],
+        ]);
+
+        GalleryImage::create([
+            'gallery_id' => $otherGallery->id,
+            'image_id' => $otherImage->id,
+            'sort_order' => 1,
+        ]);
+
+        $response = $this->actingAs($user)->getJson(
+            route('library.widget', ['type' => 'my_images_grid']).'?archive_id='.$gallery->id
+        );
+
+        $response->assertOk();
+        $response->assertJsonPath('type', 'my_images_grid');
+        $html = (string) $response->json('html');
+
+        $this->assertSame(3, substr_count($html, 'data-managed-image-card'));
+        $this->assertStringContainsString('selected-image-1.jpg', $html);
+        $this->assertStringContainsString('selected-image-2.jpg', $html);
+        $this->assertStringContainsString('selected-image-3.jpg', $html);
+        $this->assertStringNotContainsString('other-image.jpg', $html);
+        $this->assertStringContainsString('data-grid-has-more="false"', $html);
+    }
+
+    public function test_my_images_grid_widget_instance_can_render_second_page_for_selected_archive(): void
+    {
+        $user = User::factory()->create();
+        $gallery = Gallery::create([
+            'title' => 'Paged Archive',
+            'slug' => 'paged-archive-grid',
+            'description' => 'Paged archive',
+            'visibility' => 'restricted',
+            'owner_user_id' => $user->id,
+        ]);
 
         foreach (range(1, 75) as $index) {
-            Image::create([
+            $image = Image::create([
                 'owner_user_id' => $user->id,
                 'original_filename' => 'widget-page-'.$index.'.jpg',
                 'stored_filename' => 'widget-page-'.$index.'.jpg',
@@ -789,10 +865,16 @@ class ExampleTest extends TestCase
                 'created_at' => now()->subMinutes(76 - $index),
                 'updated_at' => now()->subMinutes(76 - $index),
             ]);
+
+            GalleryImage::create([
+                'gallery_id' => $gallery->id,
+                'image_id' => $image->id,
+                'sort_order' => $index,
+            ]);
         }
 
         $response = $this->actingAs($user)->getJson(
-            route('library.widget.instance', ['widgetId' => 'my_images_grid-1']).'?page=2&per_page=60'
+            route('library.widget.instance', ['widgetId' => 'my_images_grid-1']).'?archive_id='.$gallery->id.'&page=2&per_page=60'
         );
 
         $response->assertOk();

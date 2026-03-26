@@ -14,7 +14,7 @@
     data-grid-next-page="{{ $gridNextPage ?? '' }}"
 >
     @if ($images->isEmpty())
-        <p data-page-image-grid-empty>No images uploaded yet.</p>
+        <p data-page-image-grid-empty>{{ $emptyMessage ?? 'No images uploaded yet.' }}</p>
     @else
         <p class="meta managed-image-grid-summary" data-page-image-grid-summary></p>
         <div class="thumb-grid">

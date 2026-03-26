@@ -128,6 +128,7 @@
     activeWorkspaceSnapshot = activeWorkspaceId ? currentWorkspaceComparableState() : null;
     bindWorkspaceControls();
     bindWorkspaceContextSync();
+    bindMyImagesGridContextRefresh();
     bindScrollTopButton();
 
     window.addEventListener('pageshow', function () {
@@ -1025,6 +1026,47 @@
         }, {
             widgetId: 'workspace.system',
         });
+    }
+
+    function currentMyImagesGridQuery(overrides) {
+        const context = currentPageContextSnapshot();
+        const archiveId = Number.parseInt(context?.selection?.archiveId || context?.search?.archiveId || '', 10) || null;
+        const searchText = String(context?.search?.text || '').trim();
+        const query = Object.assign({}, overrides || {});
+
+        if (archiveId) {
+            query.archive_id = archiveId;
+        }
+
+        if (searchText !== '') {
+            query.search_text = searchText;
+        }
+
+        return query;
+    }
+
+    function refreshMyImagesGridForCurrentContext() {
+        return refreshWidgetInstancesByType(['my_images_grid'], {
+            query: currentMyImagesGridQuery(),
+        });
+    }
+
+    function bindMyImagesGridContextRefresh() {
+        if (!pageWidgetRuntime || !pageWidgetRuntime.contextStore || typeof pageWidgetRuntime.contextStore.subscribe !== 'function') {
+            return;
+        }
+
+        pageWidgetRuntime.contextStore.subscribe(['selection.archiveId'], function () {
+            refreshMyImagesGridForCurrentContext();
+        }, {
+            widgetId: 'my-images-grid.system',
+        });
+
+        const initialContext = currentPageContextSnapshot();
+        const initialArchiveId = Number.parseInt(initialContext?.selection?.archiveId || initialContext?.search?.archiveId || '', 10) || null;
+        if (initialArchiveId) {
+            refreshMyImagesGridForCurrentContext();
+        }
     }
 
     function refreshWorkspaceControls() {
@@ -2710,10 +2752,10 @@
             statusField.textContent = 'Loading more images...';
         }
 
-        fetch(widgetInstanceUrl(widgetId, {
+        fetch(widgetInstanceUrl(widgetId, currentMyImagesGridQuery({
             page: nextPage,
             per_page: perPage,
-        }), {
+        })), {
             headers: {
                 Accept: 'application/json',
                 'X-Requested-With': 'XMLHttpRequest',
@@ -2972,7 +3014,8 @@
         });
 
         return Promise.all([
-            refreshDashboardWidgets(['archive_updates', 'my_images_grid', 'image_search', 'archive_selector', 'image_inspector']),
+            refreshDashboardWidgets(['archive_updates', 'image_search', 'archive_selector', 'image_inspector']),
+            refreshMyImagesGridForCurrentContext(),
             refreshWidgetInstancesByType(['recent_uploads', 'archive_viewer', 'image_of_day']),
         ]).finally(function () {
             pageWidgetRuntime?.sync();
