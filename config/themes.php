@@ -18,10 +18,15 @@ return [
         ],
     ],
     'custom_menu_stripe_presets' => [
+        'assimilated' => [
+            'label' => 'Assimilated',
+        ],
+    ],
+    'custom_menu_stripe_theme_defaults' => [
         'assimilated' => 'assimilated',
         'borg' => 'assimilated',
     ],
-    'custom_menu_stripe_label_presets' => [
+    'custom_menu_stripe_label_defaults' => [
         'assimilated' => 'assimilated',
     ],
 ];

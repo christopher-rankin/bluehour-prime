@@ -8,10 +8,13 @@ use App\Models\ThemeDefinition;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 class ThemeService
 {
     public const CUSTOM_MENU_STRIPE_ENABLED_TOKEN = 'custom-menu-stripe-enabled';
+
+    public const CUSTOM_MENU_STRIPE_PRESET_TOKEN = 'custom-menu-stripe-preset';
 
     private const THEME_CACHE_REVISION_KEY = 'theme-service:revision';
 
@@ -69,17 +72,43 @@ class ThemeService
 
     public function hasCustomMenuStripePreset(?string $themeKey): bool
     {
-        return $this->customMenuStripePresetFor($themeKey) !== null;
+        return $this->customMenuStripePresetOptions() !== [];
     }
 
-    public function customMenuStripePresetFor(?string $themeKey): ?string
+    public function customMenuStripePresetOptions(): array
+    {
+        return collect($this->configuredCustomMenuStripePresets())
+            ->mapWithKeys(static fn (array $preset, string $presetKey): array => [
+                $presetKey => $preset['label'],
+            ])
+            ->all();
+    }
+
+    public function customMenuStripePresetSelectionFor(?string $themeKey, ?array $tokens = null): ?string
     {
         $normalized = $this->normalizeLegacyAlias(trim((string) $themeKey));
-        $definition = $this->definitions()->get($normalized);
+        $definition = is_array($tokens) ? null : $this->definitions()->get($normalized);
+        $themeLabel = is_string($definition['label'] ?? null) ? (string) $definition['label'] : null;
+        $themeTokens = is_array($tokens)
+            ? $tokens
+            : (is_array($definition['tokens'] ?? null) ? $definition['tokens'] : []);
+
+        return $this->selectedCustomMenuStripePresetForTheme($normalized, $themeLabel, $themeTokens);
+    }
+
+    public function customMenuStripePresetFor(?string $themeKey, ?array $tokens = null): ?string
+    {
+        $normalized = $this->normalizeLegacyAlias(trim((string) $themeKey));
+        $definition = is_array($tokens) ? null : $this->definitions()->get($normalized);
+        $themeLabel = is_string($definition['label'] ?? null) ? (string) $definition['label'] : null;
+        $themeTokens = is_array($tokens)
+            ? $tokens
+            : (is_array($definition['tokens'] ?? null) ? $definition['tokens'] : []);
 
         return $this->customMenuStripePresetForTheme(
             $normalized,
-            is_string($definition['label'] ?? null) ? (string) $definition['label'] : null
+            $themeLabel,
+            $themeTokens
         );
     }
 
@@ -308,7 +337,7 @@ class ThemeService
                         'background_asset' => $this->normalizedBackgroundAsset($theme),
                         'theme_images' => $this->normalizedThemeImages($theme),
                         'tokens' => is_array($theme->tokens) ? $theme->tokens : [],
-                        'custom_menu_stripe_preset' => $this->customMenuStripePresetForTheme($theme->key, $theme->label),
+                        'custom_menu_stripe_preset' => $this->customMenuStripePresetForTheme($theme->key, $theme->label, is_array($theme->tokens) ? $theme->tokens : []),
                         'custom_menu_stripe_enabled' => $this->customMenuStripeEnabledForTheme($theme->key, $theme->label, is_array($theme->tokens) ? $theme->tokens : []),
                     ],
                 ]);
@@ -442,28 +471,76 @@ class ThemeService
         return in_array($normalized, ['1', 'true', 'yes', 'on'], true);
     }
 
-    private function customMenuStripePresetForTheme(string $themeKey, ?string $themeLabel = null): ?string
+    private function configuredCustomMenuStripePresets(): array
+    {
+        $configuredPresets = config('themes.custom_menu_stripe_presets', []);
+        $presets = [];
+
+        foreach ($configuredPresets as $presetKey => $presetDefinition) {
+            $normalizedPresetKey = strtolower(trim((string) $presetKey));
+
+            if ($normalizedPresetKey === '') {
+                continue;
+            }
+
+            $label = is_array($presetDefinition)
+                ? trim((string) ($presetDefinition['label'] ?? ''))
+                : trim((string) $presetDefinition);
+
+            $presets[$normalizedPresetKey] = [
+                'label' => $label !== ''
+                    ? $label
+                    : Str::headline(str_replace(['-', '_'], ' ', $normalizedPresetKey)),
+            ];
+        }
+
+        return $presets;
+    }
+
+    private function selectedCustomMenuStripePresetForTheme(string $themeKey, ?string $themeLabel, array $tokens): ?string
+    {
+        $selectedPreset = strtolower(trim((string) ($tokens[self::CUSTOM_MENU_STRIPE_PRESET_TOKEN] ?? '')));
+
+        if ($selectedPreset === '') {
+            return null;
+        }
+
+        $availablePresets = $this->configuredCustomMenuStripePresets();
+
+        return array_key_exists($selectedPreset, $availablePresets)
+            ? $selectedPreset
+            : null;
+    }
+
+    private function defaultCustomMenuStripePresetForTheme(string $themeKey, ?string $themeLabel = null): ?string
     {
         $normalizedKey = $this->normalizeLegacyAlias(trim($themeKey));
-        $preset = config('themes.custom_menu_stripe_presets', [])[$normalizedKey] ?? null;
+        $availablePresets = $this->configuredCustomMenuStripePresets();
+        $preset = config('themes.custom_menu_stripe_theme_defaults', [])[$normalizedKey] ?? null;
 
-        if (is_string($preset) && $preset !== '') {
+        if (is_string($preset) && $preset !== '' && array_key_exists($preset, $availablePresets)) {
             return $preset;
         }
 
         $normalizedLabel = strtolower(trim((string) $themeLabel));
         $preset = $normalizedLabel !== ''
-            ? (config('themes.custom_menu_stripe_label_presets', [])[$normalizedLabel] ?? null)
+            ? (config('themes.custom_menu_stripe_label_defaults', [])[$normalizedLabel] ?? null)
             : null;
 
-        return is_string($preset) && $preset !== ''
+        return is_string($preset) && $preset !== '' && array_key_exists($preset, $availablePresets)
             ? $preset
             : null;
     }
 
+    private function customMenuStripePresetForTheme(string $themeKey, ?string $themeLabel = null, array $tokens = []): ?string
+    {
+        return $this->selectedCustomMenuStripePresetForTheme($themeKey, $themeLabel, $tokens)
+            ?? $this->defaultCustomMenuStripePresetForTheme($themeKey, $themeLabel);
+    }
+
     private function customMenuStripeEnabledForTheme(string $themeKey, ?string $themeLabel, array $tokens): bool
     {
-        if ($this->customMenuStripePresetForTheme($themeKey, $themeLabel) === null) {
+        if ($this->customMenuStripePresetForTheme($themeKey, $themeLabel, $tokens) === null) {
             return false;
         }
 

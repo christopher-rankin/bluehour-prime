@@ -69,7 +69,7 @@ class AdminThemeManagementTest extends TestCase
             ->assertDontSee('Widget Border Glow');
     }
 
-    public function test_custom_menu_stripe_setting_is_disabled_without_preset(): void
+    public function test_custom_menu_stripe_setting_is_available_for_other_themes(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
         $theme = ThemeDefinition::query()->where('key', 'light')->firstOrFail();
@@ -78,13 +78,16 @@ class AdminThemeManagementTest extends TestCase
             ->get(route('admin.themes.edit', $theme))
             ->assertOk()
             ->assertSee('Custom Menu Stripe')
-            ->assertSee('No custom menu stripe preset exists for this theme yet.');
+            ->assertSee('Use a custom CSS menu stripe treatment instead of the shared default stripe.')
+            ->assertSee('Custom Menu Stripe Preset')
+            ->assertSee('data-theme-custom-menu-stripe-toggle', false)
+            ->assertSee('data-theme-custom-menu-stripe-preset', false);
     }
 
     public function test_custom_menu_stripe_setting_is_available_for_relabelled_assimilated_theme(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
-        $theme = ThemeDefinition::query()->where('key', 'dark')->firstOrFail();
+        $theme = $this->assimilatedTheme();
         $theme->update(['label' => 'Assimilated']);
 
         $this->assertTrue(app(ThemeService::class)->hasCustomMenuStripePreset($theme->key));
@@ -93,6 +96,7 @@ class AdminThemeManagementTest extends TestCase
             ->get(route('admin.themes.edit', $theme))
             ->assertOk()
             ->assertSee('Custom Menu Stripe')
+            ->assertSee('Custom Menu Stripe Preset')
             ->assertSee('data-theme-custom-menu-stripe-toggle', false);
     }
 
@@ -117,7 +121,10 @@ class AdminThemeManagementTest extends TestCase
             ->assertOk()
             ->assertSee('Custom Menu Stripe')
             ->assertSeeText('custom CSS menu stripe treatment instead of the shared default stripe.')
-            ->assertSee('data-theme-custom-menu-stripe-toggle', false);
+            ->assertSee('Custom Menu Stripe Preset')
+            ->assertSee('value="assimilated"', false)
+            ->assertSee('data-theme-custom-menu-stripe-toggle', false)
+            ->assertSee('data-theme-custom-menu-stripe-preset', false);
     }
 
     public function test_admin_can_update_theme_definition(): void
@@ -151,6 +158,7 @@ class AdminThemeManagementTest extends TestCase
             'background_asset_opacity' => '55',
             'is_active' => '1',
             'custom_menu_stripe_enabled' => '1',
+            'custom_menu_stripe_preset' => 'assimilated',
             'tokens' => array_merge($theme->tokens ?? [], [
                 'page-bg' => '#112233',
                 'header-bg' => '#223344',
@@ -172,6 +180,7 @@ class AdminThemeManagementTest extends TestCase
         $this->assertSame('18px', $theme->tokens['box-radius'] ?? null);
         $this->assertSame('#44ffaa', $theme->tokens['widget-glow'] ?? null);
         $this->assertSame('1', $theme->tokens[ThemeService::CUSTOM_MENU_STRIPE_ENABLED_TOKEN] ?? null);
+        $this->assertSame('assimilated', $theme->tokens[ThemeService::CUSTOM_MENU_STRIPE_PRESET_TOKEN] ?? null);
         $this->assertSame($asset->uuid_v7_text, $theme->backgroundAsset?->uuid_v7_text);
         $this->assertSame('86.00', (string) $asset->fresh()->width_percent);
         $this->assertSame('92.00', (string) $asset->fresh()->height_percent);
@@ -180,7 +189,7 @@ class AdminThemeManagementTest extends TestCase
         $this->assertSame('0.550', (string) $asset->fresh()->opacity);
     }
 
-    public function test_custom_menu_stripe_toggle_is_ignored_for_themes_without_presets(): void
+    public function test_custom_menu_stripe_toggle_persists_selected_preset_for_non_assimilated_themes(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
         $theme = ThemeDefinition::query()->where('key', 'light')->firstOrFail();
@@ -197,6 +206,7 @@ class AdminThemeManagementTest extends TestCase
             'background_asset_opacity' => '',
             'is_active' => $theme->is_active ? '1' : '0',
             'custom_menu_stripe_enabled' => '1',
+            'custom_menu_stripe_preset' => 'assimilated',
             'tokens' => array_merge($theme->tokens ?? [], [
                 'page-bg' => '#ffffff',
                 'header-bg' => '#eeeeee',
@@ -210,7 +220,23 @@ class AdminThemeManagementTest extends TestCase
 
         $theme->refresh();
 
-        $this->assertArrayNotHasKey(ThemeService::CUSTOM_MENU_STRIPE_ENABLED_TOKEN, $theme->tokens ?? []);
+        $this->assertSame('1', $theme->tokens[ThemeService::CUSTOM_MENU_STRIPE_ENABLED_TOKEN] ?? null);
+        $this->assertSame('assimilated', $theme->tokens[ThemeService::CUSTOM_MENU_STRIPE_PRESET_TOKEN] ?? null);
+    }
+
+    public function test_theme_editor_lists_themes_in_alphabetical_order(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $themes = ThemeDefinition::query()->orderBy('id')->take(3)->get();
+
+        $themes[0]->update(['label' => 'Zulu Theme', 'sort_order' => 999]);
+        $themes[1]->update(['label' => 'Alpha Theme', 'sort_order' => 1]);
+        $themes[2]->update(['label' => 'Mu Theme', 'sort_order' => 500]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.themes'))
+            ->assertOk()
+            ->assertSeeInOrder(['Alpha Theme', 'Mu Theme', 'Zulu Theme']);
     }
 
     public function test_admin_can_upload_theme_background_asset_and_assign_it(): void
@@ -263,23 +289,32 @@ class AdminThemeManagementTest extends TestCase
 
     private function assimilatedTheme(): ThemeDefinition
     {
-        $darkTheme = ThemeDefinition::query()->where('key', 'dark')->firstOrFail();
-        $tokens = is_array($darkTheme->tokens) ? $darkTheme->tokens : [];
-        $tokens['widget-glow'] = $tokens['widget-glow'] ?? '#44ffaa';
-        $tokens['menu-stripe-bg'] = $tokens['menu-stripe-bg'] ?? '#0d2a1d';
-        $tokens['menu-stripe-edge'] = $tokens['menu-stripe-edge'] ?? '#57d29e';
-        $tokens['box-radius'] = $tokens['box-radius'] ?? '10px';
-
-        return ThemeDefinition::query()->firstOrCreate(
-            ['key' => 'borg'],
+        $theme = ThemeDefinition::query()->firstOrCreate(
+            ['key' => 'assimilated'],
             [
                 'label' => 'Assimilated',
                 'background_texture' => 'matte-carbon',
-                'tokens' => $tokens,
+                'tokens' => [],
                 'sort_order' => 75,
                 'is_active' => true,
             ]
         );
+        $tokens = is_array($theme->tokens) ? $theme->tokens : [];
+        $tokens['page-bg'] = $tokens['page-bg'] ?? '#111111';
+        $tokens['header-bg'] = $tokens['header-bg'] ?? '#0d2a1d';
+        $tokens['widget-glow'] = $tokens['widget-glow'] ?? '#44ffaa';
+        $tokens['menu-stripe-bg'] = $tokens['menu-stripe-bg'] ?? '#0d2a1d';
+        $tokens['menu-stripe-edge'] = $tokens['menu-stripe-edge'] ?? '#57d29e';
+        $tokens['box-radius'] = $tokens['box-radius'] ?? '10px';
+        $theme->update([
+            'label' => 'Assimilated',
+            'background_texture' => $theme->background_texture ?? 'matte-carbon',
+            'tokens' => $tokens,
+            'sort_order' => $theme->sort_order ?? 75,
+            'is_active' => true,
+        ]);
+
+        return $theme->fresh();
     }
 
     public function test_fallback_theme_image_urls_use_configured_asset_version(): void

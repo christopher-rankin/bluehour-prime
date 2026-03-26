@@ -151,7 +151,6 @@ class AdminController extends Controller
         return view('admin.themes.index', [
             'themes' => ThemeDefinition::query()
                 ->with(['backgroundAsset.image', 'themeImages'])
-                ->orderBy('sort_order')
                 ->orderBy('label')
                 ->get(),
         ]);
@@ -208,6 +207,7 @@ class AdminController extends Controller
     public function updateTheme(Request $request, ThemeDefinition $theme)
     {
         $textureKeys = array_keys($this->backgroundTextureOptions());
+        $customMenuStripePresetKeys = array_keys($this->themeService->customMenuStripePresetOptions());
 
         $data = $request->validate([
             'label' => ['required', 'string', 'max:255'],
@@ -221,6 +221,7 @@ class AdminController extends Controller
             'background_asset_opacity' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'is_active' => ['nullable', 'boolean'],
             'custom_menu_stripe_enabled' => ['nullable', 'boolean'],
+            'custom_menu_stripe_preset' => ['nullable', 'string', Rule::in($customMenuStripePresetKeys)],
             'tokens' => ['required', 'array', 'min:1'],
             'tokens.*' => ['nullable', 'string', 'max:255'],
         ]);
@@ -244,8 +245,15 @@ class AdminController extends Controller
             }
         }
 
+        $selectedCustomMenuStripePreset = trim((string) ($data['custom_menu_stripe_preset'] ?? ''));
+        if ($selectedCustomMenuStripePreset !== '') {
+            $tokens[ThemeService::CUSTOM_MENU_STRIPE_PRESET_TOKEN] = $selectedCustomMenuStripePreset;
+        } else {
+            unset($tokens[ThemeService::CUSTOM_MENU_STRIPE_PRESET_TOKEN]);
+        }
+
         if (
-            $this->themeService->hasCustomMenuStripePreset($theme->key)
+            $this->themeService->customMenuStripePresetFor($theme->key, $tokens) !== null
             && (bool) ($data['custom_menu_stripe_enabled'] ?? false)
         ) {
             $tokens[ThemeService::CUSTOM_MENU_STRIPE_ENABLED_TOKEN] = '1';

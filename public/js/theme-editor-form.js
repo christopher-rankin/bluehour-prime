@@ -8,6 +8,7 @@
     const previewName = document.querySelector('[data-theme-preview-name]');
     const radiusInput = document.querySelector('[data-theme-radius-input]');
     const customMenuStripeToggle = document.querySelector('[data-theme-custom-menu-stripe-toggle]');
+    const customMenuStripePresetSelect = document.querySelector('[data-theme-custom-menu-stripe-preset]');
     const previewTooltipBox = document.querySelector('[data-theme-preview-tooltip-box]');
     const body = document.body;
     const backgroundAssetGrid = document.querySelector('[data-theme-background-asset-grid]');
@@ -219,8 +220,12 @@
         const enabled = customMenuStripeToggle instanceof HTMLInputElement
             && !customMenuStripeToggle.disabled
             && customMenuStripeToggle.checked;
+        const preset = customMenuStripePresetSelect instanceof HTMLSelectElement && !customMenuStripePresetSelect.disabled
+            ? customMenuStripePresetSelect.value
+            : '';
 
         preview.dataset.customMenuStripeEnabled = enabled ? 'true' : 'false';
+        preview.dataset.customMenuStripePreset = preset;
     }
 
     function backgroundTextureFields() {
@@ -626,6 +631,15 @@
             syncPickerFromText(tokenKey);
         });
     });
+
+    if (customMenuStripeToggle instanceof HTMLInputElement) {
+        customMenuStripeToggle.addEventListener('change', syncPreviewCustomMenuStripe);
+    }
+
+    if (customMenuStripePresetSelect instanceof HTMLSelectElement) {
+        customMenuStripePresetSelect.addEventListener('change', syncPreviewCustomMenuStripe);
+        customMenuStripePresetSelect.addEventListener('input', syncPreviewCustomMenuStripe);
+    }
 
     previewTooltipTargets.forEach(function (target) {
         if (!(target instanceof HTMLElement)) {

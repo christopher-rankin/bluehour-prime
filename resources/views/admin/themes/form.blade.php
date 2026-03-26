@@ -85,8 +85,16 @@
     $selectedBackgroundAssetPositionY = old('background_asset_position_y_percent', (string) min(100, max(0, (float) ($selectedBackgroundAssetRecord?->position_y_percent ?? 50))));
     $selectedBackgroundAssetOpacity = old('background_asset_opacity', (string) min(100, max(0, round(((float) ($selectedBackgroundAssetRecord?->opacity ?? 1)) * 100))));
     $themeImagesByVariant = $theme->themeImages->keyBy('variant_key');
-    $customMenuStripePreset = $themeService->customMenuStripePresetFor($theme->key);
-    $customMenuStripeAvailable = $themeService->hasCustomMenuStripePreset($theme->key);
+    $customMenuStripePresetOptions = $themeService->customMenuStripePresetOptions();
+    $customMenuStripeAvailable = count($customMenuStripePresetOptions) > 0;
+    $customMenuStripePreset = $themeService->customMenuStripePresetFor($theme->key, is_array($theme->tokens) ? $theme->tokens : []);
+    $customMenuStripeSelectedPreset = old(
+        'custom_menu_stripe_preset',
+        $themeService->customMenuStripePresetSelectionFor($theme->key, is_array($theme->tokens) ? $theme->tokens : [])
+            ?? $customMenuStripePreset
+            ?? array_key_first($customMenuStripePresetOptions)
+            ?? ''
+    );
     $customMenuStripeEnabled = old(
         'custom_menu_stripe_enabled',
         $themeService->customMenuStripeEnabledFor($theme->key, is_array($theme->tokens) ? $theme->tokens : [])
@@ -107,7 +115,7 @@
                     class="panel theme-editor-preview-panel"
                     data-theme-live-preview
                     data-theme-key="{{ $theme->key }}"
-                    data-custom-menu-stripe-preset="{{ $customMenuStripePreset ?? '' }}"
+                    data-custom-menu-stripe-preset="{{ $customMenuStripeSelectedPreset ?: ($customMenuStripePreset ?? '') }}"
                     data-custom-menu-stripe-available="{{ $customMenuStripeAvailable ? 'true' : 'false' }}"
                     data-custom-menu-stripe-enabled="{{ $customMenuStripeEnabled ? 'true' : 'false' }}"
                     style="
@@ -304,25 +312,42 @@
                         <input type="text" name="tokens[box-radius]" value="{{ old('tokens.box-radius', $theme->tokens['box-radius'] ?? '10px') }}" data-theme-radius-input spellcheck="false" autocomplete="off">
                     </label>
 
-                    <label class="theme-editor-checkbox-stack">
-                        <input type="hidden" name="custom_menu_stripe_enabled" value="0">
-                        <input
-                            type="checkbox"
-                            name="custom_menu_stripe_enabled"
-                            value="1"
-                            data-theme-custom-menu-stripe-toggle
-                            @checked($customMenuStripeEnabled)
-                            @disabled(! $customMenuStripeAvailable)
-                        >
-                        <span>
-                            <strong>Custom Menu Stripe</strong>
-                            @if ($customMenuStripeAvailable)
-                                Use this theme's custom CSS menu stripe treatment instead of the shared default stripe.
-                            @else
-                                No custom menu stripe preset exists for this theme yet.
-                            @endif
-                        </span>
-                    </label>
+                    <div class="theme-editor-grid theme-editor-menu-stripe-controls">
+                        <label class="theme-editor-checkbox-stack">
+                            <input type="hidden" name="custom_menu_stripe_enabled" value="0">
+                            <input
+                                type="checkbox"
+                                name="custom_menu_stripe_enabled"
+                                value="1"
+                                data-theme-custom-menu-stripe-toggle
+                                @checked($customMenuStripeEnabled)
+                                @disabled(! $customMenuStripeAvailable)
+                            >
+                            <span>
+                                <strong>Custom Menu Stripe</strong>
+                                @if ($customMenuStripeAvailable)
+                                    Use a custom CSS menu stripe treatment instead of the shared default stripe.
+                                @else
+                                    No custom menu stripe preset exists for this theme yet.
+                                @endif
+                            </span>
+                        </label>
+
+                        <label class="theme-editor-select-stack">
+                            <span>Custom Menu Stripe Preset</span>
+                            <select
+                                name="custom_menu_stripe_preset"
+                                data-theme-custom-menu-stripe-preset
+                                @disabled(! $customMenuStripeAvailable)
+                            >
+                                @forelse ($customMenuStripePresetOptions as $presetKey => $presetLabel)
+                                    <option value="{{ $presetKey }}" @selected($customMenuStripeSelectedPreset === $presetKey)>{{ $presetLabel }}</option>
+                                @empty
+                                    <option value="">No presets available</option>
+                                @endforelse
+                            </select>
+                        </label>
+                    </div>
 
                     <label class="theme-editor-checkbox">
                         <input type="hidden" name="is_active" value="0">

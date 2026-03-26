@@ -3,6 +3,7 @@
     $defaultTheme = $defaultTheme ?? app(\App\Services\ThemeService::class)->defaultThemeKey();
     $defaultTokens = $themePresets[$defaultTheme]['tokens'] ?? [];
     $customMenuStripeEnabledToken = \App\Services\ThemeService::CUSTOM_MENU_STRIPE_ENABLED_TOKEN;
+    $customMenuStripePresetToken = \App\Services\ThemeService::CUSTOM_MENU_STRIPE_PRESET_TOKEN;
     $logoTintRgb = static function (?string $color): string {
         if (! is_string($color) || $color === '') {
             return '19 13 48';
@@ -246,8 +247,31 @@
 
         return '0 9px 18px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 60%, transparent), 0 5px 10px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 44%, transparent)';
     };
-    $customMenuStripeEnabled = static function (string $themeName, array $theme) use ($customMenuStripeEnabledToken): bool {
-        $preset = $theme['custom_menu_stripe_preset'] ?? (config('themes.custom_menu_stripe_presets', [])[$themeName] ?? null);
+    $customMenuStripePreset = static function (string $themeName, array $theme) use ($customMenuStripePresetToken): ?string {
+        $availablePresets = config('themes.custom_menu_stripe_presets', []);
+        $selectedPreset = strtolower(trim((string) ($theme['tokens'][$customMenuStripePresetToken] ?? '')));
+
+        if ($selectedPreset !== '' && array_key_exists($selectedPreset, $availablePresets)) {
+            return $selectedPreset;
+        }
+
+        $preset = $theme['custom_menu_stripe_preset'] ?? (config('themes.custom_menu_stripe_theme_defaults', [])[$themeName] ?? null);
+
+        if (! is_string($preset) || $preset === '') {
+            $labelPreset = strtolower(trim((string) ($theme['label'] ?? '')));
+
+            if ($labelPreset !== '') {
+                $preset = config('themes.custom_menu_stripe_label_defaults', [])[$labelPreset] ?? null;
+            }
+        }
+
+        return is_string($preset) && $preset !== '' && array_key_exists($preset, $availablePresets)
+            ? $preset
+            : null;
+    };
+    $customMenuStripeEnabled = static function (string $themeName, array $theme) use ($customMenuStripeEnabledToken, $customMenuStripePreset): bool {
+        $preset = $customMenuStripePreset($themeName, $theme);
+
         if (! is_string($preset) || $preset === '') {
             return false;
         }
