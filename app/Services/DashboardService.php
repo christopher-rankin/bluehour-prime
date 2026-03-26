@@ -18,6 +18,7 @@ use App\Support\GalleryHierarchy;
 use App\Support\UuidV7;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 class DashboardService
@@ -322,6 +323,10 @@ class DashboardService
         'gallery_updates' => 'archive_updates',
     ];
 
+    private const DASHBOARD_CACHE_TTL_HOURS = 24;
+
+    private const DASHBOARD_GLOBAL_REVISION_CACHE_KEY = 'dashboard-service:global-revision';
+
     private ?array $widgetCustomTitleMap = null;
 
     public function __construct(
@@ -365,15 +370,18 @@ class DashboardService
 
     public function widgetMeta(?string $pageKey = null): array
     {
-        return collect(self::WIDGET_DEFINITIONS)
-            ->map(fn (array $definition, string $widgetType): array => [
-                'title' => $this->defaultWidgetTitle($widgetType, $pageKey),
-                'defaultW' => $definition['defaultW'],
-                'defaultH' => $definition['defaultH'],
-                'minW' => $definition['minW'],
-                'minH' => $definition['minH'],
-            ])
-            ->all();
+        return $this->rememberGlobalDashboardCache(
+            'widget-meta:'.($pageKey ?? 'all'),
+            fn (): array => collect(self::WIDGET_DEFINITIONS)
+                ->map(fn (array $definition, string $widgetType): array => [
+                    'title' => $this->defaultWidgetTitle($widgetType, $pageKey),
+                    'defaultW' => $definition['defaultW'],
+                    'defaultH' => $definition['defaultH'],
+                    'minW' => $definition['minW'],
+                    'minH' => $definition['minH'],
+                ])
+                ->all()
+        );
     }
 
     public function settingsEnabledWidgetTypes(): array
@@ -417,23 +425,28 @@ class DashboardService
     {
         $this->pageDefinition($pageKey);
 
-        $configuredTypes = WidgetPageAssignment::query()
-            ->where('page_key', $pageKey)
-            ->pluck('widget_type')
-            ->map(fn ($type): string => $this->canonicalWidgetType((string) $type))
-            ->filter(fn ($type): bool => is_string($type) && isset(self::WIDGET_DEFINITIONS[$type]))
-            ->values()
-            ->all();
+        return $this->rememberGlobalDashboardCache(
+            'available-widget-types:'.$pageKey,
+            function () use ($pageKey): array {
+                $configuredTypes = WidgetPageAssignment::query()
+                    ->where('page_key', $pageKey)
+                    ->pluck('widget_type')
+                    ->map(fn ($type): string => $this->canonicalWidgetType((string) $type))
+                    ->filter(fn ($type): bool => is_string($type) && isset(self::WIDGET_DEFINITIONS[$type]))
+                    ->values()
+                    ->all();
 
-        $types = count($configuredTypes) > 0
-            ? $configuredTypes
-            : (self::PAGE_DEFAULT_WIDGET_TYPES[$pageKey] ?? []);
+                $types = count($configuredTypes) > 0
+                    ? $configuredTypes
+                    : (self::PAGE_DEFAULT_WIDGET_TYPES[$pageKey] ?? []);
 
-        return collect($types)
-            ->unique()
-            ->sortBy(fn (string $type): int => (int) (self::WIDGET_DEFINITIONS[$type]['order'] ?? 999))
-            ->values()
-            ->all();
+                return collect($types)
+                    ->unique()
+                    ->sortBy(fn (string $type): int => (int) (self::WIDGET_DEFINITIONS[$type]['order'] ?? 999))
+                    ->values()
+                    ->all();
+            }
+        );
     }
 
     public function workspacesForPage(User $user, string $pageKey): array
@@ -442,41 +455,51 @@ class DashboardService
             return [];
         }
 
-        return $user->dashboardWorkspaces()
-            ->where('page_key', $pageKey)
-            ->orderByDesc('is_active')
-            ->orderBy('name')
-            ->get()
-            ->map(fn (DashboardWorkspace $workspace): array => [
-                'id' => (int) $workspace->id,
-                'name' => $workspace->name,
-                'is_active' => (bool) $workspace->is_active,
-                'updated_at' => $workspace->updated_at?->toIso8601String(),
-            ])
-            ->values()
-            ->all();
+        return $this->rememberUserPageDashboardCache(
+            $user,
+            $pageKey,
+            'workspaces',
+            fn (): array => $user->dashboardWorkspaces()
+                ->where('page_key', $pageKey)
+                ->orderByDesc('is_active')
+                ->orderBy('name')
+                ->get()
+                ->map(fn (DashboardWorkspace $workspace): array => [
+                    'id' => (int) $workspace->id,
+                    'name' => $workspace->name,
+                    'is_active' => (bool) $workspace->is_active,
+                    'updated_at' => $workspace->updated_at?->toIso8601String(),
+                ])
+                ->values()
+                ->all()
+        );
     }
 
     public function widgetOptionsForPage(string $pageKey): array
     {
-        return collect($this->availableWidgetTypes($pageKey))
-            ->map(fn (string $type): array => [
-                'type' => $type,
-                'label' => $this->defaultWidgetTitle($type, $pageKey),
-            ])
-            ->values()
-            ->all();
+        return $this->rememberGlobalDashboardCache(
+            'widget-options:'.$pageKey,
+            fn (): array => collect($this->availableWidgetTypes($pageKey))
+                ->map(fn (string $type): array => [
+                    'type' => $type,
+                    'label' => $this->defaultWidgetTitle($type, $pageKey),
+                ])
+                ->values()
+                ->all()
+        );
     }
 
     public function widgetAssignmentsByPage(): array
     {
-        $pages = [];
+        return $this->rememberGlobalDashboardCache('widget-assignments-by-page', function (): array {
+            $pages = [];
 
-        foreach ($this->pageKeys() as $pageKey) {
-            $pages[$pageKey] = $this->availableWidgetTypes($pageKey);
-        }
+            foreach ($this->pageKeys() as $pageKey) {
+                $pages[$pageKey] = $this->availableWidgetTypes($pageKey);
+            }
 
-        return $pages;
+            return $pages;
+        });
     }
 
     public function updateWidgetAssignments(array $assignments): void
@@ -498,6 +521,8 @@ class DashboardService
                 ]);
             }
         }
+
+        $this->bumpGlobalDashboardRevision();
     }
 
     public function updateWidgetCustomTitles(array $customTitles): void
@@ -526,55 +551,71 @@ class DashboardService
         }
 
         $this->widgetCustomTitleMap = null;
+        $this->bumpGlobalDashboardRevision();
     }
 
     public function singleInstanceMessagesForPage(string $pageKey): array
     {
         $pageDefinition = $this->pageDefinition($pageKey);
 
-        return collect(self::WIDGET_DEFINITIONS)
-            ->filter(fn (array $definition): bool => (bool) ($definition['single_instance'] ?? false))
-            ->mapWithKeys(function (array $definition, string $widgetType) use ($pageDefinition, $pageKey): array {
-                return [
-                    $widgetType => 'Only one '.$this->defaultWidgetTitle($widgetType, $pageKey).' widget can be added to the '.$pageDefinition['message_label'].'.',
-                ];
-            })
-            ->all();
+        return $this->rememberGlobalDashboardCache(
+            'single-instance-messages:'.$pageKey,
+            fn (): array => collect(self::WIDGET_DEFINITIONS)
+                ->filter(fn (array $definition): bool => (bool) ($definition['single_instance'] ?? false))
+                ->mapWithKeys(function (array $definition, string $widgetType) use ($pageDefinition, $pageKey): array {
+                    return [
+                        $widgetType => 'Only one '.$this->defaultWidgetTitle($widgetType, $pageKey).' widget can be added to the '.$pageDefinition['message_label'].'.',
+                    ];
+                })
+                ->all()
+        );
     }
 
     public function defaultLayoutForPage(string $pageKey): array
     {
-        $allowedTypes = $this->availableWidgetTypes($pageKey);
-        $defaultLayout = collect(self::PAGE_DEFAULT_LAYOUTS[$pageKey] ?? [])
-            ->filter(fn (array $widget): bool => in_array($widget['type'] ?? '', $allowedTypes, true))
-            ->values()
-            ->all();
+        return $this->rememberGlobalDashboardCache(
+            'default-layout:'.$pageKey,
+            function () use ($pageKey): array {
+                $allowedTypes = $this->availableWidgetTypes($pageKey);
+                $defaultLayout = collect(self::PAGE_DEFAULT_LAYOUTS[$pageKey] ?? [])
+                    ->filter(fn (array $widget): bool => in_array($widget['type'] ?? '', $allowedTypes, true))
+                    ->values()
+                    ->all();
 
-        if (count($defaultLayout) > 0) {
-            return $this->augmentLayoutForPage($pageKey, $defaultLayout, $allowedTypes);
-        }
+                if (count($defaultLayout) > 0) {
+                    return $this->augmentLayoutForPage($pageKey, $defaultLayout, $allowedTypes);
+                }
 
-        return $this->augmentLayoutForPage($pageKey, $this->fallbackDefaultLayout($allowedTypes), $allowedTypes);
+                return $this->augmentLayoutForPage($pageKey, $this->fallbackDefaultLayout($allowedTypes), $allowedTypes);
+            }
+        );
     }
 
     public function effectiveDashboardLayout(User $user, string $pageKey): array
     {
-        $layout = DashboardLayout::query()
-            ->where('user_uuid_v7', $user->uuid_v7)
-            ->where('page_key', $pageKey)
-            ->value('layout_json');
+        return $this->rememberUserPageDashboardCache(
+            $user,
+            $pageKey,
+            'effective-layout',
+            function () use ($user, $pageKey): array {
+                $layout = DashboardLayout::query()
+                    ->where('user_uuid_v7', $user->uuid_v7)
+                    ->where('page_key', $pageKey)
+                    ->value('layout_json');
 
-        if (! is_array($layout) && $pageKey === self::PAGE_HOME) {
-            $layout = $user->homepage_widget_layout;
-        }
+                if (! is_array($layout) && $pageKey === self::PAGE_HOME) {
+                    $layout = $user->homepage_widget_layout;
+                }
 
-        $layout = $this->sanitizeStoredLayout($pageKey, $layout);
+                $layout = $this->sanitizeStoredLayout($pageKey, $layout);
 
-        if (count($layout) === 0) {
-            return $this->defaultLayoutForPage($pageKey);
-        }
+                if (count($layout) === 0) {
+                    return $this->defaultLayoutForPage($pageKey);
+                }
 
-        return $this->augmentLayoutForPage($pageKey, $layout, $this->availableWidgetTypes($pageKey));
+                return $this->augmentLayoutForPage($pageKey, $layout, $this->availableWidgetTypes($pageKey));
+            }
+        );
     }
 
     public function dashboardViewData(User $user, string $pageKey, array $context = []): array
@@ -668,6 +709,7 @@ class DashboardService
         }
 
         $this->applyWorkspaceSnapshot($user, $pageKey, $workspace);
+        $this->bumpUserPageDashboardRevision($user, $pageKey);
 
         return $this->workspacePayload($user, $pageKey, $workspace);
     }
@@ -689,6 +731,7 @@ class DashboardService
         }
 
         $this->applyWorkspaceSnapshot($user, $pageKey, $workspace);
+        $this->bumpUserPageDashboardRevision($user, $pageKey);
 
         return $this->workspacePayload($user, $pageKey, $workspace);
     }
@@ -703,6 +746,8 @@ class DashboardService
         $workspace->forceFill([
             'context_json' => $this->normalizedPageContext($user, $pageKey, $context, $workspace),
         ])->save();
+
+        $this->bumpUserPageDashboardRevision($user, $pageKey);
 
         return true;
     }
@@ -747,6 +792,7 @@ class DashboardService
         }
 
         $this->syncWidgetPreferences($user, $pageKey, $normalizedLayout);
+        $this->bumpUserPageDashboardRevision($user, $pageKey);
     }
 
     public function singleInstanceRuleMessage(string $pageKey, array $layout): ?string
@@ -772,14 +818,21 @@ class DashboardService
 
     private function pageLayoutIdentifier(User $user, string $pageKey): string
     {
-        $layoutId = DashboardLayout::query()
-            ->where('user_uuid_v7', $user->uuid_v7)
-            ->where('page_key', $pageKey)
-            ->value('id');
+        return $this->rememberUserPageDashboardCache(
+            $user,
+            $pageKey,
+            'layout-identifier',
+            function () use ($user, $pageKey): string {
+                $layoutId = DashboardLayout::query()
+                    ->where('user_uuid_v7', $user->uuid_v7)
+                    ->where('page_key', $pageKey)
+                    ->value('id');
 
-        return $layoutId
-            ? 'user-layout-'.$layoutId
-            : 'default-layout-'.$this->pageIdentifier($pageKey).'-'.$user->id;
+                return $layoutId
+                    ? 'user-layout-'.$layoutId
+                    : 'default-layout-'.$this->pageIdentifier($pageKey).'-'.$user->id;
+            }
+        );
     }
 
     private function pageContextLayoutIdentifier(User $user, string $pageKey, ?DashboardWorkspace $workspace = null): string
@@ -797,11 +850,16 @@ class DashboardService
             return null;
         }
 
-        return DashboardWorkspace::query()
-            ->where('user_uuid_v7', $user->uuid_v7)
-            ->where('page_key', $pageKey)
-            ->where('is_active', true)
-            ->first();
+        return $this->rememberUserPageDashboardCache(
+            $user,
+            $pageKey,
+            'active-workspace',
+            fn (): ?DashboardWorkspace => DashboardWorkspace::query()
+                ->where('user_uuid_v7', $user->uuid_v7)
+                ->where('page_key', $pageKey)
+                ->where('is_active', true)
+                ->first()
+        );
     }
 
     private function initialPageContext(
@@ -1204,6 +1262,8 @@ class DashboardService
             'style_slug' => $style?->slug,
             'settings' => $settings,
         ];
+
+        $this->bumpUserPageDashboardRevision($user, $pageKey);
 
         return [
             'saved' => true,
@@ -1681,59 +1741,69 @@ class DashboardService
 
     private function widgetCardStyles(): array
     {
-        return WidgetCardStyle::query()
-            ->orderBy('widget_type')
-            ->orderByDesc('is_default')
-            ->orderBy('label')
-            ->get()
-            ->groupBy(fn (WidgetCardStyle $style): string => $this->canonicalWidgetType((string) $style->widget_type))
-            ->map(fn (Collection $group): array => $group->map(function (WidgetCardStyle $style): array {
-                return [
-                    'slug' => $style->slug,
-                    'label' => $style->label,
-                    'description' => $style->description,
-                    'is_default' => $style->is_default,
-                ];
-            })->values()->all())
-            ->all();
+        return $this->rememberGlobalDashboardCache(
+            'widget-card-styles',
+            fn (): array => WidgetCardStyle::query()
+                ->orderBy('widget_type')
+                ->orderByDesc('is_default')
+                ->orderBy('label')
+                ->get()
+                ->groupBy(fn (WidgetCardStyle $style): string => $this->canonicalWidgetType((string) $style->widget_type))
+                ->map(fn (Collection $group): array => $group->map(function (WidgetCardStyle $style): array {
+                    return [
+                        'slug' => $style->slug,
+                        'label' => $style->label,
+                        'description' => $style->description,
+                        'is_default' => $style->is_default,
+                    ];
+                })->values()->all())
+                ->all()
+        );
     }
 
     private function widgetPreferences(User $user, string $pageKey, array $widgetCardStyles, ?array $layout = null): array
     {
-        $preferences = $user->homeWidgetPreferences()
-            ->with('cardStyle')
-            ->where('page_key', $pageKey)
-            ->get()
-            ->keyBy('widget_id')
-            ->map(function (HomeWidgetPreference $preference) use ($user): array {
-                $widgetType = $this->canonicalWidgetType((string) $preference->widget_type);
-                $settings = $this->normalizedWidgetSettings($user, $widgetType, (array) ($preference->settings_json ?? []));
+        return $this->rememberUserPageDashboardCache(
+            $user,
+            $pageKey,
+            'widget-preferences',
+            function () use ($user, $pageKey, $widgetCardStyles, $layout): array {
+                $preferences = $user->homeWidgetPreferences()
+                    ->with('cardStyle')
+                    ->where('page_key', $pageKey)
+                    ->get()
+                    ->keyBy('widget_id')
+                    ->map(function (HomeWidgetPreference $preference) use ($user): array {
+                        $widgetType = $this->canonicalWidgetType((string) $preference->widget_type);
+                        $settings = $this->normalizedWidgetSettings($user, $widgetType, (array) ($preference->settings_json ?? []));
 
-                return [
-                    'widget_id' => $preference->widget_id,
-                    'widget_type' => $widgetType,
-                    'style_slug' => $preference->cardStyle?->slug,
-                    'settings' => $settings,
-                ];
-            })
-            ->all();
+                        return [
+                            'widget_id' => $preference->widget_id,
+                            'widget_type' => $widgetType,
+                            'style_slug' => $preference->cardStyle?->slug,
+                            'settings' => $settings,
+                        ];
+                    })
+                    ->all();
 
-        foreach ($layout ?? $this->effectiveDashboardLayout($user, $pageKey) as $widget) {
-            $widgetId = (string) ($widget['id'] ?? '');
-            $widgetType = (string) ($widget['type'] ?? '');
-            if ($widgetId === '' || $widgetType === '' || isset($preferences[$widgetId])) {
-                continue;
+                foreach ($layout ?? $this->effectiveDashboardLayout($user, $pageKey) as $widget) {
+                    $widgetId = (string) ($widget['id'] ?? '');
+                    $widgetType = (string) ($widget['type'] ?? '');
+                    if ($widgetId === '' || $widgetType === '' || isset($preferences[$widgetId])) {
+                        continue;
+                    }
+
+                    $preferences[$widgetId] = [
+                        'widget_id' => $widgetId,
+                        'widget_type' => $widgetType,
+                        'style_slug' => $this->defaultWidgetCardStyleSlug($widgetType, $widgetCardStyles),
+                        'settings' => $this->normalizedWidgetSettings($user, $widgetType, []),
+                    ];
+                }
+
+                return $preferences;
             }
-
-            $preferences[$widgetId] = [
-                'widget_id' => $widgetId,
-                'widget_type' => $widgetType,
-                'style_slug' => $this->defaultWidgetCardStyleSlug($widgetType, $widgetCardStyles),
-                'settings' => $this->normalizedWidgetSettings($user, $widgetType, []),
-            ];
-        }
-
-        return $preferences;
+        );
     }
 
     private function syncWidgetPreferences(User $user, string $pageKey, array $layout): void
@@ -2460,15 +2530,101 @@ class DashboardService
             return $this->widgetCustomTitleMap;
         }
 
-        $this->widgetCustomTitleMap = DashboardWidgetSetting::query()
-            ->whereNotNull('custom_title')
-            ->pluck('custom_title', 'widget_type')
-            ->mapWithKeys(fn ($title, $widgetType): array => [
-                $this->canonicalWidgetType((string) $widgetType) => trim((string) $title),
-            ])
-            ->all();
+        $this->widgetCustomTitleMap = $this->rememberGlobalDashboardCache(
+            'widget-custom-title-map',
+            fn (): array => DashboardWidgetSetting::query()
+                ->whereNotNull('custom_title')
+                ->pluck('custom_title', 'widget_type')
+                ->mapWithKeys(fn ($title, $widgetType): array => [
+                    $this->canonicalWidgetType((string) $widgetType) => trim((string) $title),
+                ])
+                ->all()
+        );
 
         return $this->widgetCustomTitleMap;
+    }
+
+    private function rememberGlobalDashboardCache(string $suffix, callable $resolver): mixed
+    {
+        return Cache::remember(
+            $this->globalDashboardCacheKey($suffix),
+            now()->addHours(self::DASHBOARD_CACHE_TTL_HOURS),
+            $resolver
+        );
+    }
+
+    private function rememberUserPageDashboardCache(User $user, string $pageKey, string $suffix, callable $resolver): mixed
+    {
+        return Cache::remember(
+            $this->userPageDashboardCacheKey($user, $pageKey, $suffix),
+            now()->addHours(self::DASHBOARD_CACHE_TTL_HOURS),
+            $resolver
+        );
+    }
+
+    private function globalDashboardCacheKey(string $suffix): string
+    {
+        return 'dashboard-service:global:v'.$this->globalDashboardRevision().':'.$suffix;
+    }
+
+    private function userPageDashboardCacheKey(User $user, string $pageKey, string $suffix): string
+    {
+        return 'dashboard-service:user:'.$this->dashboardUserCacheIdentifier($user)
+            .':page:'.$pageKey
+            .':g'.$this->globalDashboardRevision()
+            .':u'.$this->userPageDashboardRevision($user, $pageKey)
+            .':'.$suffix;
+    }
+
+    private function dashboardUserCacheIdentifier(User $user): string
+    {
+        return $user->uuid_v7_text ?: (string) $user->id;
+    }
+
+    private function globalDashboardRevision(): int
+    {
+        $revision = Cache::get(self::DASHBOARD_GLOBAL_REVISION_CACHE_KEY);
+        if (! is_numeric($revision) || (int) $revision < 1) {
+            Cache::forever(self::DASHBOARD_GLOBAL_REVISION_CACHE_KEY, 1);
+
+            return 1;
+        }
+
+        return (int) $revision;
+    }
+
+    private function userPageDashboardRevision(User $user, string $pageKey): int
+    {
+        $key = $this->userPageDashboardRevisionKey($user, $pageKey);
+        $revision = Cache::get($key);
+        if (! is_numeric($revision) || (int) $revision < 1) {
+            Cache::forever($key, 1);
+
+            return 1;
+        }
+
+        return (int) $revision;
+    }
+
+    private function bumpGlobalDashboardRevision(): void
+    {
+        Cache::forever(
+            self::DASHBOARD_GLOBAL_REVISION_CACHE_KEY,
+            $this->globalDashboardRevision() + 1
+        );
+    }
+
+    private function bumpUserPageDashboardRevision(User $user, string $pageKey): void
+    {
+        Cache::forever(
+            $this->userPageDashboardRevisionKey($user, $pageKey),
+            $this->userPageDashboardRevision($user, $pageKey) + 1
+        );
+    }
+
+    private function userPageDashboardRevisionKey(User $user, string $pageKey): string
+    {
+        return 'dashboard-service:user:'.$this->dashboardUserCacheIdentifier($user).':page:'.$pageKey.':revision';
     }
 
     private function archiveViewerWidgetTitle(array $settings, ?string $galleryTitle): string
