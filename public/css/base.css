@@ -565,7 +565,7 @@ a:hover {
     gap: calc(0.95rem + 5px);
     margin-top: 0;
     position: relative;
-    top: -5px;
+    top: -10px;
     margin-left: auto;
 }
 
@@ -595,7 +595,7 @@ a:hover {
 
 .primary-nav a {
     color: var(--ink);
-    font-size: calc(1rem + 3.5pt);
+    font-size: calc(1rem + 2.5pt);
     text-decoration: none;
     line-height: 1.1;
 }
@@ -622,7 +622,7 @@ a:hover {
     color: var(--ink);
     cursor: pointer;
     font: inherit;
-    font-size: calc(1rem + 3.5pt);
+    font-size: calc(1rem + 2.5pt);
     line-height: 1.1;
     padding: 0;
 }
