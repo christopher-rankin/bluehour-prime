@@ -2,6 +2,7 @@
     $themePresets = $themePresets ?? app(\App\Services\ThemeService::class)->options();
     $defaultTheme = $defaultTheme ?? app(\App\Services\ThemeService::class)->defaultThemeKey();
     $defaultTokens = $themePresets[$defaultTheme]['tokens'] ?? [];
+    $customMenuStripeEnabledToken = \App\Services\ThemeService::CUSTOM_MENU_STRIPE_ENABLED_TOKEN;
     $logoTintRgb = static function (?string $color): string {
         if (! is_string($color) || $color === '') {
             return '19 13 48';
@@ -245,6 +246,21 @@
 
         return '0 9px 18px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 60%, transparent), 0 5px 10px color-mix(in srgb, var(--header-line-bottom, rgb(var(--shadow-rgb, 5 4 16))) 44%, transparent)';
     };
+    $customMenuStripeEnabled = static function (string $themeName, array $theme) use ($customMenuStripeEnabledToken): bool {
+        $preset = $theme['custom_menu_stripe_preset'] ?? (config('themes.custom_menu_stripe_presets', [])[$themeName] ?? null);
+        if (! is_string($preset) || $preset === '') {
+            return false;
+        }
+
+        if (array_key_exists('custom_menu_stripe_enabled', $theme)) {
+            return (bool) $theme['custom_menu_stripe_enabled'];
+        }
+
+        $value = $theme['tokens'][$customMenuStripeEnabledToken] ?? null;
+        $normalized = strtolower(trim((string) $value));
+
+        return in_array($normalized, ['1', 'true', 'yes', 'on'], true);
+    };
 @endphp
 :root,
 [data-theme='{{ $defaultTheme }}'] {
@@ -264,6 +280,17 @@
     --widget-drop-shadow: {{ $widgetDropShadow($defaultTokens['page-bg'] ?? null, false) }};
     --widget-drop-shadow-strong: {{ $widgetDropShadow($defaultTokens['page-bg'] ?? null, true) }};
     --header-menu-drop-shadow: {{ $menuStripeDropShadow($defaultTokens['page-bg'] ?? null) }};
+    --menu-stripe-default-surface: var(--menu-stripe-bg, color-mix(in srgb, var(--header-bg) 76%, white 24%));
+    --menu-stripe-default-border: var(--menu-stripe-edge, rgb(255 255 255 / 0.12));
+    --menu-stripe-default-shadow: var(--header-menu-drop-shadow);
+    --menu-stripe-surface: var(--menu-stripe-default-surface);
+    --menu-stripe-border: var(--menu-stripe-default-border);
+    --menu-stripe-shadow: var(--menu-stripe-default-shadow);
+    @if ($customMenuStripeEnabled($defaultTheme, $themePresets[$defaultTheme] ?? ['tokens' => $defaultTokens]))
+    --menu-stripe-surface: var(--menu-stripe-custom-surface, var(--menu-stripe-default-surface));
+    --menu-stripe-border: var(--menu-stripe-custom-border, var(--menu-stripe-default-border));
+    --menu-stripe-shadow: var(--menu-stripe-custom-shadow, var(--menu-stripe-default-shadow));
+    @endif
     --archive-ghost-logo-brightness: {{ $archiveGhostLogoBrightness($defaultTokens['page-bg'] ?? null) }};
     --archive-ghost-logo-opacity: {{ $archiveGhostLogoOpacity($defaultTokens['page-bg'] ?? null) }};
     --archive-ghost-logo-tint-rgb: {{ $archiveGhostLogoTintRgb($defaultTokens['header-bg'] ?? $defaultTokens['page-bg'] ?? null) }};
@@ -286,6 +313,17 @@
     --widget-drop-shadow: {{ $widgetDropShadow(($theme['tokens']['page-bg'] ?? null), false) }};
     --widget-drop-shadow-strong: {{ $widgetDropShadow(($theme['tokens']['page-bg'] ?? null), true) }};
     --header-menu-drop-shadow: {{ $menuStripeDropShadow(($theme['tokens']['page-bg'] ?? null) ) }};
+    --menu-stripe-default-surface: var(--menu-stripe-bg, color-mix(in srgb, var(--header-bg) 76%, white 24%));
+    --menu-stripe-default-border: var(--menu-stripe-edge, rgb(255 255 255 / 0.12));
+    --menu-stripe-default-shadow: var(--header-menu-drop-shadow);
+    --menu-stripe-surface: var(--menu-stripe-default-surface);
+    --menu-stripe-border: var(--menu-stripe-default-border);
+    --menu-stripe-shadow: var(--menu-stripe-default-shadow);
+    @if ($customMenuStripeEnabled($themeName, $theme))
+    --menu-stripe-surface: var(--menu-stripe-custom-surface, var(--menu-stripe-default-surface));
+    --menu-stripe-border: var(--menu-stripe-custom-border, var(--menu-stripe-default-border));
+    --menu-stripe-shadow: var(--menu-stripe-custom-shadow, var(--menu-stripe-default-shadow));
+    @endif
     --archive-ghost-logo-brightness: {{ $archiveGhostLogoBrightness(($theme['tokens']['page-bg'] ?? null)) }};
     --archive-ghost-logo-opacity: {{ $archiveGhostLogoOpacity(($theme['tokens']['page-bg'] ?? null)) }};
     --archive-ghost-logo-tint-rgb: {{ $archiveGhostLogoTintRgb(($theme['tokens']['header-bg'] ?? $theme['tokens']['page-bg'] ?? null)) }};

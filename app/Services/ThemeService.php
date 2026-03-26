@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\Schema;
 
 class ThemeService
 {
+    public const CUSTOM_MENU_STRIPE_ENABLED_TOKEN = 'custom-menu-stripe-enabled';
+
     private const THEME_CACHE_REVISION_KEY = 'theme-service:revision';
 
     private const DEFINITIONS_CACHE_KEY_PREFIX = 'theme-service:definitions';
@@ -63,6 +65,36 @@ class ThemeService
                 return [$identifier => $definition];
             })
             ->all();
+    }
+
+    public function hasCustomMenuStripePreset(?string $themeKey): bool
+    {
+        return $this->customMenuStripePresetFor($themeKey) !== null;
+    }
+
+    public function customMenuStripePresetFor(?string $themeKey): ?string
+    {
+        $normalized = $this->normalizeLegacyAlias(trim((string) $themeKey));
+        $preset = config('themes.custom_menu_stripe_presets', [])[$normalized] ?? null;
+
+        return is_string($preset) && $preset !== ''
+            ? $preset
+            : null;
+    }
+
+    public function customMenuStripeEnabledFor(?string $themeKey, ?array $tokens = null): bool
+    {
+        $normalized = $this->normalizeLegacyAlias(trim((string) $themeKey));
+
+        if ($normalized === '' || ! $this->hasCustomMenuStripePreset($normalized)) {
+            return false;
+        }
+
+        $themeTokens = is_array($tokens)
+            ? $tokens
+            : $this->tokensFor($normalized);
+
+        return $this->themeFlagIsEnabled($themeTokens[self::CUSTOM_MENU_STRIPE_ENABLED_TOKEN] ?? null);
     }
 
     public function preferenceIdentifiers(): array
@@ -278,6 +310,8 @@ class ThemeService
                         'background_asset' => $this->normalizedBackgroundAsset($theme),
                         'theme_images' => $this->normalizedThemeImages($theme),
                         'tokens' => is_array($theme->tokens) ? $theme->tokens : [],
+                        'custom_menu_stripe_preset' => $this->customMenuStripePresetFor($theme->key),
+                        'custom_menu_stripe_enabled' => $this->customMenuStripeEnabledFor($theme->key, is_array($theme->tokens) ? $theme->tokens : []),
                     ],
                 ]);
 
@@ -397,6 +431,17 @@ class ThemeService
         return is_array($images)
             ? $images
             : [];
+    }
+
+    private function themeFlagIsEnabled(mixed $value): bool
+    {
+        if (is_bool($value)) {
+            return $value;
+        }
+
+        $normalized = strtolower(trim((string) $value));
+
+        return in_array($normalized, ['1', 'true', 'yes', 'on'], true);
     }
 
     private function themeCacheRevision(): int

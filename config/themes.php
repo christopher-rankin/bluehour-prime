@@ -16,4 +16,7 @@ return [
             'romulus',
         ],
     ],
+    'custom_menu_stripe_presets' => [
+        'borg' => 'assimilated',
+    ],
 ];

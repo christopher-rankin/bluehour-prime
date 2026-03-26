@@ -7,6 +7,7 @@
     const themeNameInput = document.querySelector('[data-theme-name-input]');
     const previewName = document.querySelector('[data-theme-preview-name]');
     const radiusInput = document.querySelector('[data-theme-radius-input]');
+    const customMenuStripeToggle = document.querySelector('[data-theme-custom-menu-stripe-toggle]');
     const previewTooltipBox = document.querySelector('[data-theme-preview-tooltip-box]');
     const body = document.body;
     const backgroundAssetGrid = document.querySelector('[data-theme-background-asset-grid]');
@@ -208,6 +209,18 @@
         }
 
         preview.style.setProperty('--theme-preview-radius', radiusInput.value.trim() || '10px');
+    }
+
+    function syncPreviewCustomMenuStripe() {
+        if (!(preview instanceof HTMLElement)) {
+            return;
+        }
+
+        const enabled = customMenuStripeToggle instanceof HTMLInputElement
+            && !customMenuStripeToggle.disabled
+            && customMenuStripeToggle.checked;
+
+        preview.dataset.customMenuStripeEnabled = enabled ? 'true' : 'false';
     }
 
     function backgroundTextureFields() {
@@ -573,6 +586,7 @@
     function syncAllPreview() {
         syncPreviewName();
         syncPreviewRadius();
+        syncPreviewCustomMenuStripe();
         syncBackgroundAttributeFieldsFromSelection();
         applyBackgroundPreview();
 
@@ -766,6 +780,11 @@
     if (radiusInput instanceof HTMLInputElement) {
         radiusInput.addEventListener('input', syncPreviewRadius);
         radiusInput.addEventListener('change', syncPreviewRadius);
+    }
+
+    if (customMenuStripeToggle instanceof HTMLInputElement) {
+        customMenuStripeToggle.addEventListener('input', syncPreviewCustomMenuStripe);
+        customMenuStripeToggle.addEventListener('change', syncPreviewCustomMenuStripe);
     }
 
     if (resetButton instanceof HTMLButtonElement) {

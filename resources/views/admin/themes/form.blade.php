@@ -85,6 +85,11 @@
     $selectedBackgroundAssetPositionY = old('background_asset_position_y_percent', (string) min(100, max(0, (float) ($selectedBackgroundAssetRecord?->position_y_percent ?? 50))));
     $selectedBackgroundAssetOpacity = old('background_asset_opacity', (string) min(100, max(0, round(((float) ($selectedBackgroundAssetRecord?->opacity ?? 1)) * 100))));
     $themeImagesByVariant = $theme->themeImages->keyBy('variant_key');
+    $customMenuStripeAvailable = $themeService->hasCustomMenuStripePreset($theme->key);
+    $customMenuStripeEnabled = old(
+        'custom_menu_stripe_enabled',
+        $themeService->customMenuStripeEnabledFor($theme->key, is_array($theme->tokens) ? $theme->tokens : [])
+    );
 @endphp
 <section class="form-shell account-settings-shell theme-editor-shell">
     <div class="section-head">
@@ -100,6 +105,9 @@
                 <section
                     class="panel theme-editor-preview-panel"
                     data-theme-live-preview
+                    data-theme-key="{{ $theme->key }}"
+                    data-custom-menu-stripe-available="{{ $customMenuStripeAvailable ? 'true' : 'false' }}"
+                    data-custom-menu-stripe-enabled="{{ $customMenuStripeEnabled ? 'true' : 'false' }}"
                     style="
                         --theme-preview-accent: {{ old('tokens.accent', $theme->tokens['accent'] ?? '#d6b18c') }};
                         --theme-preview-bg: {{ old('tokens.bg', $theme->tokens['bg'] ?? '#0f1018') }};
@@ -292,6 +300,26 @@
 
                     <label>Box Radius
                         <input type="text" name="tokens[box-radius]" value="{{ old('tokens.box-radius', $theme->tokens['box-radius'] ?? '10px') }}" data-theme-radius-input spellcheck="false" autocomplete="off">
+                    </label>
+
+                    <label class="theme-editor-checkbox-stack">
+                        <input type="hidden" name="custom_menu_stripe_enabled" value="0">
+                        <input
+                            type="checkbox"
+                            name="custom_menu_stripe_enabled"
+                            value="1"
+                            data-theme-custom-menu-stripe-toggle
+                            @checked($customMenuStripeEnabled)
+                            @disabled(! $customMenuStripeAvailable)
+                        >
+                        <span>
+                            <strong>Custom Menu Stripe</strong>
+                            @if ($customMenuStripeAvailable)
+                                Use this theme's custom CSS menu stripe treatment instead of the shared default stripe.
+                            @else
+                                No custom menu stripe preset exists for this theme yet.
+                            @endif
+                        </span>
                     </label>
 
                     <label class="theme-editor-checkbox">

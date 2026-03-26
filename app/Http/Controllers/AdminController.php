@@ -12,6 +12,7 @@ use App\Models\ThemeImage;
 use App\Models\User;
 use App\Services\DashboardService;
 use App\Services\ImageService;
+use App\Services\ThemeService;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
@@ -38,6 +39,7 @@ class AdminController extends Controller
     public function __construct(
         private readonly ImageService $imageService,
         private readonly DashboardService $dashboardService,
+        private readonly ThemeService $themeService,
     )
     {
     }
@@ -218,6 +220,7 @@ class AdminController extends Controller
             'background_asset_position_y_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'background_asset_opacity' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'is_active' => ['nullable', 'boolean'],
+            'custom_menu_stripe_enabled' => ['nullable', 'boolean'],
             'tokens' => ['required', 'array', 'min:1'],
             'tokens.*' => ['nullable', 'string', 'max:255'],
         ]);
@@ -239,6 +242,15 @@ class AdminController extends Controller
             } else {
                 unset($tokens[$tokenKey]);
             }
+        }
+
+        if (
+            $this->themeService->hasCustomMenuStripePreset($theme->key)
+            && (bool) ($data['custom_menu_stripe_enabled'] ?? false)
+        ) {
+            $tokens[ThemeService::CUSTOM_MENU_STRIPE_ENABLED_TOKEN] = '1';
+        } else {
+            unset($tokens[ThemeService::CUSTOM_MENU_STRIPE_ENABLED_TOKEN]);
         }
 
         $theme->update([
@@ -544,7 +556,7 @@ class AdminController extends Controller
         foreach ($this->conditionalEditorTokensFor($theme) as $tokenKey) {
             $tokens[] = $tokenKey;
         }
-        $tokens = array_filter($tokens, fn (string $tokenKey): bool => $this->tokenIsVisibleForTheme($theme, $tokenKey));
+        $tokens = array_filter($tokens, fn (string $tokenKey): bool => $tokenKey !== ThemeService::CUSTOM_MENU_STRIPE_ENABLED_TOKEN && $this->tokenIsVisibleForTheme($theme, $tokenKey));
         $tokens = array_values(array_unique($tokens));
         sort($tokens);
 

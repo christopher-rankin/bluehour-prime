@@ -69,6 +69,18 @@ class AdminThemeManagementTest extends TestCase
             ->assertDontSee('Widget Border Glow');
     }
 
+    public function test_custom_menu_stripe_setting_is_disabled_without_preset(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $theme = ThemeDefinition::query()->where('key', 'light')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->get(route('admin.themes.edit', $theme))
+            ->assertOk()
+            ->assertSee('Custom Menu Stripe')
+            ->assertSee('No custom menu stripe preset exists for this theme yet.');
+    }
+
     public function test_widget_glow_setting_is_visible_for_romulus(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
@@ -80,10 +92,23 @@ class AdminThemeManagementTest extends TestCase
             ->assertSee('Widget Border Glow');
     }
 
+    public function test_custom_menu_stripe_setting_is_available_for_assimilated(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $theme = $this->assimilatedTheme();
+
+        $this->actingAs($admin)
+            ->get(route('admin.themes.edit', $theme))
+            ->assertOk()
+            ->assertSee('Custom Menu Stripe')
+            ->assertSeeText('custom CSS menu stripe treatment instead of the shared default stripe.')
+            ->assertSee('data-theme-custom-menu-stripe-toggle', false);
+    }
+
     public function test_admin_can_update_theme_definition(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
-        $theme = ThemeDefinition::query()->firstOrFail();
+        $theme = $this->assimilatedTheme();
         $asset = ThemeBackgroundAsset::create([
             'asset_key' => 'test-theme-asset',
             'label' => 'Test Theme Asset',
@@ -110,6 +135,7 @@ class AdminThemeManagementTest extends TestCase
             'background_asset_position_y_percent' => '24',
             'background_asset_opacity' => '55',
             'is_active' => '1',
+            'custom_menu_stripe_enabled' => '1',
             'tokens' => array_merge($theme->tokens ?? [], [
                 'page-bg' => '#112233',
                 'header-bg' => '#223344',
@@ -130,12 +156,46 @@ class AdminThemeManagementTest extends TestCase
         $this->assertSame('#223344', $theme->tokens['header-bg'] ?? null);
         $this->assertSame('18px', $theme->tokens['box-radius'] ?? null);
         $this->assertSame('#44ffaa', $theme->tokens['widget-glow'] ?? null);
+        $this->assertSame('1', $theme->tokens[ThemeService::CUSTOM_MENU_STRIPE_ENABLED_TOKEN] ?? null);
         $this->assertSame($asset->uuid_v7_text, $theme->backgroundAsset?->uuid_v7_text);
         $this->assertSame('86.00', (string) $asset->fresh()->width_percent);
         $this->assertSame('92.00', (string) $asset->fresh()->height_percent);
         $this->assertSame('18.00', (string) $asset->fresh()->position_x_percent);
         $this->assertSame('24.00', (string) $asset->fresh()->position_y_percent);
         $this->assertSame('0.550', (string) $asset->fresh()->opacity);
+    }
+
+    public function test_custom_menu_stripe_toggle_is_ignored_for_themes_without_presets(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $theme = ThemeDefinition::query()->where('key', 'light')->firstOrFail();
+
+        $response = $this->actingAs($admin)->put(route('admin.themes.update', $theme), [
+            'label' => $theme->label,
+            'sort_order' => $theme->sort_order,
+            'background_texture' => $theme->background_texture,
+            'theme_background_asset_uuid_v7' => '',
+            'background_asset_width_percent' => '',
+            'background_asset_height_percent' => '',
+            'background_asset_position_x_percent' => '',
+            'background_asset_position_y_percent' => '',
+            'background_asset_opacity' => '',
+            'is_active' => $theme->is_active ? '1' : '0',
+            'custom_menu_stripe_enabled' => '1',
+            'tokens' => array_merge($theme->tokens ?? [], [
+                'page-bg' => '#ffffff',
+                'header-bg' => '#eeeeee',
+                'box-radius' => '10px',
+                'menu-stripe-bg' => '#dddddd',
+                'menu-stripe-edge' => '#bbbbbb',
+            ]),
+        ]);
+
+        $response->assertRedirect(route('admin.themes.edit', $theme));
+
+        $theme->refresh();
+
+        $this->assertArrayNotHasKey(ThemeService::CUSTOM_MENU_STRIPE_ENABLED_TOKEN, $theme->tokens ?? []);
     }
 
     public function test_admin_can_upload_theme_background_asset_and_assign_it(): void
@@ -168,13 +228,14 @@ class AdminThemeManagementTest extends TestCase
     {
         Cache::flush();
 
-        $theme = ThemeDefinition::query()->where('key', 'bluehour-atlas')->firstOrFail();
+        $theme = $this->assimilatedTheme();
         $service = app(ThemeService::class);
 
         $initialCss = $service->themeVariablesCss();
 
         $tokens = is_array($theme->tokens) ? $theme->tokens : [];
         $tokens['page-bg'] = '#102938';
+        $tokens[ThemeService::CUSTOM_MENU_STRIPE_ENABLED_TOKEN] = '1';
 
         $theme->update(['tokens' => $tokens]);
 
@@ -182,6 +243,28 @@ class AdminThemeManagementTest extends TestCase
 
         $this->assertNotSame($initialCss, $updatedCss);
         $this->assertStringContainsString('--page-bg: #102938;', $updatedCss);
+        $this->assertStringContainsString('--menu-stripe-surface: var(--menu-stripe-custom-surface, var(--menu-stripe-default-surface));', $updatedCss);
+    }
+
+    private function assimilatedTheme(): ThemeDefinition
+    {
+        $darkTheme = ThemeDefinition::query()->where('key', 'dark')->firstOrFail();
+        $tokens = is_array($darkTheme->tokens) ? $darkTheme->tokens : [];
+        $tokens['widget-glow'] = $tokens['widget-glow'] ?? '#44ffaa';
+        $tokens['menu-stripe-bg'] = $tokens['menu-stripe-bg'] ?? '#0d2a1d';
+        $tokens['menu-stripe-edge'] = $tokens['menu-stripe-edge'] ?? '#57d29e';
+        $tokens['box-radius'] = $tokens['box-radius'] ?? '10px';
+
+        return ThemeDefinition::query()->firstOrCreate(
+            ['key' => 'borg'],
+            [
+                'label' => 'Assimilated',
+                'background_texture' => 'matte-carbon',
+                'tokens' => $tokens,
+                'sort_order' => 75,
+                'is_active' => true,
+            ]
+        );
     }
 
     public function test_fallback_theme_image_urls_use_configured_asset_version(): void
