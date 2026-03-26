@@ -53,17 +53,33 @@
                 $widgetType = $widget['type'];
                 $widgetTitle = $dashboardWidgetMeta[$widgetType]['title'] ?? 'Widget';
             @endphp
-            <article class="dash-widget" data-widget-type="{{ $widgetType }}" style="grid-column: {{ ($widget['x'] ?? 0) + 1 }} / span {{ $widget['w'] ?? 24 }}; grid-row: {{ ($widget['y'] ?? 0) + 1 }} / span {{ $widget['h'] ?? 16 }};">
+            <article
+                class="dash-widget"
+                data-widget-id="{{ $widget['id'] ?? '' }}"
+                data-widget-type="{{ $widgetType }}"
+                data-widget-height="{{ $widget['h'] ?? 16 }}"
+                style="grid-column: {{ ($widget['x'] ?? 0) + 1 }} / span {{ $widget['w'] ?? 24 }}; grid-row: {{ ($widget['y'] ?? 0) + 1 }} / span {{ $widget['h'] ?? 16 }};"
+            >
                 <header class="dash-widget-header">
-                    <h3 class="dash-widget-title">{{ $widgetTitle }}</h3>
-                    @if (in_array($widgetType, $settingsWidgetTypes, true) || in_array($widgetType, $copyWidgetTypes, true))
-                        <div class="dash-widget-header-aside">
+                    <div class="dash-widget-header-main">
+                        <h3 class="dash-widget-title">{{ $widgetTitle }}</h3>
+                        @if ($widgetType === 'quick_upload')
+                            <div class="dash-widget-header-progress" data-quick-upload-progress hidden aria-hidden="true">
+                                <span class="dash-widget-header-progress-bar" data-quick-upload-progress-bar></span>
+                            </div>
+                        @endif
+                    </div>
+                    <div class="dash-widget-header-aside">
+                        <span class="dash-widget-header-meta" data-widget-header-meta hidden></span>
+                        @if (in_array($widgetType, $settingsWidgetTypes, true) || in_array($widgetType, $copyWidgetTypes, true))
                             <div class="dash-widget-tools">
                                 @if (in_array($widgetType, $refreshWidgetTypes, true))
                                     <button
                                         type="button"
                                         class="dash-widget-gear"
+                                        data-widget-refresh-button
                                         aria-label="Refresh {{ $widgetTitle }}"
+                                        title="Refresh"
                                     >&#8635;</button>
                                 @endif
                                 @if (in_array($widgetType, $copyWidgetTypes, true))
@@ -92,14 +108,19 @@
                                     >&#9881;</button>
                                 @endif
                             </div>
+                        @endif
+                        <div class="dash-widget-controls">
+                            <button type="button" class="dash-widget-remove">Remove</button>
                         </div>
-                    @endif
+                    </div>
                 </header>
-                <div class="dash-widget-body">
+                <div class="dash-widget-body" data-widget-body>
                     <div class="dash-widget-loading" data-widget-loading>
                         <span class="dash-widget-loading-label">Loading widget...</span>
                     </div>
                 </div>
+                <button type="button" class="dash-widget-resize dash-widget-resize-left" aria-label="Resize widget from lower left corner"></button>
+                <button type="button" class="dash-widget-resize dash-widget-resize-right" aria-label="Resize widget from lower right corner"></button>
             </article>
         @endforeach
     </div>

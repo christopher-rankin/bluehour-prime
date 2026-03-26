@@ -119,7 +119,11 @@
     let workspaceContextSyncTimer = null;
 
     applyEditMode();
-    render();
+    if (!hydrateRenderedGrid()) {
+        render();
+    } else {
+        finalizeRenderedGrid();
+    }
     pageWidgetRuntime = bootPageWidgetRuntime();
     activeWorkspaceSnapshot = activeWorkspaceId ? currentWorkspaceComparableState() : null;
     bindWorkspaceControls();
@@ -331,25 +335,6 @@
                     tools.className = 'dash-widget-tools';
                     if (widgetHasRefreshButton(widget.type)) {
                         const refreshButton = createWidgetRefreshButton(widgetTitleForModel(widget));
-                        refreshButton.addEventListener('click', function (event) {
-                            event.preventDefault();
-                            event.stopPropagation();
-                            if (isEditMode) {
-                                return;
-                            }
-
-                            const currentImage = widgetElement.querySelector('[data-random-imagery-image-id]');
-                            const currentImageId = currentImage?.dataset.randomImageryImageId || '';
-                            const currentImageUuid = currentImage?.dataset.randomImageryImageUuid || '';
-                            refreshWidgetInstancesByType(['image_of_day'], {
-                                onlyWidgetIds: [widget.id],
-                                query: {
-                                    refresh: 1,
-                                    exclude_image_id: currentImageId,
-                                    exclude_image_uuid_v7: currentImageUuid,
-                                },
-                            });
-                        });
                         tools.appendChild(refreshButton);
                     }
                     if (widgetHasCopyButton(widget.type)) {
@@ -448,8 +433,58 @@
             isRenderRecovery = false;
         }
 
+        finalizeRenderedGrid();
+    }
+
+    function hydrateRenderedGrid() {
+        if (!grid || isEditMode) {
+            return false;
+        }
+
+        const renderedWidgets = Array.from(grid.querySelectorAll('.dash-widget[data-widget-id]'));
+        if (renderedWidgets.length !== layout.length) {
+            return false;
+        }
+
+        const layoutById = new Map(layout.map(function (widget) {
+            return [widget.id, widget];
+        }));
+
+        const canHydrate = renderedWidgets.every(function (widgetElement) {
+            const widgetId = widgetElement.dataset.widgetId || '';
+            const widget = layoutById.get(widgetId);
+
+            return Boolean(widget && widgetMeta[widget.type]);
+        });
+
+        if (!canHydrate) {
+            return false;
+        }
+
+        renderedWidgets.forEach(function (widgetElement) {
+            const widgetId = widgetElement.dataset.widgetId || '';
+            const widget = layoutById.get(widgetId);
+            if (!widget) {
+                return;
+            }
+
+            widgetElement.dataset.widgetType = widget.type;
+            widgetElement.dataset.widgetHeight = String(widget.h);
+            widgetElement.dataset.widgetCompact = isQuickUploadCompact(widget) ? 'true' : 'false';
+            widgetElement.dataset.widgetNarrow = isWidgetNarrow(widget) ? 'true' : 'false';
+            widgetElement.style.gridColumn = String(widget.x + 1) + ' / span ' + String(widget.w);
+            widgetElement.style.gridRow = String(widget.y + 1) + ' / span ' + String(widget.h);
+            widgetElement.classList.toggle('is-dash-active', Boolean(interaction && interaction.id === widget.id));
+            applyWidgetPresentation(widgetElement, widget);
+        });
+
+        return true;
+    }
+
+    function finalizeRenderedGrid() {
         bindQuickUploadWidgets();
         bindManagedImageDeleteWidgets();
+        bindWidgetRefreshButtons();
         bindWidgetCopyButtons();
         bindWidgetSettingsButtons();
         syncQuickUploadHeaderProgress();
@@ -3262,6 +3297,58 @@
         button.title = 'Refresh';
         button.textContent = '↻';
         return button;
+    }
+
+    function bindWidgetRefreshButtons() {
+        document.querySelectorAll('[data-widget-refresh-button]').forEach(function (button) {
+            if (button.dataset.widgetRefreshBound === 'true') {
+                return;
+            }
+
+            button.dataset.widgetRefreshBound = 'true';
+            button.addEventListener('click', function (event) {
+                event.preventDefault();
+                event.stopPropagation();
+                if (isEditMode) {
+                    return;
+                }
+
+                const widgetElement = button.closest('.dash-widget');
+                if (!(widgetElement instanceof HTMLElement)) {
+                    return;
+                }
+
+                const widgetId = widgetElement.dataset.widgetId || '';
+                const widgetType = widgetElement.dataset.widgetType || '';
+                if (!widgetId || !widgetType) {
+                    return;
+                }
+
+                if (widgetType === 'image_of_day') {
+                    const currentImage = widgetElement.querySelector('[data-random-imagery-image-id]');
+                    const currentImageId = currentImage?.dataset.randomImageryImageId || '';
+                    const currentImageUuid = currentImage?.dataset.randomImageryImageUuid || '';
+                    refreshWidgetInstancesByType(['image_of_day'], {
+                        onlyWidgetIds: [widgetId],
+                        query: {
+                            refresh: 1,
+                            exclude_image_id: currentImageId,
+                            exclude_image_uuid_v7: currentImageUuid,
+                        },
+                    });
+                    return;
+                }
+
+                if (instanceWidgetTypes.has(widgetType)) {
+                    refreshWidgetInstancesByType([widgetType], {
+                        onlyWidgetIds: [widgetId],
+                    });
+                    return;
+                }
+
+                refreshDashboardWidgets([widgetType]);
+            });
+        });
     }
 
     function bindWidgetSettingsButtons() {
