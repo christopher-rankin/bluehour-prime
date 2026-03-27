@@ -71,6 +71,50 @@
         ) 0 0 / 47% 100% no-repeat,
         linear-gradient(
             90deg,
+            transparent 0 3%,
+            color-mix(in srgb, var(--menu-stripe-edge, rgb(255 255 255 / 0.12)) 74%, transparent) 3% 12%,
+            transparent 12% 15%,
+            color-mix(in srgb, var(--widget-glow, #61ffb3) 42%, white 10%) 15% 21%,
+            transparent 21% 25%,
+            rgb(255 255 255 / 0.11) 25% 31%,
+            transparent 31% 35%,
+            color-mix(in srgb, var(--widget-glow, #61ffb3) 26%, transparent) 35% 40%,
+            transparent 40% 100%
+        ) 0 0.5px / 44% 1px no-repeat,
+        linear-gradient(
+            90deg,
+            transparent 0 6%,
+            rgb(0 0 0 / 0.28) 6% 9%,
+            transparent 9% 18%,
+            rgb(0 0 0 / 0.18) 18% 20.5%,
+            transparent 20.5% 27%,
+            rgb(0 0 0 / 0.22) 27% 29.5%,
+            transparent 29.5% 100%
+        ) 0 1.5px / 40% 1px no-repeat,
+        linear-gradient(
+            90deg,
+            transparent 0 4%,
+            color-mix(in srgb, var(--menu-stripe-edge, rgb(255 255 255 / 0.12)) 62%, transparent) 4% 10%,
+            transparent 10% 14%,
+            color-mix(in srgb, var(--widget-glow, #61ffb3) 30%, white 8%) 14% 19%,
+            transparent 19% 24%,
+            rgb(255 255 255 / 0.09) 24% 30%,
+            transparent 30% 34%,
+            color-mix(in srgb, var(--widget-glow, #61ffb3) 22%, transparent) 34% 38%,
+            transparent 38% 100%
+        ) 0 calc(100% - 1.5px) / 44% 1px no-repeat,
+        linear-gradient(
+            90deg,
+            transparent 0 7%,
+            rgb(0 0 0 / 0.26) 7% 9.5%,
+            transparent 9.5% 16%,
+            rgb(0 0 0 / 0.18) 16% 19%,
+            transparent 19% 26%,
+            rgb(0 0 0 / 0.22) 26% 28.5%,
+            transparent 28.5% 100%
+        ) 0 calc(100% - 2.5px) / 39% 1px no-repeat,
+        linear-gradient(
+            90deg,
             transparent 0 4%,
             rgb(0 0 0 / 0.18) 4% 8.5%,
             transparent 8.5% 12%,
