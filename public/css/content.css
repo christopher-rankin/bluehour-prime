@@ -325,6 +325,44 @@ p {
             color-mix(in srgb, var(--theme-preview-menu-stripe-bg, var(--theme-preview-header-bg)) 74%, transparent) 43%,
             var(--theme-preview-menu-stripe-bg, color-mix(in srgb, var(--theme-preview-header-bg) 68%, var(--theme-preview-card) 32%)) 47%
         ) 0 0 / 47% 100% no-repeat,
+        repeating-linear-gradient(
+            90deg,
+            transparent 0 4.5%,
+            rgb(0 0 0 / 0.08) 4.5% 7.5%,
+            transparent 7.5% 12.5%,
+            rgb(255 255 255 / 0.015) 12.5% 13.4%,
+            transparent 13.4% 18.8%
+        ) 0 0 / 42% 100% no-repeat,
+        repeating-linear-gradient(
+            0deg,
+            transparent 0 12%,
+            rgb(0 0 0 / 0.11) 12% 18%,
+            transparent 18% 31%,
+            rgb(255 255 255 / 0.02) 31% 33%,
+            transparent 33% 46%
+        ) 0 0 / 44% 100% no-repeat,
+        linear-gradient(
+            102deg,
+            transparent 0 11%,
+            rgb(0 0 0 / 0.16) 11.5% 12.6%,
+            color-mix(in srgb, var(--theme-preview-widget-glow, #61ffb3) 22%, white 8%) 12.8% 13.4%,
+            rgb(0 0 0 / 0.12) 13.6% 14.8%,
+            transparent 15.1% 100%
+        ) 0 0 / 44% 100% no-repeat,
+        linear-gradient(
+            126deg,
+            transparent 0 18%,
+            rgb(0 0 0 / 0.18) 18.4% 19.4%,
+            color-mix(in srgb, var(--theme-preview-widget-glow, #61ffb3) 18%, white 8%) 19.6% 20.2%,
+            rgb(0 0 0 / 0.12) 20.4% 21.6%,
+            transparent 21.9% 100%
+        ) 0 0 / 44% 100% no-repeat,
+        radial-gradient(10% 20% at 11% 25%, color-mix(in srgb, var(--theme-preview-widget-glow, #61ffb3) 28%, transparent) 0%, transparent 75%) 0 0 / 44% 100% no-repeat,
+        radial-gradient(8% 16% at 17% 49%, rgb(0 0 0 / 0.12) 0%, transparent 78%) 0 0 / 44% 100% no-repeat,
+        radial-gradient(circle at 9% 28%, color-mix(in srgb, var(--theme-preview-widget-glow, #61ffb3) 82%, white 14%) 0 0.22%, transparent 0.9%),
+        radial-gradient(circle at 14% 57%, color-mix(in srgb, var(--theme-preview-widget-glow, #61ffb3) 74%, white 12%) 0 0.26%, transparent 0.95%),
+        radial-gradient(circle at 19% 36%, color-mix(in srgb, var(--theme-preview-widget-glow, #61ffb3) 68%, white 10%) 0 0.18%, transparent 0.75%),
+        radial-gradient(circle at 25% 62%, color-mix(in srgb, var(--theme-preview-widget-glow, #61ffb3) 64%, white 8%) 0 0.2%, transparent 0.8%),
         linear-gradient(
             90deg,
             transparent 0 6.8%,
