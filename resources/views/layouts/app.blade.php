@@ -214,6 +214,9 @@
 
         <div class="nav-shell">
             <div class="top-nav-row">
+                <span class="borg-spine" aria-hidden="true"></span>
+                <span class="borg-assimilation" aria-hidden="true"></span>
+                <span class="borg-energy" aria-hidden="true"></span>
                 @if ($isGuestHome)
                     <a class="menu-app-name" href="{{ route('home') }}">Bluehour Atlas</a>
                 @endif
