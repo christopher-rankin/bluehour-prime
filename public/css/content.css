@@ -692,6 +692,53 @@ p {
             rgb(0 0 0 / 0.36) 28.2% 30.2%,
             transparent 30.7% 100%
         ) 0 0 / 38% 100% no-repeat,
+        linear-gradient(
+            180deg,
+            rgb(0 0 0 / 0.42) 0 100%
+        ) 4.2% 14.2% / 1.9% 30.8% no-repeat,
+        linear-gradient(
+            180deg,
+            rgb(0 0 0 / 0.3) 0 100%
+        ) 11.6% 28.4% / 2.4% 25.6% no-repeat,
+        linear-gradient(
+            180deg,
+            rgb(0 0 0 / 0.34) 0 100%
+        ) 21.8% 18.8% / 2.1% 33.4% no-repeat,
+        linear-gradient(
+            180deg,
+            rgb(0 0 0 / 0.38) 0 100%
+        ) 30.8% 24.1% / 1.7% 27.6% no-repeat,
+        linear-gradient(
+            180deg,
+            color-mix(in srgb, #00ff70 46%, var(--theme-preview-widget-glow, #61ffb3) 54%) 0 100%
+        ) 7.9% 19.6% / 0.18% 22.3% no-repeat,
+        linear-gradient(
+            180deg,
+            color-mix(in srgb, #00ff70 38%, var(--theme-preview-widget-glow, #61ffb3) 62%) 0 100%
+        ) 18.7% 23.8% / 0.16% 18.8% no-repeat,
+        linear-gradient(
+            180deg,
+            color-mix(in srgb, rgb(9 82 46) 62%, var(--theme-preview-widget-glow, #61ffb3) 38%) 0 100%
+        ) 27.1% 17.4% / 0.14% 21.4% no-repeat,
+        linear-gradient(
+            103deg,
+            transparent 0 36.8%,
+            rgb(0 0 0 / 0.24) 37.4% 39.1%,
+            transparent 40% 100%
+        ) 0 0 / 38% 100% no-repeat,
+        linear-gradient(
+            96deg,
+            transparent 0 27.8%,
+            rgb(0 0 0 / 0.18) 28.4% 29.8%,
+            transparent 30.5% 100%
+        ) 0 0 / 38% 100% no-repeat,
+        linear-gradient(
+            83deg,
+            transparent 0 18.4%,
+            color-mix(in srgb, #00ff70 18%, transparent) 19.1% 19.8%,
+            transparent 20.6% 100%
+        ) 0 0 / 38% 100% no-repeat,
+        radial-gradient(6.8% 22% at 36.1% 42.4%, rgb(0 0 0 / 0.18) 0%, transparent 74%) 0 0 / 44% 100% no-repeat,
         radial-gradient(circle at 15.1% 20.8%, rgb(0 255 112 / 0.98) 0 0.14%, rgb(170 255 218 / 0.5) 0.28%, transparent 0.96%),
         radial-gradient(circle at 25.9% 23.4%, rgb(0 255 106 / 0.96) 0 0.12%, rgb(158 255 210 / 0.44) 0.24%, transparent 0.86%),
         radial-gradient(circle at 26% 37.8%, rgb(0 255 112 / 0.98) 0 0.16%, rgb(170 255 218 / 0.48) 0.3%, transparent 0.92%),
