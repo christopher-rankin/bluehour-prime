@@ -69,6 +69,45 @@
             color-mix(in srgb, var(--menu-stripe-bg, var(--header-bg)) 74%, transparent) 43%,
             var(--menu-stripe-bg, color-mix(in srgb, var(--header-bg) 76%, white 24%)) 47%
         ) 0 0 / 52% 100% no-repeat,
+        radial-gradient(8% 26% at 34.2% 22%, color-mix(in srgb, var(--menu-stripe-bg, var(--header-bg)) 92%, transparent) 0 34%, transparent 72%) 0 0 / 52% 100% no-repeat,
+        radial-gradient(9% 24% at 38.4% 56%, color-mix(in srgb, var(--menu-stripe-bg, var(--header-bg)) 88%, transparent) 0 36%, transparent 74%) 0 0 / 52% 100% no-repeat,
+        radial-gradient(7% 22% at 41.6% 34%, color-mix(in srgb, var(--menu-stripe-bg, var(--header-bg)) 86%, transparent) 0 32%, transparent 70%) 0 0 / 52% 100% no-repeat,
+        linear-gradient(
+            90deg,
+            rgb(0 0 0 / 0.2) 0 100%
+        ) 30.8% 16% / 2.3% 54% no-repeat,
+        linear-gradient(
+            90deg,
+            rgb(0 0 0 / 0.16) 0 100%
+        ) 35.4% 26% / 1.9% 42% no-repeat,
+        linear-gradient(
+            90deg,
+            color-mix(in srgb, rgb(8 62 35) 78%, transparent) 0 100%
+        ) 39.2% 20% / 2.1% 48% no-repeat,
+        linear-gradient(
+            146deg,
+            transparent 0 28.4%,
+            rgb(0 0 0 / 0.2) 29.1% 31.1%,
+            transparent 31.9% 100%
+        ) 0 0 / 46% 100% no-repeat,
+        linear-gradient(
+            158deg,
+            transparent 0 21.2%,
+            color-mix(in srgb, #00ff70 18%, transparent) 22% 22.9%,
+            transparent 23.7% 100%
+        ) 0 0 / 46% 100% no-repeat,
+        linear-gradient(
+            180deg,
+            color-mix(in srgb, #00ff70 26%, var(--widget-glow, #61ffb3) 74%) 0 100%
+        ) 34.4% 18.2% / 0.14% 18.6% no-repeat,
+        linear-gradient(
+            180deg,
+            color-mix(in srgb, rgb(9 66 38) 74%, var(--widget-glow, #61ffb3) 26%) 0 100%
+        ) 37.9% 30.4% / 0.16% 16.2% no-repeat,
+        linear-gradient(
+            180deg,
+            color-mix(in srgb, #00ff70 22%, var(--widget-glow, #61ffb3) 78%) 0 100%
+        ) 41.2% 24.8% / 0.12% 13.8% no-repeat,
         linear-gradient(
             90deg,
             rgb(0 0 0 / 0.62) 0 3.1%,
