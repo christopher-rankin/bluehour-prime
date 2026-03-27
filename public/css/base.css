@@ -202,6 +202,46 @@
             transparent 67% 100%
         ) 5.8% 68.7% / 8.5% 1.6px no-repeat,
         linear-gradient(
+            180deg,
+            color-mix(in srgb, #00ff70 30%, var(--widget-glow, #61ffb3) 70%) 0 100%
+        ) 6.6% 22.7% / 0.16% 13.6% no-repeat,
+        linear-gradient(
+            180deg,
+            color-mix(in srgb, #00ff70 18%, var(--widget-glow, #61ffb3) 82%) 0 100%
+        ) 10.8% 18.9% / 0.12% 11.2% no-repeat,
+        linear-gradient(
+            180deg,
+            color-mix(in srgb, #00ff70 26%, var(--widget-glow, #61ffb3) 74%) 0 100%
+        ) 14.7% 41.2% / 0.14% 17.3% no-repeat,
+        linear-gradient(
+            180deg,
+            color-mix(in srgb, #00ff70 22%, var(--widget-glow, #61ffb3) 78%) 0 100%
+        ) 20.6% 25.8% / 0.12% 10.8% no-repeat,
+        linear-gradient(
+            180deg,
+            color-mix(in srgb, #00ff70 32%, var(--widget-glow, #61ffb3) 68%) 0 100%
+        ) 24.1% 45.6% / 0.16% 14.9% no-repeat,
+        linear-gradient(
+            180deg,
+            color-mix(in srgb, #00ff70 20%, var(--widget-glow, #61ffb3) 80%) 0 100%
+        ) 29.3% 31.4% / 0.12% 12.6% no-repeat,
+        linear-gradient(
+            180deg,
+            color-mix(in srgb, #00ff70 28%, var(--widget-glow, #61ffb3) 72%) 0 100%
+        ) 32.8% 18.8% / 0.14% 18.2% no-repeat,
+        linear-gradient(
+            180deg,
+            rgb(190 255 226 / 0.12) 0 100%
+        ) 12.9% 56.4% / 0.08% 11.1% no-repeat,
+        linear-gradient(
+            180deg,
+            rgb(190 255 226 / 0.1) 0 100%
+        ) 27.4% 53.6% / 0.08% 9.4% no-repeat,
+        radial-gradient(circle at 6.6% 22.7%, rgb(0 255 112 / 0.84) 0 0.09%, transparent 0.52%),
+        radial-gradient(circle at 14.7% 58.5%, rgb(0 255 106 / 0.82) 0 0.1%, transparent 0.56%),
+        radial-gradient(circle at 24.1% 45.6%, rgb(0 255 112 / 0.88) 0 0.1%, transparent 0.54%),
+        radial-gradient(circle at 32.8% 18.8%, rgb(0 255 112 / 0.9) 0 0.09%, transparent 0.5%),
+        linear-gradient(
             90deg,
             transparent 0 7%,
             rgb(0 0 0 / 0.46) 7.4% 9.4%,
