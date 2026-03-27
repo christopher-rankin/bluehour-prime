@@ -504,6 +504,22 @@
             color-mix(in srgb, #00ff70 28%, var(--widget-glow, #61ffb3) 72%) 0 100%
         ) 29.8% 19.6% / 0.14% 17.4% no-repeat,
         linear-gradient(
+            180deg,
+            color-mix(in srgb, #00ff70 62%, var(--widget-glow, #61ffb3) 38%) 0 100%
+        ) 8.8% 16.8% / 0.2% 20.4% no-repeat,
+        linear-gradient(
+            180deg,
+            color-mix(in srgb, #00ff70 58%, var(--widget-glow, #61ffb3) 42%) 0 100%
+        ) 17.2% 22.6% / 0.18% 18.2% no-repeat,
+        linear-gradient(
+            180deg,
+            color-mix(in srgb, #00ff70 54%, var(--widget-glow, #61ffb3) 46%) 0 100%
+        ) 26.8% 18.2% / 0.18% 19.1% no-repeat,
+        linear-gradient(
+            180deg,
+            color-mix(in srgb, #00ff70 48%, var(--widget-glow, #61ffb3) 52%) 0 100%
+        ) 33.4% 24.2% / 0.16% 15.6% no-repeat,
+        linear-gradient(
             90deg,
             rgb(0 0 0 / 0.42) 0 100%
         ) 7.4% 34.8% / 1.8% 5.2% no-repeat,
@@ -525,24 +541,34 @@
         ) 31.6% 30.8% / 1.4% 3.8% no-repeat,
         repeating-linear-gradient(
             90deg,
-            color-mix(in srgb, #00ff70 16%, transparent) 0 1px,
+            color-mix(in srgb, #00ff70 34%, var(--widget-glow, #61ffb3) 18%) 0 1px,
             transparent 1px 7px
         ) 6.2% 19.4% / 9.6% 12.2% no-repeat,
         repeating-linear-gradient(
             180deg,
-            rgb(190 255 226 / 0.12) 0 1px,
+            rgb(210 255 236 / 0.24) 0 1px,
             transparent 1px 7px
         ) 6.2% 19.4% / 9.6% 12.2% no-repeat,
         repeating-linear-gradient(
             90deg,
-            color-mix(in srgb, #00ff70 14%, transparent) 0 1px,
+            color-mix(in srgb, #00ff70 30%, var(--widget-glow, #61ffb3) 16%) 0 1px,
             transparent 1px 6px
         ) 21.4% 41.8% / 7.4% 9.8% no-repeat,
         repeating-linear-gradient(
             180deg,
-            rgb(190 255 226 / 0.1) 0 1px,
+            rgb(210 255 236 / 0.22) 0 1px,
             transparent 1px 6px
         ) 21.4% 41.8% / 7.4% 9.8% no-repeat,
+        repeating-linear-gradient(
+            90deg,
+            color-mix(in srgb, #00ff70 38%, var(--widget-glow, #61ffb3) 24%) 0 1px,
+            transparent 1px 5px
+        ) 12.4% 26.6% / 8.8% 10.4% no-repeat,
+        repeating-linear-gradient(
+            180deg,
+            rgb(216 255 238 / 0.28) 0 1px,
+            transparent 1px 5px
+        ) 12.4% 26.6% / 8.8% 10.4% no-repeat,
         radial-gradient(circle at 15.1% 20.8%, rgb(0 255 112 / 0.98) 0 0.14%, rgb(170 255 218 / 0.5) 0.28%, transparent 0.96%),
         radial-gradient(circle at 25.9% 23.4%, rgb(0 255 106 / 0.96) 0 0.12%, rgb(158 255 210 / 0.44) 0.24%, transparent 0.86%),
         radial-gradient(circle at 26% 37.8%, rgb(0 255 112 / 0.98) 0 0.16%, rgb(170 255 218 / 0.48) 0.3%, transparent 0.92%),
