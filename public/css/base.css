@@ -62,17 +62,15 @@
     --menu-stripe-custom-surface:
         linear-gradient(
             90deg,
-            rgb(3 10 8 / 0.98) 0%,
-            rgb(6 22 16 / 0.96) 16%,
-            rgb(7 38 26 / 0.92) 34%,
-            rgb(5 25 18 / 0.88) 56%,
-            rgb(3 10 8 / 0.96) 100%
+            rgb(6 17 13) 0%,
+            rgb(7 23 17) 18%,
+            rgb(7 19 15) 40%,
+            rgb(7 17 13) 100%
         );
-    --menu-stripe-custom-border: rgb(180 255 220 / 0.22);
+    --menu-stripe-custom-border: rgb(220 255 235 / 0.14);
     --menu-stripe-custom-shadow:
-        inset 0 0 0 1px rgb(160 255 210 / 0.04),
-        inset 0 0 28px rgb(40 255 140 / 0.08),
-        0 0 24px rgb(0 0 0 / 0.35);
+        inset 0 0 0 1px rgb(180 255 220 / 0.04),
+        inset 0 0 30px rgb(50 255 140 / 0.05);
 }
 
 body {
@@ -573,26 +571,24 @@ a:hover {
 
 @keyframes borgPulse {
     0% {
-        transform: translateX(-1.5%) scaleX(1);
+        transform: translateX(-1%);
         opacity: 0.45;
-        filter: blur(1.1px);
     }
 
     50% {
-        transform: translateX(1.5%) scaleX(1.03);
+        transform: translateX(1.5%);
         opacity: 0.78;
-        filter: blur(1.6px);
     }
 
     100% {
-        transform: translateX(3%) scaleX(1.05);
-        opacity: 0.55;
-        filter: blur(1.25px);
+        transform: translateX(3%);
+        opacity: 0.52;
     }
 }
 
 .top-nav-row .borg-spine,
 .top-nav-row .borg-assimilation,
+.top-nav-row .borg-erode,
 .top-nav-row .borg-energy {
     display: none;
 }
@@ -607,58 +603,54 @@ a:hover {
     left: var(--header-logo-mid-gap);
     right: 0;
     border-left: 0;
-    border-top: 1px solid rgb(210 255 235 / 0.45);
-    border-right: 1px solid rgb(210 255 235 / 0.12);
-    border-bottom: 1px solid rgb(210 255 235 / 0.18);
+    border-top: 1px solid rgb(220 255 235 / 0.35);
+    border-right: 1px solid rgb(220 255 235 / 0.1);
+    border-bottom: 1px solid rgb(220 255 235 / 0.14);
+    border-radius: 0 34px 34px 0;
     background:
         linear-gradient(
             90deg,
-            rgb(3 10 8 / 0.98) 0%,
-            rgb(6 22 16 / 0.96) 16%,
-            rgb(7 38 26 / 0.92) 34%,
-            rgb(5 25 18 / 0.88) 56%,
-            rgb(3 10 8 / 0.96) 100%
+            rgb(6 17 13) 0%,
+            rgb(7 23 17) 18%,
+            rgb(7 19 15) 40%,
+            rgb(7 17 13) 100%
         );
     box-shadow:
-        inset 0 0 0 1px rgb(160 255 210 / 0.04),
-        inset 0 0 28px rgb(40 255 140 / 0.08),
-        0 0 24px rgb(0 0 0 / 0.35);
+        inset 0 0 0 1px rgb(180 255 220 / 0.04),
+        inset 0 0 30px rgb(50 255 140 / 0.05);
     z-index: -4;
 }
 
 [data-theme-custom-menu-stripe-preset='assimilated'] .top-nav-row::after {
+    top: 0;
+    bottom: 0;
+    left: var(--header-logo-mid-gap);
+    right: 0;
+    border-radius: 0 34px 34px 0;
     background:
         repeating-linear-gradient(
             90deg,
-            rgb(160 255 220 / 0.05) 0 1px,
-            transparent 1px 24px
+            rgb(140 255 190 / 0.04) 0 1px,
+            transparent 1px 22px
         ),
         repeating-linear-gradient(
             0deg,
-            rgb(160 255 220 / 0.035) 0 1px,
-            transparent 1px 20px
-        ),
-        radial-gradient(
-            circle at 6% 45%,
-            rgb(30 255 140 / 0.2) 0%,
-            rgb(30 255 140 / 0.12) 12%,
-            rgb(30 255 140 / 0.05) 24%,
-            transparent 42%
+            rgb(140 255 190 / 0.025) 0 1px,
+            transparent 1px 18px
         ),
         linear-gradient(
             90deg,
-            rgb(0 0 0 / 0.18) 0%,
-            transparent 28%,
+            rgb(0 0 0 / 0.35) 0%,
+            transparent 22%,
             transparent 100%
         );
-    box-shadow: var(--menu-stripe-shadow, var(--header-menu-drop-shadow));
-    mix-blend-mode: screen;
-    opacity: 0.7;
+    opacity: 0.55;
     z-index: -3;
 }
 
 [data-theme-custom-menu-stripe-preset='assimilated'] .top-nav-row .borg-spine,
 [data-theme-custom-menu-stripe-preset='assimilated'] .top-nav-row .borg-assimilation,
+[data-theme-custom-menu-stripe-preset='assimilated'] .top-nav-row .borg-erode,
 [data-theme-custom-menu-stripe-preset='assimilated'] .top-nav-row .borg-energy {
     display: block;
     position: absolute;
@@ -666,230 +658,171 @@ a:hover {
 }
 
 [data-theme-custom-menu-stripe-preset='assimilated'] .top-nav-row .borg-spine {
-    left: var(--header-logo-mid-gap);
-    top: -4px;
-    bottom: -4px;
-    width: 76px;
-    z-index: 1;
-    background:
-        linear-gradient(90deg, rgb(0 0 0 / 0.82) 0%, rgb(0 0 0 / 0.18) 72%, transparent 100%),
-        radial-gradient(circle at 18% 50%, rgb(90 255 150 / 0.24) 0%, rgb(90 255 150 / 0.1) 28%, transparent 55%),
-        repeating-linear-gradient(
-            0deg,
-            rgb(100 255 170 / 0.16) 0 1px,
-            transparent 1px 10px
-        ),
-        repeating-linear-gradient(
-            90deg,
-            rgb(100 255 170 / 0.1) 0 1px,
-            transparent 1px 12px
-        );
-    border-right: 1px solid rgb(120 255 180 / 0.22);
-    box-shadow:
-        inset -16px 0 24px rgb(0 0 0 / 0.5),
-        inset 0 0 30px rgb(60 255 150 / 0.08);
-    clip-path: polygon(
-        0 0,
-        100% 0,
-        92% 12%,
-        100% 22%,
-        88% 36%,
-        100% 52%,
-        84% 68%,
-        100% 86%,
-        90% 100%,
-        0 100%
-    );
+    display: none;
 }
 
 [data-theme-custom-menu-stripe-preset='assimilated'] .top-nav-row .borg-assimilation {
-    inset: -8px 0 -8px calc(var(--header-logo-mid-gap) - 18px);
-    border-radius: 999px;
+    left: var(--header-logo-mid-gap);
+    top: 0;
+    bottom: 0;
+    width: calc((100% - var(--header-logo-mid-gap)) * 0.36);
     z-index: 2;
     background:
-        radial-gradient(circle at 2% 22%, rgb(0 0 0 / 0.85) 0 12%, transparent 13% 100%),
-        radial-gradient(circle at 8% 64%, rgb(0 0 0 / 0.82) 0 10%, transparent 11% 100%),
-        radial-gradient(circle at 13% 38%, rgb(0 0 0 / 0.76) 0 8%, transparent 9% 100%),
-        radial-gradient(circle at 19% 53%, rgb(0 0 0 / 0.62) 0 7%, transparent 8% 100%),
-        radial-gradient(circle at 24% 27%, rgb(0 0 0 / 0.55) 0 6%, transparent 7% 100%),
-        radial-gradient(circle at 4% 50%, rgb(90 255 150 / 0.28) 0 2px, transparent 3px),
-        radial-gradient(circle at 7% 40%, rgb(90 255 150 / 0.24) 0 2px, transparent 3px),
-        radial-gradient(circle at 11% 70%, rgb(90 255 150 / 0.22) 0 2px, transparent 3px),
-        radial-gradient(circle at 15% 30%, rgb(90 255 150 / 0.18) 0 2px, transparent 3px),
-        radial-gradient(circle at 20% 58%, rgb(90 255 150 / 0.18) 0 2px, transparent 3px),
-        linear-gradient(90deg, transparent 0%, rgb(95 255 160 / 0.22) 6%, rgb(95 255 160 / 0.08) 7%, transparent 8%),
-        linear-gradient(90deg, transparent 0%, transparent 8%, rgb(95 255 160 / 0.15) 8.3%, rgb(95 255 160 / 0.15) 13%, transparent 13.3%),
-        linear-gradient(90deg, transparent 0%, transparent 10%, rgb(95 255 160 / 0.14) 10.2%, rgb(95 255 160 / 0.14) 18%, transparent 18.2%),
-        linear-gradient(90deg, transparent 0%, transparent 5%, rgb(95 255 160 / 0.12) 5.2%, rgb(95 255 160 / 0.12) 11%, transparent 11.2%),
-        linear-gradient(0deg, transparent 0%, transparent 28%, rgb(95 255 160 / 0.18) 28%, rgb(95 255 160 / 0.18) 78%, transparent 78%),
-        linear-gradient(0deg, transparent 0%, transparent 18%, rgb(95 255 160 / 0.11) 18%, rgb(95 255 160 / 0.11) 64%, transparent 64%),
-        linear-gradient(90deg, rgb(0 0 0 / 0.75) 0 7%, transparent 7% 100%),
-        linear-gradient(90deg, transparent 0 9%, rgb(6 20 14 / 0.88) 9% 18%, transparent 18% 100%),
-        linear-gradient(90deg, transparent 0 16%, rgb(0 0 0 / 0.52) 16% 23%, transparent 23% 100%),
-        linear-gradient(90deg, transparent 0 21%, rgb(8 28 20 / 0.72) 21% 29%, transparent 29% 100%),
-        linear-gradient(
-            90deg,
-            rgb(40 255 140 / 0.18) 0%,
-            rgb(20 180 95 / 0.13) 12%,
-            rgb(14 88 48 / 0.08) 24%,
-            rgb(0 0 0 / 0) 42%
-        );
-    filter: blur(0.2px) saturate(1.1);
-    opacity: 1;
-    mask-image:
-        linear-gradient(
-            90deg,
-            rgb(0 0 0 / 1) 0%,
-            rgb(0 0 0 / 1) 16%,
-            rgb(0 0 0 / 0.95) 24%,
-            rgb(0 0 0 / 0.72) 32%,
-            rgb(0 0 0 / 0.32) 42%,
-            rgb(0 0 0 / 0.08) 52%,
-            transparent 64%
-        );
-    -webkit-mask-image:
-        linear-gradient(
-            90deg,
-            rgb(0 0 0 / 1) 0%,
-            rgb(0 0 0 / 1) 16%,
-            rgb(0 0 0 / 0.95) 24%,
-            rgb(0 0 0 / 0.72) 32%,
-            rgb(0 0 0 / 0.32) 42%,
-            rgb(0 0 0 / 0.08) 52%,
-            transparent 64%
-        );
-}
-
-[data-theme-custom-menu-stripe-preset='assimilated'] .top-nav-row .borg-assimilation::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background:
-        radial-gradient(circle at 3% 35%, rgb(140 255 190 / 0.18) 0 1px, transparent 2px),
-        radial-gradient(circle at 4% 55%, rgb(140 255 190 / 0.16) 0 1px, transparent 2px),
-        radial-gradient(circle at 6% 47%, rgb(140 255 190 / 0.14) 0 1px, transparent 2px),
-        radial-gradient(circle at 9% 28%, rgb(140 255 190 / 0.12) 0 1px, transparent 2px),
-        radial-gradient(circle at 12% 62%, rgb(140 255 190 / 0.1) 0 1px, transparent 2px),
-        radial-gradient(circle at 15% 43%, rgb(140 255 190 / 0.1) 0 1px, transparent 2px),
-        linear-gradient(90deg, transparent 0 2%, rgb(120 255 180 / 0.26) 2% 5%, transparent 5% 100%),
-        linear-gradient(90deg, transparent 0 6%, rgb(120 255 180 / 0.18) 6% 11%, transparent 11% 100%),
-        linear-gradient(90deg, transparent 0 10%, rgb(120 255 180 / 0.14) 10% 17%, transparent 17% 100%),
-        linear-gradient(90deg, transparent 0 14%, rgb(120 255 180 / 0.1) 14% 21%, transparent 21% 100%),
+        linear-gradient(90deg, transparent 0 3%, rgb(110 255 180 / 0.26) 3% 16%, transparent 16% 100%),
+        linear-gradient(90deg, transparent 0 10%, rgb(110 255 180 / 0.18) 10% 26%, transparent 26% 100%),
+        linear-gradient(90deg, transparent 0 6%, rgb(110 255 180 / 0.12) 6% 21%, transparent 21% 100%),
         repeating-linear-gradient(
             90deg,
             rgb(100 255 170 / 0.18) 0 1px,
-            transparent 1px 9px
+            transparent 1px 11px
+        ),
+        repeating-linear-gradient(
+            0deg,
+            rgb(100 255 170 / 0.1) 0 1px,
+            transparent 1px 12px
+        ),
+        radial-gradient(circle at 8% 28%, rgb(120 255 190 / 0.45) 0 1.5px, transparent 2.5px),
+        radial-gradient(circle at 13% 58%, rgb(120 255 190 / 0.32) 0 1.5px, transparent 2.5px),
+        radial-gradient(circle at 22% 40%, rgb(120 255 190 / 0.26) 0 1.5px, transparent 2.5px),
+        radial-gradient(circle at 29% 66%, rgb(120 255 190 / 0.22) 0 1.5px, transparent 2.5px),
+        linear-gradient(90deg, rgb(0 0 0 / 0.72) 0 18%, transparent 18% 100%),
+        linear-gradient(90deg, transparent 0 19%, rgb(0 0 0 / 0.66) 19% 24%, transparent 24% 100%),
+        linear-gradient(90deg, transparent 0 30%, rgb(0 0 0 / 0.56) 30% 34%, transparent 34% 100%),
+        linear-gradient(
+            90deg,
+            rgb(60 255 150 / 0.12) 0%,
+            rgb(60 255 150 / 0.05) 46%,
+            transparent 76%
         );
     background-size:
-        auto,
-        auto,
-        auto,
-        auto,
-        auto,
-        auto,
-        100% 7px,
-        100% 9px,
+        100% 8px,
         100% 11px,
-        100% 13px,
-        180px 100%;
+        100% 14px,
+        180px 100%,
+        180px 100%,
+        auto,
+        auto,
+        auto,
+        auto,
+        auto,
+        auto,
+        auto;
     background-position:
+        0 14px,
+        0 33px,
+        0 52px,
+        left top,
+        left top,
         0 0,
         0 0,
         0 0,
         0 0,
         0 0,
         0 0,
-        0 18px,
-        0 29px,
-        0 41px,
-        0 57px,
-        left top;
+        0 0;
     background-repeat:
         no-repeat,
         no-repeat,
         no-repeat,
+        repeat,
+        repeat,
         no-repeat,
         no-repeat,
         no-repeat,
         no-repeat,
         no-repeat,
         no-repeat,
-        no-repeat,
-        repeat-y;
-    mix-blend-mode: screen;
-    opacity: 0.85;
-    mask-image:
-        linear-gradient(
-            90deg,
-            rgb(0 0 0 / 1) 0%,
-            rgb(0 0 0 / 1) 18%,
-            rgb(0 0 0 / 0.85) 26%,
-            rgb(0 0 0 / 0.42) 36%,
-            rgb(0 0 0 / 0.08) 48%,
-            transparent 58%
-        );
-    -webkit-mask-image:
-        linear-gradient(
-            90deg,
-            rgb(0 0 0 / 1) 0%,
-            rgb(0 0 0 / 1) 18%,
-            rgb(0 0 0 / 0.85) 26%,
-            rgb(0 0 0 / 0.42) 36%,
-            rgb(0 0 0 / 0.08) 48%,
-            transparent 58%
-        );
+        no-repeat;
+    opacity: 0.95;
+    clip-path: polygon(
+        0 0,
+        100% 0,
+        90% 14%,
+        100% 28%,
+        86% 42%,
+        95% 56%,
+        82% 72%,
+        90% 86%,
+        76% 100%,
+        0 100%
+    );
+    box-shadow: inset -20px 0 18px rgb(0 0 0 / 0.3);
+}
+
+[data-theme-custom-menu-stripe-preset='assimilated'] .top-nav-row .borg-erode {
+    left: calc(var(--header-logo-mid-gap) + ((100% - var(--header-logo-mid-gap)) * 0.22));
+    top: -6px;
+    bottom: -6px;
+    width: calc((100% - var(--header-logo-mid-gap)) * 0.18);
+    z-index: 3;
+    background:
+        radial-gradient(circle at 8% 14%, rgb(0 0 0 / 0.9) 0 7px, transparent 8px),
+        radial-gradient(circle at 18% 48%, rgb(0 0 0 / 0.74) 0 10px, transparent 11px),
+        radial-gradient(circle at 34% 72%, rgb(0 0 0 / 0.68) 0 8px, transparent 9px),
+        radial-gradient(circle at 56% 24%, rgb(0 0 0 / 0.58) 0 9px, transparent 10px),
+        radial-gradient(circle at 76% 60%, rgb(0 0 0 / 0.48) 0 7px, transparent 8px),
+        linear-gradient(90deg, rgb(0 0 0 / 0.46), rgb(0 0 0 / 0));
+    filter: blur(0.4px);
+    opacity: 0.95;
+    clip-path: polygon(
+        0 0,
+        72% 0,
+        56% 12%,
+        70% 22%,
+        48% 38%,
+        68% 54%,
+        40% 70%,
+        62% 86%,
+        34% 100%,
+        0 100%
+    );
 }
 
 [data-theme-custom-menu-stripe-preset='assimilated'] .top-nav-row .borg-energy {
-    inset: 0 0 0 var(--header-logo-mid-gap);
-    border-radius: 999px;
-    z-index: 3;
+    left: var(--header-logo-mid-gap);
+    top: 0;
+    bottom: 0;
+    width: calc((100% - var(--header-logo-mid-gap)) * 0.30);
+    z-index: 4;
     background:
         linear-gradient(
-            115deg,
-            transparent 0%,
-            transparent 8%,
-            rgb(110 255 170 / 0) 10%,
-            rgb(110 255 170 / 0.17) 13%,
-            rgb(110 255 170 / 0) 16%,
-            transparent 20%
+            110deg,
+            transparent 0 8%,
+            rgb(100 255 170 / 0) 8% 10%,
+            rgb(100 255 170 / 0.24) 10% 11%,
+            rgb(100 255 170 / 0) 11% 13%,
+            transparent 13% 100%
         ),
         linear-gradient(
-            102deg,
-            transparent 0%,
-            transparent 15%,
-            rgb(100 255 180 / 0) 18%,
-            rgb(100 255 180 / 0.12) 20%,
-            rgb(100 255 180 / 0) 22%,
-            transparent 28%
+            103deg,
+            transparent 0 18%,
+            rgb(100 255 170 / 0) 18% 20%,
+            rgb(100 255 170 / 0.15) 20% 21%,
+            rgb(100 255 170 / 0) 21% 23%,
+            transparent 23% 100%
         );
-    filter: blur(1.2px);
-    opacity: 0.7;
-    animation: borgPulse 6s ease-in-out infinite alternate;
-    mask-image:
-        linear-gradient(
-            90deg,
-            rgb(0 0 0 / 1) 0%,
-            rgb(0 0 0 / 1) 20%,
-            rgb(0 0 0 / 0.7) 34%,
-            rgb(0 0 0 / 0.18) 48%,
-            transparent 60%
-        );
-    -webkit-mask-image:
-        linear-gradient(
-            90deg,
-            rgb(0 0 0 / 1) 0%,
-            rgb(0 0 0 / 1) 20%,
-            rgb(0 0 0 / 0.7) 34%,
-            rgb(0 0 0 / 0.18) 48%,
-            transparent 60%
-        );
+    filter: blur(1.3px);
+    opacity: 0.72;
+    animation: borgPulse 7s ease-in-out infinite alternate;
+    clip-path: polygon(0 0, 100% 0, 88% 100%, 0 100%);
 }
 
-[data-theme-custom-menu-stripe-preset='assimilated'] .top-nav-row > *:not(.borg-spine):not(.borg-assimilation):not(.borg-energy) {
+[data-theme-custom-menu-stripe-preset='assimilated'] .top-nav-row > *:not(.borg-spine):not(.borg-assimilation):not(.borg-erode):not(.borg-energy) {
     position: relative;
-    z-index: 5;
+    z-index: 10;
+}
+
+[data-theme-custom-menu-stripe-preset='assimilated'] .top-nav-row .primary-nav a,
+[data-theme-custom-menu-stripe-preset='assimilated'] .top-nav-row .primary-nav .menu-trigger,
+[data-theme-custom-menu-stripe-preset='assimilated'] .top-nav-row .menu-app-name {
+    color: rgb(238 246 240);
+    text-shadow: 0 0 8px rgb(100 255 170 / 0.04);
+}
+
+[data-theme-custom-menu-stripe-preset='assimilated'] .top-nav-row .primary-nav a:hover,
+[data-theme-custom-menu-stripe-preset='assimilated'] .top-nav-row .primary-nav .menu-trigger:hover,
+[data-theme-custom-menu-stripe-preset='assimilated'] .top-nav-row .menu-app-name:hover {
+    color: rgb(255 255 255);
 }
 
 .primary-nav {

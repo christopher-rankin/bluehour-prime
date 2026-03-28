@@ -148,6 +148,7 @@
                             <div class="theme-editor-live-preview-stripe" data-theme-preview-tooltip data-token-key="menu-stripe-bg" data-token-label="Menu Stripe Surface">
                                 <span class="borg-spine" aria-hidden="true"></span>
                                 <span class="borg-assimilation" aria-hidden="true"></span>
+                                <span class="borg-erode" aria-hidden="true"></span>
                                 <span class="borg-energy" aria-hidden="true"></span>
                                 <div class="theme-editor-live-preview-line-row theme-editor-live-preview-line-row--menu">
                                     <span class="theme-editor-live-preview-menu-line" data-theme-preview-tooltip data-token-key="ink" data-token-label="Primary Text" style="--line-width: 31%; --line-height: 6px;"></span>
