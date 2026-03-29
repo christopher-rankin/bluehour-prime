@@ -167,6 +167,7 @@
 <html
     lang="en"
     data-theme="{{ $activeTheme }}"
+    data-theme-custom-menu-stripe-enabled="{{ $themeService->customMenuStripeEnabledFor($activeTheme) ? 'true' : 'false' }}"
     data-theme-custom-menu-stripe-preset="{{ $themeService->customMenuStripePresetFor($activeTheme) ?? '' }}"
 >
 <head>

@@ -285,11 +285,15 @@
         const appliedThemeKey = payload && payload.theme_key
             ? payload.theme_key
             : (themeSelect.dataset.currentThemeKey || document.documentElement.getAttribute('data-theme') || '');
+        const appliedCustomMenuStripeEnabled = payload && Object.prototype.hasOwnProperty.call(payload, 'theme_custom_menu_stripe_enabled')
+            ? (payload.theme_custom_menu_stripe_enabled ? 'true' : 'false')
+            : (document.documentElement.getAttribute('data-theme-custom-menu-stripe-enabled') || 'false');
         const appliedCustomMenuStripePreset = payload && Object.prototype.hasOwnProperty.call(payload, 'theme_custom_menu_stripe_preset')
             ? (payload.theme_custom_menu_stripe_preset || '')
             : (document.documentElement.getAttribute('data-theme-custom-menu-stripe-preset') || '');
 
         document.documentElement.setAttribute('data-theme', appliedThemeKey);
+        document.documentElement.setAttribute('data-theme-custom-menu-stripe-enabled', appliedCustomMenuStripeEnabled);
         document.documentElement.setAttribute('data-theme-custom-menu-stripe-preset', appliedCustomMenuStripePreset);
         themeSelect.dataset.currentTheme = appliedThemeIdentifier;
         themeSelect.dataset.currentThemeKey = appliedThemeKey;
@@ -408,6 +412,7 @@
         const nextTheme = themeSelect.value;
         const previousTheme = themeSelect.dataset.currentTheme || themeSelect.value || '';
         const previousThemeKey = themeSelect.dataset.currentThemeKey || document.documentElement.getAttribute('data-theme') || '';
+        const previousCustomMenuStripeEnabled = document.documentElement.getAttribute('data-theme-custom-menu-stripe-enabled') || 'false';
         const previousCustomMenuStripePreset = document.documentElement.getAttribute('data-theme-custom-menu-stripe-preset') || '';
         const requestedThemeLabel = themeSelect.options[themeSelect.selectedIndex]?.textContent?.trim() || 'theme';
 
@@ -433,6 +438,7 @@
                 themeSelect.dataset.currentTheme = previousTheme;
                 themeSelect.dataset.currentThemeKey = previousThemeKey;
                 document.documentElement.setAttribute('data-theme', previousThemeKey);
+                document.documentElement.setAttribute('data-theme-custom-menu-stripe-enabled', previousCustomMenuStripeEnabled);
                 document.documentElement.setAttribute('data-theme-custom-menu-stripe-preset', previousCustomMenuStripePreset);
                 setStatus(themeStatus, error.message || 'Could not update theme.');
             })
