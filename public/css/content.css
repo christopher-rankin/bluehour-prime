@@ -615,15 +615,45 @@ p {
     width: calc(34% - 18px);
     z-index: 3;
     background:
-        linear-gradient(90deg, rgb(4 12 8 / 0.18) 0%, rgb(4 12 8 / 0.08) 38%, transparent 72%),
-        var(--assimilated-logo-fragment) 1.5% 50% / auto 132% no-repeat,
-        var(--assimilated-logo-fragment) 14% 48% / auto 114% no-repeat;
-    opacity: 0.44;
-    mix-blend-mode: screen;
-    filter: saturate(1.08) contrast(1.1);
+        linear-gradient(90deg, rgb(1 6 4 / 0.56) 0%, rgb(3 10 7 / 0.22) 34%, transparent 72%),
+        var(--assimilated-logo-fragment) 2% 50% / auto 138% no-repeat,
+        var(--assimilated-logo-fragment) 16% 48% / auto 120% no-repeat,
+        var(--assimilated-logo-fragment) 30% 54% / auto 96% no-repeat;
+    background-blend-mode: multiply, normal, normal, normal;
+    opacity: 0.88;
+    mix-blend-mode: normal;
+    filter: brightness(0.54) contrast(1.4) saturate(0.68);
     pointer-events: none;
     mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.96) 0%, rgb(0 0 0 / 0.94) 28%, rgb(0 0 0 / 0.66) 52%, transparent 86%);
     -webkit-mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.96) 0%, rgb(0 0 0 / 0.94) 28%, rgb(0 0 0 / 0.66) 52%, transparent 86%);
+}
+
+.theme-editor-preview-panel[data-custom-menu-stripe-enabled='true'][data-custom-menu-stripe-preset='assimilated'] .theme-editor-live-preview-stripe .borg-erode::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        var(--assimilated-logo-fragment) 0% 52% / auto 144% no-repeat,
+        var(--assimilated-logo-fragment) 13% 50% / auto 120% no-repeat,
+        var(--assimilated-logo-fragment) 28% 56% / auto 92% no-repeat;
+    opacity: 0.74;
+    mix-blend-mode: multiply;
+    filter: brightness(0.46) contrast(1.58) saturate(0.62);
+    pointer-events: none;
+}
+
+.theme-editor-preview-panel[data-custom-menu-stripe-enabled='true'][data-custom-menu-stripe-preset='assimilated'] .theme-editor-live-preview-stripe .borg-erode::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        var(--assimilated-logo-fragment) 1.5% 50% / auto 132% no-repeat,
+        var(--assimilated-logo-fragment) 15% 48% / auto 114% no-repeat,
+        var(--assimilated-logo-fragment) 30% 54% / auto 94% no-repeat;
+    opacity: 0.42;
+    mix-blend-mode: screen;
+    filter: brightness(1.28) contrast(1.18) saturate(1.38) blur(0.15px);
+    pointer-events: none;
 }
 
 .theme-editor-preview-panel[data-custom-menu-stripe-enabled='true'][data-custom-menu-stripe-preset='assimilated'] .theme-editor-live-preview-stripe .borg-energy {
