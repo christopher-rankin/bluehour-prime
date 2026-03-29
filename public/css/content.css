@@ -558,20 +558,28 @@ p {
         linear-gradient(180deg, rgb(92 255 186 / 0.46) 0 100%) 16.5% 17% / 2.4% 8% no-repeat,
         linear-gradient(180deg, rgb(88 255 178 / 0.42) 0 100%) 20.5% 57% / 2.8% 9% no-repeat,
         linear-gradient(180deg, rgb(96 255 190 / 0.48) 0 100%) 27.5% 42% / 2.4% 11% no-repeat,
-        linear-gradient(180deg, rgb(92 255 186 / 0.44) 0 100%) 30.5% 21% / 1.4% 20px no-repeat,
-        linear-gradient(90deg, rgb(92 255 186 / 0.42) 0 100%) 30.5% 21% / 16px 1.6px no-repeat,
-        linear-gradient(90deg, rgb(92 255 186 / 0.34) 0 100%) 30.5% 34% / 10px 1.6px no-repeat,
-        linear-gradient(180deg, rgb(74 246 166 / 0.4) 0 100%) 34.4% 24% / 1.4% 17px no-repeat,
-        linear-gradient(90deg, rgb(74 246 166 / 0.36) 0 100%) 34.4% 38% / 12px 1.6px no-repeat,
-        linear-gradient(180deg, rgb(54 205 132 / 0.34) 0 100%) 37.4% 44% / 1.4% 12px no-repeat,
-        linear-gradient(90deg, rgb(54 205 132 / 0.3) 0 100%) 37.4% 44% / 14px 1.6px no-repeat,
-        linear-gradient(180deg, rgb(84 255 176 / 0.34) 0 100%) 39.8% 58% / 1.4% 14px no-repeat,
-        linear-gradient(90deg, rgb(84 255 176 / 0.32) 0 100%) 39.8% 68% / 12px 1.6px no-repeat,
-        linear-gradient(180deg, rgb(96 255 190 / 0.28) 0 100%) 33% 15% / 6px 1.6px no-repeat,
-        linear-gradient(180deg, rgb(96 255 190 / 0.24) 0 100%) 36.8% 31% / 5px 1.6px no-repeat,
-        linear-gradient(180deg, rgb(96 255 190 / 0.22) 0 100%) 40.2% 50% / 7px 1.6px no-repeat;
-    opacity: 0.96;
-    mix-blend-mode: screen;
+        linear-gradient(180deg, rgb(0 0 0 / 0.74) 0 100%) 30.2% 18% / 1.9% 22px no-repeat,
+        linear-gradient(90deg, rgb(0 0 0 / 0.76) 0 100%) 30.2% 18% / 18px 2.2px no-repeat,
+        linear-gradient(90deg, rgb(0 0 0 / 0.64) 0 100%) 30.2% 31% / 11px 2.2px no-repeat,
+        linear-gradient(180deg, rgb(102 255 194 / 0.18) 0 100%) 30.95% 18.8% / 1px 19px no-repeat,
+        linear-gradient(90deg, rgb(102 255 194 / 0.18) 0 100%) 30.95% 18.8% / 14px 1px no-repeat,
+        linear-gradient(180deg, rgb(0 0 0 / 0.72) 0 100%) 33.6% 21% / 2.2% 17px no-repeat,
+        linear-gradient(90deg, rgb(0 0 0 / 0.74) 0 100%) 33.6% 21% / 14px 2.2px no-repeat,
+        linear-gradient(90deg, rgb(0 0 0 / 0.58) 0 100%) 33.6% 34% / 9px 2.2px no-repeat,
+        linear-gradient(180deg, rgb(92 255 186 / 0.16) 0 100%) 34.45% 21.8% / 1px 14px no-repeat,
+        linear-gradient(90deg, rgb(92 255 186 / 0.16) 0 100%) 34.45% 21.8% / 11px 1px no-repeat,
+        linear-gradient(180deg, rgb(0 0 0 / 0.74) 0 100%) 36.9% 41% / 1.9% 15px no-repeat,
+        linear-gradient(90deg, rgb(0 0 0 / 0.74) 0 100%) 36.9% 41% / 16px 2.2px no-repeat,
+        linear-gradient(180deg, rgb(0 0 0 / 0.56) 0 100%) 40.4% 55% / 2.2% 15px no-repeat,
+        linear-gradient(90deg, rgb(0 0 0 / 0.62) 0 100%) 40.4% 55% / 13px 2.2px no-repeat,
+        linear-gradient(90deg, rgb(0 0 0 / 0.48) 0 100%) 40.4% 67% / 9px 2.2px no-repeat,
+        linear-gradient(180deg, rgb(80 240 170 / 0.14) 0 100%) 41.2% 55.8% / 1px 12px no-repeat,
+        linear-gradient(90deg, rgb(80 240 170 / 0.14) 0 100%) 41.2% 55.8% / 10px 1px no-repeat,
+        linear-gradient(180deg, rgb(0 0 0 / 0.62) 0 100%) 31.6% 46% / 6px 2.2px no-repeat,
+        linear-gradient(180deg, rgb(0 0 0 / 0.58) 0 100%) 35.2% 60% / 5px 2.2px no-repeat,
+        linear-gradient(180deg, rgb(0 0 0 / 0.54) 0 100%) 38.8% 28% / 7px 2.2px no-repeat;
+    opacity: 0.98;
+    mix-blend-mode: normal;
     pointer-events: none;
 }
 
