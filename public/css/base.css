@@ -689,6 +689,31 @@ a:hover {
     box-shadow: inset -20px 0 18px rgb(0 0 0 / 0.3);
 }
 
+[data-theme-custom-menu-stripe-enabled='true'][data-theme-custom-menu-stripe-preset='assimilated'] .top-nav-row .borg-assimilation::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(180deg, rgb(36 120 76 / 0.42) 0 100%) 4% 18% / 8% 18% no-repeat,
+        linear-gradient(180deg, rgb(70 255 158 / 0.18) 0 100%) 7% 49% / 13% 10% no-repeat,
+        linear-gradient(180deg, rgb(22 88 57 / 0.38) 0 100%) 15% 12% / 7% 25% no-repeat,
+        linear-gradient(180deg, rgb(58 214 133 / 0.22) 0 100%) 18% 63% / 10% 12% no-repeat,
+        linear-gradient(180deg, rgb(30 104 69 / 0.34) 0 100%) 24% 24% / 7% 15% no-repeat,
+        linear-gradient(180deg, rgb(76 255 174 / 0.22) 0 100%) 27% 40% / 6% 18% no-repeat,
+        linear-gradient(180deg, rgb(92 255 186 / 0.24) 0 100%) 29% 18% / 1px 16px no-repeat,
+        linear-gradient(90deg, rgb(92 255 186 / 0.26) 0 100%) 29% 18% / 8px 1px no-repeat,
+        linear-gradient(90deg, rgb(92 255 186 / 0.2) 0 100%) 29% 28% / 5px 1px no-repeat,
+        linear-gradient(180deg, rgb(74 246 166 / 0.24) 0 100%) 31.5% 22% / 1px 13px no-repeat,
+        linear-gradient(90deg, rgb(74 246 166 / 0.22) 0 100%) 31.5% 34% / 6px 1px no-repeat,
+        linear-gradient(180deg, rgb(54 205 132 / 0.2) 0 100%) 33.8% 42% / 1px 9px no-repeat,
+        linear-gradient(90deg, rgb(54 205 132 / 0.18) 0 100%) 33.8% 42% / 7px 1px no-repeat,
+        linear-gradient(180deg, rgb(84 255 176 / 0.18) 0 100%) 34.8% 56% / 1px 11px no-repeat,
+        linear-gradient(90deg, rgb(84 255 176 / 0.2) 0 100%) 34.8% 64% / 6px 1px no-repeat;
+    opacity: 0.88;
+    mix-blend-mode: screen;
+    pointer-events: none;
+}
+
 [data-theme-custom-menu-stripe-enabled='true'][data-theme-custom-menu-stripe-preset='assimilated'] .top-nav-row .borg-erode {
     left: calc(var(--header-logo-mid-gap) + ((100% - var(--header-logo-mid-gap)) * 0.22));
     top: -6px;
