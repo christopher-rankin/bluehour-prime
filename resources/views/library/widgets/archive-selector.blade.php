@@ -1,15 +1,17 @@
 <div class="archive-selector-widget" data-page-widget="archive-selector">
-    <div class="archive-selector-toolbar">
-        <label class="archive-selector-filter">
-            <span class="meta">Filter Archives</span>
-            <input type="search" placeholder="Search archives" data-archive-selector-filter>
-        </label>
-        <button type="button" class="archive-selector-clear" data-archive-selector-clear>All Images</button>
-    </div>
-
     @if ($archives->isEmpty())
         <p class="archive-selector-empty">No archives are available yet.</p>
     @else
+        <div class="archive-selector-toolbar">
+            <button
+                type="button"
+                class="archive-selector-search"
+                data-archive-selector-search-open
+                aria-haspopup="dialog"
+                aria-expanded="false"
+            >Search Archives</button>
+        </div>
+        <p class="archive-selector-empty" data-archive-selector-no-results hidden>No archives match the current archive search.</p>
         <div class="archive-selector-list" data-archive-selector-list>
             @foreach ($archives as $archive)
                 <button
@@ -34,6 +36,20 @@
                     </span>
                 </button>
             @endforeach
+        </div>
+
+        <div class="archive-search-modal" data-archive-search-modal hidden>
+            <form class="archive-search-modal-card" data-archive-search-form role="dialog" aria-modal="true" aria-label="Archive Search">
+                <h3 class="archive-search-modal-title">Archive Search</h3>
+                <label class="archive-search-modal-field">
+                    <span>Title</span>
+                    <input type="search" name="title" data-archive-search-title autocomplete="off">
+                </label>
+                <div class="archive-search-modal-actions">
+                    <button type="submit" class="archive-search-modal-submit">Search</button>
+                    <button type="button" class="archive-search-modal-cancel" data-archive-search-cancel>Cancel</button>
+                </div>
+            </form>
         </div>
     @endif
 </div>

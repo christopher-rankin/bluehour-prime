@@ -288,6 +288,7 @@ class ExampleTest extends TestCase
         $response->assertSee('value="image_inspector"', false);
         $response->assertSee('value="my_images_grid"', false);
         $response->assertSee('Open Archive Selector widget settings', false);
+        $response->assertSee('Open Image Selector widget settings', false);
         $response->assertSee('data-widget-loading', false);
         $response->assertSee('value="debug_shared_context"', false);
         $response->assertSee('value="debug_recent_events"', false);
@@ -840,6 +841,30 @@ class ExampleTest extends TestCase
         $this->assertStringContainsString('data-grid-has-more="false"', $html);
     }
 
+    public function test_archive_selector_widget_uses_search_modal_instead_of_inline_filter(): void
+    {
+        $user = User::factory()->create();
+        Gallery::create([
+            'title' => 'Searchable Archive',
+            'slug' => 'searchable-archive',
+            'description' => 'Searchable archive',
+            'visibility' => 'restricted',
+            'owner_user_id' => $user->id,
+        ]);
+
+        $response = $this->actingAs($user)->getJson(route('library.widget', ['type' => 'archive_selector']));
+
+        $response->assertOk();
+        $response->assertJsonPath('type', 'archive_selector');
+        $html = (string) $response->json('html');
+
+        $this->assertStringContainsString('Search Archives', $html);
+        $this->assertStringContainsString('Archive Search', $html);
+        $this->assertStringContainsString('name="title"', $html);
+        $this->assertStringNotContainsString('Filter Archives', $html);
+        $this->assertStringNotContainsString('All Images', $html);
+    }
+
     public function test_my_images_grid_widget_instance_uses_dynamic_image_selector_title(): void
     {
         $user = User::factory()->create();
@@ -1138,6 +1163,36 @@ class ExampleTest extends TestCase
         ]);
     }
 
+    public function test_user_can_save_image_selector_widget_settings_for_my_images_page(): void
+    {
+        $user = User::factory()->create();
+
+        $style = WidgetCardStyle::where('widget_type', 'my_images_grid')
+            ->where('slug', 'landscape-4x3')
+            ->firstOrFail();
+
+        $response = $this->actingAs($user)->putJson(route('library.widget.settings', ['widgetId' => 'my_images_grid-1']), [
+            'style_slug' => 'landscape-4x3',
+            'settings' => [
+                'card_size' => 's',
+                'show_shadow' => false,
+            ],
+        ]);
+
+        $response->assertOk();
+        $response->assertJsonPath('preference.style_slug', 'landscape-4x3');
+        $response->assertJsonPath('preference.settings.card_size', 's');
+        $response->assertJsonPath('preference.settings.show_shadow', false);
+
+        $this->assertDatabaseHas('home_widget_preferences', [
+            'user_id' => $user->id,
+            'page_key' => 'my_images',
+            'widget_id' => 'my_images_grid-1',
+            'widget_type' => 'my_images_grid',
+            'widget_card_style_id' => $style->id,
+        ]);
+    }
+
     public function test_widget_preferences_are_scoped_by_page(): void
     {
         $user = User::factory()->create();
@@ -1373,6 +1428,26 @@ class ExampleTest extends TestCase
         ]);
         $this->assertDatabaseHas('widget_card_styles', [
             'widget_type' => 'image_of_day',
+            'slug' => 'portrait-3x4',
+            'label' => '3:4 Portrait',
+        ]);
+        $this->assertDatabaseHas('widget_card_styles', [
+            'widget_type' => 'my_images_grid',
+            'slug' => 'image-grid',
+            'label' => 'Image Grid',
+        ]);
+        $this->assertDatabaseHas('widget_card_styles', [
+            'widget_type' => 'my_images_grid',
+            'slug' => 'landscape-4x3',
+            'label' => '4:3 Landscape',
+        ]);
+        $this->assertDatabaseHas('widget_card_styles', [
+            'widget_type' => 'my_images_grid',
+            'slug' => 'landscape-9x16',
+            'label' => '16:9 Landscape',
+        ]);
+        $this->assertDatabaseHas('widget_card_styles', [
+            'widget_type' => 'my_images_grid',
             'slug' => 'portrait-3x4',
             'label' => '3:4 Portrait',
         ]);

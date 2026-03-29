@@ -426,32 +426,38 @@
         }
 
         bindEvents() {
-            this.filterInput = this.element.querySelector('[data-archive-selector-filter]');
-            this.clearButton = this.element.querySelector('[data-archive-selector-clear]');
+            this.searchOpenButton = this.element.querySelector('[data-archive-selector-search-open]');
+            this.searchModal = this.element.querySelector('[data-archive-search-modal]');
+            this.searchForm = this.element.querySelector('[data-archive-search-form]');
+            this.searchTitleInput = this.element.querySelector('[data-archive-search-title]');
+            this.searchCancelButton = this.element.querySelector('[data-archive-search-cancel]');
             this.list = this.element.querySelector('[data-archive-selector-list]');
+            this.noResults = this.element.querySelector('[data-archive-selector-no-results]');
 
-            this.filterInput?.addEventListener('input', () => {
-                this.setLocalState({
-                    filterText: this.filterInput.value || '',
-                });
+            this.searchOpenButton?.addEventListener('click', () => {
+                this.openSearchModal();
             });
 
-            this.clearButton?.addEventListener('click', () => {
-                this.patchContext({
-                    selection: {
-                        archiveId: null,
-                        imageId: null,
-                        imageIds: [],
-                    },
-                    search: {
-                        archiveId: null,
-                    },
-                });
-                this.emitEvent('archive.cleared', {
-                    archiveId: null,
-                }, {
-                    userInitiated: true,
-                });
+            this.searchCancelButton?.addEventListener('click', () => {
+                this.closeSearchModal(true);
+            });
+
+            this.searchForm?.addEventListener('submit', (event) => {
+                event.preventDefault();
+                this.applyArchiveSearch();
+            });
+
+            this.searchModal?.addEventListener('click', (event) => {
+                if (event.target === this.searchModal) {
+                    this.closeSearchModal(true);
+                }
+            });
+
+            this.searchModal?.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    this.closeSearchModal(true);
+                }
             });
 
             this.list?.addEventListener('click', (event) => {
@@ -464,7 +470,7 @@
                 const currentArchiveId = this.readContext('selection.archiveId');
 
                 if (archiveId && currentArchiveId === archiveId) {
-                    this.clearButton?.click();
+                    this.clearArchiveSelection();
                     return;
                 }
 
@@ -491,22 +497,106 @@
         }
 
         onRuntimeSync() {
+            this.searchOpenButton = this.element.querySelector('[data-archive-selector-search-open]');
+            this.searchModal = this.element.querySelector('[data-archive-search-modal]');
+            this.searchForm = this.element.querySelector('[data-archive-search-form]');
+            this.searchTitleInput = this.element.querySelector('[data-archive-search-title]');
+            this.searchCancelButton = this.element.querySelector('[data-archive-search-cancel]');
             this.list = this.element.querySelector('[data-archive-selector-list]');
+            this.noResults = this.element.querySelector('[data-archive-selector-no-results]');
+        }
+
+        normalizedSearchTitle(value) {
+            return String(value || '').trim().toLowerCase();
+        }
+
+        archiveMatchesSearch(archiveTitle, searchTitle) {
+            const normalizedSearchTitle = this.normalizedSearchTitle(searchTitle);
+            const normalizedArchiveTitle = String(archiveTitle || '').toLowerCase();
+
+            return normalizedSearchTitle === '' || normalizedArchiveTitle.indexOf(normalizedSearchTitle) !== -1;
+        }
+
+        clearArchiveSelection() {
+            this.patchContext({
+                selection: {
+                    archiveId: null,
+                    imageId: null,
+                    imageIds: [],
+                },
+                search: {
+                    archiveId: null,
+                },
+            });
+            this.emitEvent('archive.cleared', {
+                archiveId: null,
+            }, {
+                userInitiated: true,
+            });
+        }
+
+        openSearchModal() {
+            if (!this.searchModal || !this.searchTitleInput) {
+                return;
+            }
+
+            this.searchTitleInput.value = String(this.localState.searchTitle || '');
+            this.searchModal.hidden = false;
+            this.searchOpenButton?.setAttribute('aria-expanded', 'true');
+            window.requestAnimationFrame(() => {
+                this.searchTitleInput?.focus();
+                this.searchTitleInput?.select();
+            });
+        }
+
+        closeSearchModal(restoreFocus) {
+            if (!this.searchModal) {
+                return;
+            }
+
+            this.searchModal.hidden = true;
+            this.searchOpenButton?.setAttribute('aria-expanded', 'false');
+            if (restoreFocus) {
+                this.searchOpenButton?.focus();
+            }
+        }
+
+        applyArchiveSearch() {
+            const searchTitle = this.searchTitleInput?.value || '';
+            const selectedArchiveId = this.readContext('selection.archiveId');
+            const selectedArchive = selectedArchiveId ? this.getResource('archive', selectedArchiveId) : null;
+
+            this.setLocalState({
+                searchTitle: searchTitle,
+            });
+            this.closeSearchModal(true);
+
+            if (selectedArchiveId && !this.archiveMatchesSearch(selectedArchive?.title || '', searchTitle)) {
+                this.clearArchiveSelection();
+            }
         }
 
         render() {
             const selectedArchiveId = this.readContext('selection.archiveId');
-            const filterText = String(this.localState.filterText || '').trim().toLowerCase();
+            const searchTitle = String(this.localState.searchTitle || '');
+            let visibleCount = 0;
 
             this.element.querySelectorAll('[data-archive-selector-item]').forEach(function (item) {
                 const archiveId = Number.parseInt(item.dataset.archiveId || '', 10) || null;
-                const archiveTitle = String(item.dataset.archiveTitle || '').toLowerCase();
-                const matchesFilter = filterText === '' || archiveTitle.indexOf(filterText) !== -1;
+                const archiveTitle = item.dataset.archiveTitle || '';
+                const matchesFilter = this.archiveMatchesSearch(archiveTitle, searchTitle);
 
                 item.hidden = !matchesFilter;
                 item.classList.toggle('is-selected', selectedArchiveId !== null && archiveId === selectedArchiveId);
                 item.setAttribute('aria-pressed', archiveId === selectedArchiveId ? 'true' : 'false');
-            });
+                if (matchesFilter) {
+                    visibleCount += 1;
+                }
+            }.bind(this));
+
+            if (this.noResults) {
+                this.noResults.hidden = visibleCount > 0;
+            }
         }
     }
 

@@ -1912,6 +1912,33 @@ body.is-dashboard-edit-mode .content-shell {
     box-shadow: 0 12px 30px rgb(var(--shadow-rgb, 5 4 16) / 0.34);
 }
 
+.widget-settings-popover--compact-card-pair {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.6rem;
+}
+
+.widget-settings-popover--compact-card-pair .widget-settings-popover-title,
+.widget-settings-popover--compact-card-pair > p,
+.widget-settings-popover--compact-card-pair > .widget-settings-popover-field,
+.widget-settings-popover--compact-card-pair > .widget-settings-popover-radio-group,
+.widget-settings-popover--compact-card-pair > .widget-settings-popover-actions {
+    width: 100%;
+}
+
+.widget-settings-popover--compact-card-pair [data-widget-settings-style-field],
+.widget-settings-popover--compact-card-pair [data-widget-settings-card-size-field] {
+    width: calc(50% - 0.3rem);
+    min-width: 0;
+    margin: 0.45rem 0 0.35rem;
+}
+
+.widget-settings-popover--compact-card-pair [data-widget-settings-style-field] select,
+.widget-settings-popover--compact-card-pair [data-widget-settings-card-size-field] select {
+    width: 100%;
+    max-width: 100%;
+}
+
 .widget-settings-popover[hidden] {
     display: none !important;
 }

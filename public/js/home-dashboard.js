@@ -1724,6 +1724,7 @@
         return widgetType === 'archive_viewer'
             || widgetType === 'archive_selector'
             || widgetType === 'archive_updates'
+            || widgetType === 'my_images_grid'
             || widgetType === 'recent_uploads'
             || widgetType === 'image_of_day';
     }
@@ -1839,6 +1840,23 @@
         }
 
         if (widgetType === 'archive_selector') {
+            return {
+                fields: {
+                    style: true,
+                    cardSize: true,
+                    gallery: false,
+                    titleMode: false,
+                    customTitle: false,
+                    recentDays: false,
+                    imageScope: false,
+                    archiveSource: false,
+                    shadow: true,
+                },
+                hasDeferredApply: false,
+            };
+        }
+
+        if (widgetType === 'my_images_grid') {
             return {
                 fields: {
                     style: true,
@@ -3706,6 +3724,10 @@
             || widgetTitleForModel({ type: widgetType })
             || 'Widget';
         popover.querySelector('[data-widget-settings-popover-title]').textContent = currentWidgetTitle + ' Settings';
+        popover.classList.toggle(
+            'widget-settings-popover--compact-card-pair',
+            widgetType === 'archive_selector' || widgetType === 'my_images_grid'
+        );
         const styleSelect = popover.querySelector('[data-widget-settings-style]');
         const styleField = popover.querySelector('[data-widget-settings-style-field]');
         const cardSizeField = popover.querySelector('[data-widget-settings-card-size-field]');

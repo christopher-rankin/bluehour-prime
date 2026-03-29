@@ -1255,20 +1255,12 @@
 }
 
 .archive-selector-toolbar {
-    display: grid;
-    gap: 0.55rem;
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
 }
 
-.archive-selector-filter {
-    display: grid;
-    gap: 0.3rem;
-}
-
-.archive-selector-filter input {
-    width: 100%;
-}
-
-.archive-selector-clear,
+.archive-selector-search,
 .image-inspector-clear {
     justify-self: start;
 }
@@ -1342,6 +1334,121 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.archive-search-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    background: rgb(0 0 0 / 0.46);
+}
+
+.archive-search-modal[hidden] {
+    display: none !important;
+}
+
+.archive-search-modal-card {
+    width: min(420px, calc(100vw - 2rem));
+    display: grid;
+    gap: 0.8rem;
+    padding: 1rem 1rem 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: var(--box-radius-lg);
+    background: color-mix(in srgb, var(--card) 94%, black 6%);
+    box-shadow: 0 24px 48px rgb(var(--shadow-rgb, 5 4 16) / 0.38);
+}
+
+.archive-search-modal-title {
+    margin: 0;
+}
+
+.archive-search-modal-field {
+    display: grid;
+    gap: 0.3rem;
+}
+
+.archive-search-modal-field input {
+    width: 100%;
+}
+
+.archive-search-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.65rem;
+}
+
+.archive-search-modal-cancel {
+    order: 2;
+}
+
+.archive-search-modal-submit {
+    order: 1;
+}
+
+.dash-widget[data-widget-type="my_images_grid"] {
+    --image-selector-grid-min-width: 230px;
+    --image-selector-grid-gap: 1rem;
+    --image-selector-card-padding: 0.85rem;
+}
+
+.dash-widget[data-widget-type="my_images_grid"][data-card-size="s"] {
+    --image-selector-grid-min-width: 184px;
+    --image-selector-grid-gap: 0.8rem;
+    --image-selector-card-padding: 0.7rem;
+}
+
+.dash-widget[data-widget-type="my_images_grid"][data-card-size="l"] {
+    --image-selector-grid-min-width: 276px;
+    --image-selector-grid-gap: 1.1rem;
+    --image-selector-card-padding: 1rem;
+}
+
+.dash-widget[data-widget-type="my_images_grid"] .thumb-grid {
+    grid-template-columns: repeat(auto-fill, minmax(var(--image-selector-grid-min-width), 1fr));
+    gap: var(--image-selector-grid-gap);
+}
+
+.dash-widget[data-widget-type="my_images_grid"] .managed-image-card {
+    padding: var(--image-selector-card-padding);
+}
+
+.dash-widget[data-widget-type="my_images_grid"][data-card-style="landscape-4x3"] .thumb-grid,
+.dash-widget[data-widget-type="my_images_grid"][data-card-style="landscape-9x16"] .thumb-grid,
+.dash-widget[data-widget-type="my_images_grid"][data-card-style="portrait-3x4"] .thumb-grid {
+    grid-template-columns: repeat(auto-fill, minmax(var(--widget-overlay-card-width), var(--widget-overlay-card-width)));
+    gap: 0.65rem;
+    justify-content: flex-start;
+}
+
+.dash-widget[data-widget-type="my_images_grid"][data-card-style="landscape-4x3"] .managed-image-card,
+.dash-widget[data-widget-type="my_images_grid"][data-card-style="landscape-9x16"] .managed-image-card,
+.dash-widget[data-widget-type="my_images_grid"][data-card-style="portrait-3x4"] .managed-image-card {
+    display: grid;
+    gap: 0.55rem;
+}
+
+.dash-widget[data-widget-type="my_images_grid"][data-card-style="landscape-4x3"] .library-thumb-select,
+.dash-widget[data-widget-type="my_images_grid"][data-card-style="landscape-9x16"] .library-thumb-select,
+.dash-widget[data-widget-type="my_images_grid"][data-card-style="portrait-3x4"] .library-thumb-select {
+    display: block;
+    border: 1px solid var(--border);
+    border-radius: var(--box-radius-lg);
+    overflow: hidden;
+    background: color-mix(in srgb, var(--card) 90%, black 10%);
+    box-shadow: 0 10px 24px rgb(var(--shadow-rgb, 5 4 16) / 0.14);
+}
+
+.dash-widget[data-widget-type="my_images_grid"][data-card-style="landscape-4x3"] .library-thumb-select img,
+.dash-widget[data-widget-type="my_images_grid"][data-card-style="landscape-9x16"] .library-thumb-select img,
+.dash-widget[data-widget-type="my_images_grid"][data-card-style="portrait-3x4"] .library-thumb-select img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: var(--widget-overlay-card-ratio);
+    object-fit: cover;
+    border-radius: 0;
 }
 
 .dash-widget[data-widget-type="archive_selector"][data-card-style="archive-panel"] .archive-selector-item,
