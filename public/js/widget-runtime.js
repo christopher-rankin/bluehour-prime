@@ -524,7 +524,7 @@
             this.summary = this.element.querySelector('[data-page-image-grid-summary]');
             this.emptyMessage = this.element.querySelector('[data-page-image-grid-empty]');
             this.emptyMessageNoSelection = this.element.dataset.emptyMessageNoSelection || 'Select an archive in the Archive Selector to view images.';
-            this.emptyMessageNoResults = this.element.dataset.emptyMessageNoResults || 'No images match the current page context.';
+            this.emptyMessageNoResults = this.element.dataset.emptyMessageNoResults || 'There are no images to display from the selected archive.';
 
             this.element.addEventListener('click', (event) => {
                 const selectButton = event.target.closest('[data-image-select]');

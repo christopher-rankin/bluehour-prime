@@ -840,6 +840,47 @@ class ExampleTest extends TestCase
         $this->assertStringContainsString('data-grid-has-more="false"', $html);
     }
 
+    public function test_my_images_grid_widget_instance_uses_dynamic_image_selector_title(): void
+    {
+        $user = User::factory()->create();
+        $gallery = Gallery::create([
+            'title' => 'Selected Archive',
+            'slug' => 'selected-archive-title',
+            'description' => 'Selected archive',
+            'visibility' => 'restricted',
+            'owner_user_id' => $user->id,
+        ]);
+
+        foreach (range(1, 3) as $index) {
+            $image = Image::create([
+                'owner_user_id' => $user->id,
+                'original_filename' => 'selector-title-'.$index.'.jpg',
+                'stored_filename' => 'selector-title-'.$index.'.jpg',
+                'mime_type' => 'image/jpeg',
+                'width' => 1600,
+                'height' => 1200,
+                'filesize_bytes' => 123456,
+                'checksum' => str_pad(dechex($index + 700), 64, 'e'),
+                'original_blob' => 'selector-title-binary-'.$index,
+                'metadata_json' => [],
+            ]);
+
+            GalleryImage::create([
+                'gallery_id' => $gallery->id,
+                'image_id' => $image->id,
+                'sort_order' => $index,
+            ]);
+        }
+
+        $response = $this->actingAs($user)->getJson(
+            route('library.widget.instance', ['widgetId' => 'my_images_grid-1']).'?archive_id='.$gallery->id
+        );
+
+        $response->assertOk();
+        $response->assertJsonPath('type', 'my_images_grid');
+        $response->assertJsonPath('title', 'Image Selector [Selected Archive] - 3 Images');
+    }
+
     public function test_my_images_grid_widget_instance_can_render_second_page_for_selected_archive(): void
     {
         $user = User::factory()->create();

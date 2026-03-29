@@ -3701,7 +3701,11 @@
             return;
         }
 
-        popover.querySelector('[data-widget-settings-popover-title]').textContent = 'Widget Settings';
+        const currentWidgetTitle = button.dataset.widgetSettingsTitle
+            || widgetElement?.querySelector('.dash-widget-title')?.textContent?.trim()
+            || widgetTitleForModel({ type: widgetType })
+            || 'Widget';
+        popover.querySelector('[data-widget-settings-popover-title]').textContent = currentWidgetTitle + ' Settings';
         const styleSelect = popover.querySelector('[data-widget-settings-style]');
         const styleField = popover.querySelector('[data-widget-settings-style-field]');
         const cardSizeField = popover.querySelector('[data-widget-settings-card-size-field]');
@@ -3731,6 +3735,14 @@
         const currentGalleryId = archiveViewerSettings.gallery_id
             ? String(archiveViewerSettings.gallery_id)
             : '';
+
+        if (styleField && cardSizeField && styleField.parentNode === popover && cardSizeField.parentNode === popover) {
+            if (widgetType === 'archive_selector') {
+                popover.insertBefore(styleField, cardSizeField);
+            } else {
+                popover.insertBefore(cardSizeField, styleField);
+            }
+        }
 
         styleSelect.innerHTML = '';
         styles.forEach(function (style) {

@@ -13,7 +13,7 @@
     data-grid-has-more="{{ $gridHasMore ? 'true' : 'false' }}"
     data-grid-next-page="{{ $gridNextPage ?? '' }}"
     data-empty-message-no-selection="Select an archive in the Archive Selector to view images."
-    data-empty-message-no-results="No images match the current page context."
+    data-empty-message-no-results="There are no images to display from the selected archive."
 >
     @if ($images->isEmpty())
         <p data-page-image-grid-empty>{{ $emptyMessage ?? 'Select an archive in the Archive Selector to view images.' }}</p>

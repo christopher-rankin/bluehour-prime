@@ -51,7 +51,7 @@
         @foreach ($dashboardLayout as $widget)
             @php
                 $widgetType = $widget['type'];
-                $widgetTitle = $dashboardWidgetMeta[$widgetType]['title'] ?? 'Widget';
+                $widgetTitle = $dashboardWidgetTitles[$widget['id'] ?? ''] ?? ($dashboardWidgetMeta[$widgetType]['title'] ?? 'Widget');
             @endphp
             <article
                 class="dash-widget"

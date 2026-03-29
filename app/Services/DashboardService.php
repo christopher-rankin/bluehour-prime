@@ -629,18 +629,36 @@ class DashboardService
         $dashboardLayout = $this->effectiveDashboardLayout($user, $pageKey);
         $dashboardDefaultLayout = $this->defaultLayoutForPage($pageKey);
         $widgetPreferences = $this->widgetPreferences($user, $pageKey, $widgetCardStyles, $dashboardLayout);
+        $pageContext = $this->initialPageContext($user, $pageKey, $context, $activeWorkspace);
+        $dashboardWidgetTitles = collect($dashboardLayout)
+            ->mapWithKeys(function (array $widget) use ($user, $pageKey, $widgetPreferences, $pageContext): array {
+                $widgetId = (string) ($widget['id'] ?? '');
+                $widgetType = $this->canonicalWidgetType((string) ($widget['type'] ?? ''));
+                $preference = $widgetPreferences[$widgetId] ?? [
+                    'widget_id' => $widgetId,
+                    'widget_type' => $widgetType,
+                    'style_slug' => null,
+                    'settings' => $this->normalizedWidgetSettings($user, $widgetType, []),
+                ];
+
+                return [
+                    $widgetId => $this->widgetTitle($user, $pageKey, $widgetType, $preference, $pageContext),
+                ];
+            })
+            ->all();
 
         return [
             'dashboardPageKey' => $pageKey,
             'dashboardPageLabel' => $this->pageLabel($pageKey),
             'dashboardPageId' => $this->pageIdentifier($pageKey),
             'dashboardLayoutId' => $this->pageLayoutIdentifier($user, $pageKey),
-            'dashboardPageContext' => $this->initialPageContext($user, $pageKey, $context, $activeWorkspace),
+            'dashboardPageContext' => $pageContext,
             'dashboardEventCatalog' => self::PAGE_EVENT_CATALOGS[$pageKey] ?? [],
             'dashboardStorageKeySuffix' => $this->pageDefinition($pageKey)['storage_suffix'],
             'dashboardLayout' => $dashboardLayout,
             'dashboardDefaultLayout' => $dashboardDefaultLayout,
             'dashboardWidgetMeta' => $this->widgetMeta($pageKey),
+            'dashboardWidgetTitles' => $dashboardWidgetTitles,
             'dashboardWidgetOptions' => $this->widgetOptionsForPage($pageKey),
             'dashboardAvailableWidgetTypes' => $this->availableWidgetTypes($pageKey),
             'dashboardSettingsWidgetTypes' => $this->settingsEnabledWidgetTypes(),
@@ -2503,10 +2521,40 @@ class DashboardService
                 'has_more' => $hasMore,
                 'next_page' => $hasMore ? $currentPage + 1 : null,
             ],
-            'emptyMessage' => $normalizedSearchText !== ''
-                ? 'No images in the selected archive match the current search.'
-                : 'No images are available in the selected archive.',
+            'emptyMessage' => 'There are no images to display from the selected archive.',
         ];
+    }
+
+    private function myImagesGridWidgetTitle(User $user, string $pageKey, array $context = []): string
+    {
+        $defaultTitle = $this->defaultWidgetTitle('my_images_grid', $pageKey);
+        $filters = $this->resolvedMyImagesGridFilters($context);
+        $selectedArchiveId = $filters['archive_id'] ?? null;
+
+        if (! $selectedArchiveId) {
+            return $defaultTitle;
+        }
+
+        $archiveTitle = $this->manageableGalleriesQuery($user)
+            ->where('id', $selectedArchiveId)
+            ->value('title');
+
+        if (! is_string($archiveTitle) || trim($archiveTitle) === '') {
+            return $defaultTitle;
+        }
+
+        $imageCount = $this->manageableImageListingQuery($user)
+            ->whereDoesntHave('themeBackgroundAssets')
+            ->whereHas('galleryImages', function (Builder $query) use ($selectedArchiveId): void {
+                $query->where('gallery_id', $selectedArchiveId);
+            })
+            ->count();
+
+        $countLabel = $imageCount > 0
+            ? $imageCount.' '.Str::plural('Image', $imageCount)
+            : 'No Images';
+
+        return sprintf('%s [%s] - %s', $defaultTitle, trim($archiveTitle), $countLabel);
     }
 
     private function myImagesPayload(
