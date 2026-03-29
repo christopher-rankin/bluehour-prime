@@ -170,7 +170,7 @@ class DashboardService
             'single_instance' => true,
         ],
         'my_images_grid' => [
-            'title' => 'My Images',
+            'title' => 'Image Selector',
             'defaultW' => 32,
             'defaultH' => 36,
             'minW' => 16,
@@ -1244,7 +1244,7 @@ class DashboardService
         return [
             'widget_id' => $widgetId,
             'type' => $widgetType,
-            'title' => $this->widgetTitle($user, $pageKey, $widgetType, $preference),
+            'title' => $this->widgetTitle($user, $pageKey, $widgetType, $preference, $context),
             'preference' => $preference,
             'html' => $html,
         ];
@@ -1389,9 +1389,13 @@ class DashboardService
         ];
     }
 
-    public function widgetTitle(User $user, string $pageKey, string $widgetType, array $preference): string
+    public function widgetTitle(User $user, string $pageKey, string $widgetType, array $preference, array $context = []): string
     {
         $widgetType = $this->canonicalWidgetType($widgetType);
+
+        if ($widgetType === 'my_images_grid') {
+            return $this->myImagesGridWidgetTitle($user, $pageKey, $context);
+        }
 
         if ($widgetType !== 'archive_viewer') {
             return $this->defaultWidgetTitle($widgetType, $pageKey);

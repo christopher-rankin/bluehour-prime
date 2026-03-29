@@ -239,7 +239,7 @@
                             <button class="menu-trigger" type="button" aria-haspopup="true" aria-expanded="false">Images</button>
                             <span class="submenu" role="menu" aria-label="Images">
                                 <a role="menuitem" href="{{ route('library.index') }}">My Images</a>
-                                <a role="menuitem" href="{{ route('library.recycle-bin') }}">My Recycle Bin</a>
+                                <a role="menuitem" href="{{ route('library.recycle-bin') }}">Recycle Bin</a>
                                 <a role="menuitem" href="{{ route('upload.create') }}">Add Image...</a>
                             </span>
                         </span>
