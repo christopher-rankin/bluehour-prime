@@ -609,10 +609,10 @@ p {
 
 .theme-editor-preview-panel[data-custom-menu-stripe-enabled='true'][data-custom-menu-stripe-preset='assimilated'] .theme-editor-live-preview-stripe .borg-erode {
     display: block;
-    left: 0;
+    left: 18px;
     top: 0;
     bottom: 0;
-    width: 34%;
+    width: calc(34% - 18px);
     z-index: 3;
     background:
         linear-gradient(90deg, rgb(4 12 8 / 0.18) 0%, rgb(4 12 8 / 0.08) 38%, transparent 72%),

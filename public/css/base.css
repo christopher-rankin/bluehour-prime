@@ -758,7 +758,7 @@ a:hover {
 
 [data-theme-custom-menu-stripe-enabled='true'][data-theme-custom-menu-stripe-preset='assimilated'] .top-nav-row .borg-erode {
     display: block;
-    left: 0;
+    left: var(--header-logo-mid-gap);
     top: 0;
     bottom: 0;
     width: calc((100% - var(--header-logo-mid-gap)) * 0.34);
