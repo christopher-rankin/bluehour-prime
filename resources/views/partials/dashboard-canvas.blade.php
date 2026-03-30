@@ -100,6 +100,20 @@
                                     <button
                                         type="button"
                                         class="dash-widget-gear"
+                                        data-archive-selector-search-clear
+                                        aria-label="Clear current search"
+                                        title="Clear current search"
+                                        hidden
+                                    >
+                                        <svg class="dash-widget-clear-search-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                            <path d="M9 7.5h8.5a1.5 1.5 0 0 1 1.2 2.4l-3.6 4.8a1.5 1.5 0 0 1-1.2.6H5.5a1.5 1.5 0 0 1-1.2-2.4l3.5-4.8A1.5 1.5 0 0 1 9 7.5Z"></path>
+                                            <path d="M14.5 9.5l-3.5 3.5"></path>
+                                            <path d="M11 9.5l3.5 3.5"></path>
+                                        </svg>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="dash-widget-gear"
                                         data-archive-selector-search-open
                                         aria-label="Search archives"
                                         aria-haspopup="dialog"

@@ -428,6 +428,7 @@
         bindEvents() {
             this.widgetFrame = this.element.closest('.dash-widget');
             this.searchOpenButton = this.widgetFrame?.querySelector('[data-archive-selector-search-open]') || this.element.querySelector('[data-archive-selector-search-open]');
+            this.searchClearButton = this.widgetFrame?.querySelector('[data-archive-selector-search-clear]') || null;
             this.searchModal = this.element.querySelector('[data-archive-search-modal]');
             this.searchForm = this.element.querySelector('[data-archive-search-form]');
             this.searchTitleRows = this.element.querySelector('[data-archive-search-title-rows]');
@@ -448,6 +449,10 @@
 
             this.searchOpenButton?.addEventListener('click', () => {
                 this.openSearchModal();
+            });
+
+            this.searchClearButton?.addEventListener('click', () => {
+                this.clearAllArchiveSearchFilters();
             });
 
             this.searchCancelButton?.addEventListener('click', () => {
@@ -562,6 +567,7 @@
         onRuntimeSync() {
             this.widgetFrame = this.element.closest('.dash-widget');
             this.searchOpenButton = this.widgetFrame?.querySelector('[data-archive-selector-search-open]') || this.element.querySelector('[data-archive-selector-search-open]');
+            this.searchClearButton = this.widgetFrame?.querySelector('[data-archive-selector-search-clear]') || this.searchClearButton;
             this.list = this.element.querySelector('[data-archive-selector-list]');
             this.noResults = this.element.querySelector('[data-archive-selector-no-results]');
             this.activeSearches = this.element.querySelector('[data-archive-active-searches]');
@@ -686,6 +692,14 @@
             });
 
             this.syncArchiveSelectionForFilters(nextFilters);
+        }
+
+        clearAllArchiveSearchFilters() {
+            this.setLocalState({
+                searchTitleFilters: [],
+            });
+
+            this.syncArchiveSelectionForFilters([]);
         }
 
         openSearchModal() {
@@ -914,6 +928,7 @@
         render() {
             const selectedArchiveId = this.readContext('selection.archiveId');
             const titleFilters = this.activeArchiveTitleFilters();
+            const hasActiveFilters = titleFilters.length > 0;
             let visibleCount = 0;
 
             this.element.querySelectorAll('[data-archive-selector-item]').forEach(function (item) {
@@ -932,6 +947,11 @@
             if (this.noResults) {
                 this.noResults.hidden = visibleCount > 0;
             }
+
+            if (this.searchClearButton) {
+                this.searchClearButton.hidden = !hasActiveFilters;
+            }
+
             this.renderActiveSearches(titleFilters);
         }
     }

@@ -343,6 +343,7 @@
                         tools.appendChild(createWidgetCopyButton(widgetTitleForModel(widget)));
                     }
                     if (widget.type === 'archive_selector') {
+                        tools.appendChild(createArchiveSelectorClearSearchButton());
                         tools.appendChild(createArchiveSelectorSearchButton());
                     }
                     tools.appendChild(createWidgetSettingsButton(widgetTitleForModel(widget)));
@@ -3415,6 +3416,40 @@
         handle.setAttribute('d', 'M16 16l4.5 4.5');
 
         svg.append(circle, handle);
+
+        return svg;
+    }
+
+    function createArchiveSelectorClearSearchButton() {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'dash-widget-gear';
+        button.dataset.archiveSelectorSearchClear = '';
+        button.setAttribute('aria-label', 'Clear current search');
+        button.title = 'Clear current search';
+        button.hidden = true;
+        button.appendChild(createArchiveSelectorClearSearchIcon());
+        return button;
+    }
+
+    function createArchiveSelectorClearSearchIcon() {
+        const svgNamespace = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(svgNamespace, 'svg');
+        svg.setAttribute('class', 'dash-widget-clear-search-icon');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.setAttribute('focusable', 'false');
+
+        const body = document.createElementNS(svgNamespace, 'path');
+        body.setAttribute('d', 'M9 7.5h8.5a1.5 1.5 0 0 1 1.2 2.4l-3.6 4.8a1.5 1.5 0 0 1-1.2.6H5.5a1.5 1.5 0 0 1-1.2-2.4l3.5-4.8A1.5 1.5 0 0 1 9 7.5Z');
+
+        const slashOne = document.createElementNS(svgNamespace, 'path');
+        slashOne.setAttribute('d', 'M14.5 9.5l-3.5 3.5');
+
+        const slashTwo = document.createElementNS(svgNamespace, 'path');
+        slashTwo.setAttribute('d', 'M11 9.5l3.5 3.5');
+
+        svg.append(body, slashOne, slashTwo);
 
         return svg;
     }

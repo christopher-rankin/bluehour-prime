@@ -1855,6 +1855,18 @@ body.is-dashboard-edit-mode .content-shell {
     stroke-linejoin: round;
 }
 
+.dash-widget-clear-search-icon {
+    display: block;
+    inline-size: calc(1.16rem * 0.98);
+    block-size: calc(1.16rem * 0.98);
+    margin: auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
 .dash-widget-gear:hover {
     background: color-mix(in srgb, var(--card) 68%, black 32%);
 }

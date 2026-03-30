@@ -287,6 +287,8 @@ class ExampleTest extends TestCase
         $response->assertSee('value="archive_selector"', false);
         $response->assertSee('value="image_inspector"', false);
         $response->assertSee('value="my_images_grid"', false);
+        $response->assertSee('data-archive-selector-search-clear', false);
+        $response->assertSee('title="Clear current search"', false);
         $response->assertSee('data-archive-selector-search-open', false);
         $response->assertSee('aria-label="Search archives"', false);
         $response->assertSee('title="Search archives"', false);
