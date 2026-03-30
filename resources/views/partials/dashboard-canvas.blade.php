@@ -96,6 +96,15 @@
                                         </span>
                                     </button>
                                 @endif
+                                @if ($widgetType === 'archive_selector')
+                                    <button
+                                        type="button"
+                                        class="dash-widget-header-action"
+                                        data-archive-selector-search-open
+                                        aria-haspopup="dialog"
+                                        aria-expanded="false"
+                                    >Search Archives</button>
+                                @endif
                                 @if (in_array($widgetType, $settingsWidgetTypes, true))
                                     <button
                                         type="button"

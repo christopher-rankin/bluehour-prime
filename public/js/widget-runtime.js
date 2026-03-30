@@ -426,13 +426,17 @@
         }
 
         bindEvents() {
-            this.searchOpenButton = this.element.querySelector('[data-archive-selector-search-open]');
+            this.widgetFrame = this.element.closest('.dash-widget');
+            this.searchOpenButton = this.widgetFrame?.querySelector('[data-archive-selector-search-open]') || this.element.querySelector('[data-archive-selector-search-open]');
             this.searchModal = this.element.querySelector('[data-archive-search-modal]');
             this.searchForm = this.element.querySelector('[data-archive-search-form]');
             this.searchTitleInput = this.element.querySelector('[data-archive-search-title]');
             this.searchCancelButton = this.element.querySelector('[data-archive-search-cancel]');
             this.list = this.element.querySelector('[data-archive-selector-list]');
             this.noResults = this.element.querySelector('[data-archive-selector-no-results]');
+            this.activeSearches = this.element.querySelector('[data-archive-active-searches]');
+            this.searchTitleClearButton = this.element.querySelector('[data-archive-search-clear="title"]');
+            this.searchTitlePillLabel = this.element.querySelector('[data-archive-search-pill-label]');
             this.searchModalOriginalParent = this.searchModal?.parentElement || null;
             this.contentShell = document.querySelector('.content-shell');
             this.searchModalHost = document.body;
@@ -453,6 +457,11 @@
             this.searchForm?.addEventListener('submit', (event) => {
                 event.preventDefault();
                 this.applyArchiveSearch();
+            });
+
+            this.searchTitleClearButton?.addEventListener('click', (event) => {
+                event.preventDefault();
+                this.clearArchiveSearchField('title');
             });
 
             this.searchModal?.addEventListener('click', (event) => {
@@ -505,9 +514,13 @@
         }
 
         onRuntimeSync() {
-            this.searchOpenButton = this.element.querySelector('[data-archive-selector-search-open]');
+            this.widgetFrame = this.element.closest('.dash-widget');
+            this.searchOpenButton = this.widgetFrame?.querySelector('[data-archive-selector-search-open]') || this.element.querySelector('[data-archive-selector-search-open]');
             this.list = this.element.querySelector('[data-archive-selector-list]');
             this.noResults = this.element.querySelector('[data-archive-selector-no-results]');
+            this.activeSearches = this.element.querySelector('[data-archive-active-searches]');
+            this.searchTitleClearButton = this.element.querySelector('[data-archive-search-clear="title"]');
+            this.searchTitlePillLabel = this.element.querySelector('[data-archive-search-pill-label]');
             const nextContentShell = document.querySelector('.content-shell');
 
             if (this.contentShell !== nextContentShell) {
@@ -563,6 +576,20 @@
             }, {
                 userInitiated: true,
             });
+        }
+
+        clearArchiveSearchField(fieldName) {
+            if (fieldName !== 'title') {
+                return;
+            }
+
+            this.setLocalState({
+                searchTitle: '',
+            });
+
+            if (this.searchTitleInput) {
+                this.searchTitleInput.value = '';
+            }
         }
 
         openSearchModal() {
@@ -657,6 +684,13 @@
 
             if (this.noResults) {
                 this.noResults.hidden = visibleCount > 0;
+            }
+
+            if (this.activeSearches && this.searchTitleClearButton && this.searchTitlePillLabel) {
+                const hasSearchTitle = this.normalizedSearchTitle(searchTitle) !== '';
+                this.activeSearches.hidden = !hasSearchTitle;
+                this.searchTitleClearButton.hidden = !hasSearchTitle;
+                this.searchTitlePillLabel.textContent = hasSearchTitle ? 'Title: ' + searchTitle : '';
             }
         }
     }

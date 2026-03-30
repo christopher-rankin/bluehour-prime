@@ -2,14 +2,11 @@
     @if ($archives->isEmpty())
         <p class="archive-selector-empty">No archives are available yet.</p>
     @else
-        <div class="archive-selector-toolbar">
-            <button
-                type="button"
-                class="archive-selector-search"
-                data-archive-selector-search-open
-                aria-haspopup="dialog"
-                aria-expanded="false"
-            >Search Archives</button>
+        <div class="archive-selector-active-searches" data-archive-active-searches hidden>
+            <button type="button" class="archive-selector-search-pill" data-archive-search-clear="title" hidden>
+                <span data-archive-search-pill-label></span>
+                <span class="archive-selector-search-pill-clear" aria-hidden="true">&times;</span>
+            </button>
         </div>
         <p class="archive-selector-empty" data-archive-selector-no-results hidden>No archives match the current archive search.</p>
         <div class="archive-selector-list" data-archive-selector-list>

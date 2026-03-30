@@ -287,8 +287,14 @@ class ExampleTest extends TestCase
         $response->assertSee('value="archive_selector"', false);
         $response->assertSee('value="image_inspector"', false);
         $response->assertSee('value="my_images_grid"', false);
+        $response->assertSee('data-archive-selector-search-open', false);
         $response->assertSee('Open Archive Selector widget settings', false);
         $response->assertSee('Open Image Selector widget settings', false);
+        $response->assertSeeInOrder([
+            'data-widget-type="archive_selector"',
+            'data-archive-selector-search-open',
+            'data-widget-settings-button',
+        ], false);
         $response->assertSee('data-widget-loading', false);
         $response->assertSee('value="debug_shared_context"', false);
         $response->assertSee('value="debug_recent_events"', false);
@@ -858,9 +864,12 @@ class ExampleTest extends TestCase
         $response->assertJsonPath('type', 'archive_selector');
         $html = (string) $response->json('html');
 
-        $this->assertStringContainsString('Search Archives', $html);
         $this->assertStringContainsString('Archive Search', $html);
         $this->assertStringContainsString('name="title"', $html);
+        $this->assertStringContainsString('data-archive-active-searches', $html);
+        $this->assertStringContainsString('data-archive-search-clear="title"', $html);
+        $this->assertStringContainsString('data-archive-search-pill-label', $html);
+        $this->assertStringNotContainsString('Search Archives', $html);
         $this->assertStringNotContainsString('Filter Archives', $html);
         $this->assertStringNotContainsString('All Images', $html);
     }

@@ -1254,15 +1254,46 @@
     --archive-selector-grid-min-width: 240px;
 }
 
-.archive-selector-toolbar {
+.image-inspector-clear {
+    justify-self: start;
+}
+
+.archive-selector-active-searches {
     display: flex;
-    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 0.45rem;
     align-items: center;
 }
 
-.archive-selector-search,
-.image-inspector-clear {
-    justify-self: start;
+.archive-selector-search-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.7rem;
+    border: 1px solid color-mix(in srgb, var(--link) 32%, var(--border) 68%);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--card) 82%, var(--link) 18%);
+    color: var(--ink);
+    font-size: 0.8rem;
+    line-height: 1;
+}
+
+.archive-selector-search-pill:hover {
+    background: color-mix(in srgb, var(--card) 68%, var(--link) 32%);
+}
+
+.archive-selector-search-pill[hidden] {
+    display: none !important;
+}
+
+.archive-selector-search-pill-clear {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 1rem;
+    block-size: 1rem;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 0.12);
+    font-size: 0.92rem;
 }
 
 .archive-selector-list {

@@ -342,6 +342,9 @@
                     if (widgetHasCopyButton(widget.type)) {
                         tools.appendChild(createWidgetCopyButton(widgetTitleForModel(widget)));
                     }
+                    if (widget.type === 'archive_selector') {
+                        tools.appendChild(createArchiveSelectorSearchButton());
+                    }
                     tools.appendChild(createWidgetSettingsButton(widgetTitleForModel(widget)));
                     headerAside.appendChild(tools);
                 }
@@ -3377,6 +3380,17 @@
         button.setAttribute('aria-haspopup', 'dialog');
         button.setAttribute('aria-expanded', 'false');
         button.textContent = '⚙';
+        return button;
+    }
+
+    function createArchiveSelectorSearchButton() {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'dash-widget-header-action';
+        button.dataset.archiveSelectorSearchOpen = '';
+        button.setAttribute('aria-haspopup', 'dialog');
+        button.setAttribute('aria-expanded', 'false');
+        button.textContent = 'Search Archives';
         return button;
     }
 

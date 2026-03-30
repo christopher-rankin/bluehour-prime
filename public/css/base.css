@@ -1815,6 +1815,30 @@ body.is-dashboard-edit-mode .content-shell {
     gap: 0.35rem;
 }
 
+.dash-widget-header-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2rem;
+    padding: 0.35rem 0.72rem;
+    border: 1px solid color-mix(in srgb, var(--border) 74%, black 26%);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--card) 84%, black 16%);
+    color: var(--ink);
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    transition:
+        background 220ms ease,
+        border-color 220ms ease,
+        color 220ms ease;
+}
+
+.dash-widget-header-action:hover {
+    background: color-mix(in srgb, var(--card) 70%, black 30%);
+}
+
 .dash-widget-gear {
     display: inline-grid;
     place-items: center;
