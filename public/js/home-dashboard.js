@@ -3978,9 +3978,22 @@
         popover.setAttribute('role', 'dialog');
         popover.setAttribute('aria-modal', 'false');
 
+        const header = document.createElement('div');
+        header.className = 'widget-settings-popover-header';
+
         const title = document.createElement('p');
         title.className = 'widget-settings-popover-title';
         title.dataset.widgetSettingsPopoverTitle = '';
+
+        const closeButton = document.createElement('button');
+        closeButton.type = 'button';
+        closeButton.className = 'widget-settings-popover-close';
+        closeButton.dataset.widgetSettingsPopoverClose = '';
+        closeButton.setAttribute('aria-label', 'Close settings');
+        closeButton.title = 'Close settings';
+        closeButton.textContent = '×';
+
+        header.append(title, closeButton);
 
         const cardSizeLabel = document.createElement('label');
         cardSizeLabel.className = 'widget-settings-popover-field';
@@ -4160,7 +4173,7 @@
         actions.appendChild(saveButton);
 
         popover.append(
-            title,
+            header,
             cardSizeLabel,
             galleryLabel,
             styleLabel,
@@ -4177,6 +4190,10 @@
 
         saveButton.addEventListener('click', function () {
             saveWidgetSettings(popover);
+        });
+
+        closeButton.addEventListener('click', function () {
+            closeWidgetSettingsPopover();
         });
 
         styleSelect.addEventListener('change', function () {
