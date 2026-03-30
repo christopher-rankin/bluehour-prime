@@ -1337,13 +1337,14 @@
 }
 
 .archive-search-modal {
-    position: absolute;
-    inset: 0;
+    position: fixed;
     z-index: 80;
-    display: grid;
-    place-items: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     padding: 1rem;
     background: rgb(0 0 0 / 0.46);
+    backdrop-filter: blur(8px);
 }
 
 .archive-search-modal[hidden] {
@@ -1351,7 +1352,7 @@
 }
 
 .archive-search-modal-card {
-    width: min(420px, calc(100vw - 2rem));
+    width: min(420px, calc(100% - 2rem));
     display: grid;
     gap: 0.8rem;
     padding: 1rem 1rem 0.9rem;

@@ -434,7 +434,13 @@
             this.list = this.element.querySelector('[data-archive-selector-list]');
             this.noResults = this.element.querySelector('[data-archive-selector-no-results]');
             this.searchModalOriginalParent = this.searchModal?.parentElement || null;
-            this.searchModalHost = this.element.closest('.dashboard-shell') || document.body;
+            this.contentShell = document.querySelector('.content-shell');
+            this.searchModalHost = document.body;
+            this.boundSearchModalPositionSync = this.positionSearchModal.bind(this);
+
+            window.addEventListener('resize', this.boundSearchModalPositionSync);
+            window.addEventListener('scroll', this.boundSearchModalPositionSync, { passive: true });
+            this.contentShell?.addEventListener('scroll', this.boundSearchModalPositionSync, { passive: true });
 
             this.searchOpenButton?.addEventListener('click', () => {
                 this.openSearchModal();
@@ -502,7 +508,15 @@
             this.searchOpenButton = this.element.querySelector('[data-archive-selector-search-open]');
             this.list = this.element.querySelector('[data-archive-selector-list]');
             this.noResults = this.element.querySelector('[data-archive-selector-no-results]');
-            this.searchModalHost = this.element.closest('.dashboard-shell') || document.body;
+            const nextContentShell = document.querySelector('.content-shell');
+
+            if (this.contentShell !== nextContentShell) {
+                this.contentShell?.removeEventListener('scroll', this.boundSearchModalPositionSync);
+                this.contentShell = nextContentShell;
+                this.contentShell?.addEventListener('scroll', this.boundSearchModalPositionSync, { passive: true });
+            }
+
+            this.searchModalHost = document.body;
 
             if (!this.searchModal || !document.body.contains(this.searchModal)) {
                 this.searchModal = this.element.querySelector('[data-archive-search-modal]');
@@ -514,6 +528,9 @@
         }
 
         onUnmount() {
+            window.removeEventListener('resize', this.boundSearchModalPositionSync);
+            window.removeEventListener('scroll', this.boundSearchModalPositionSync);
+            this.contentShell?.removeEventListener('scroll', this.boundSearchModalPositionSync);
             if (this.searchModal && this.searchModal.parentElement && this.searchModal.parentElement !== this.searchModalOriginalParent) {
                 this.searchModal.remove();
             }
@@ -558,9 +575,11 @@
             }
 
             this.searchTitleInput.value = String(this.localState.searchTitle || '');
+            this.positionSearchModal();
             this.searchModal.hidden = false;
             this.searchOpenButton?.setAttribute('aria-expanded', 'true');
             window.requestAnimationFrame(() => {
+                this.positionSearchModal();
                 this.searchTitleInput?.focus();
                 this.searchTitleInput?.select();
             });
@@ -573,9 +592,34 @@
 
             this.searchModal.hidden = true;
             this.searchOpenButton?.setAttribute('aria-expanded', 'false');
+            this.searchModal.style.removeProperty('left');
+            this.searchModal.style.removeProperty('top');
+            this.searchModal.style.removeProperty('width');
+            this.searchModal.style.removeProperty('height');
             if (restoreFocus) {
                 this.searchOpenButton?.focus();
             }
+        }
+
+        positionSearchModal() {
+            if (!this.searchModal) {
+                return;
+            }
+
+            const rect = this.contentShell?.getBoundingClientRect();
+
+            if (!rect) {
+                this.searchModal.style.left = '0px';
+                this.searchModal.style.top = '0px';
+                this.searchModal.style.width = '100vw';
+                this.searchModal.style.height = '100vh';
+                return;
+            }
+
+            this.searchModal.style.left = rect.left + 'px';
+            this.searchModal.style.top = rect.top + 'px';
+            this.searchModal.style.width = rect.width + 'px';
+            this.searchModal.style.height = rect.height + 'px';
         }
 
         applyArchiveSearch() {
