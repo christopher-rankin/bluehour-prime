@@ -3394,8 +3394,29 @@
         button.setAttribute('aria-haspopup', 'dialog');
         button.setAttribute('aria-expanded', 'false');
         button.title = 'Search archives';
-        button.textContent = '⌕';
+        button.appendChild(createArchiveSelectorSearchIcon());
         return button;
+    }
+
+    function createArchiveSelectorSearchIcon() {
+        const svgNamespace = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(svgNamespace, 'svg');
+        svg.setAttribute('class', 'dash-widget-search-icon');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.setAttribute('focusable', 'false');
+
+        const circle = document.createElementNS(svgNamespace, 'circle');
+        circle.setAttribute('cx', '11');
+        circle.setAttribute('cy', '11');
+        circle.setAttribute('r', '6.5');
+
+        const handle = document.createElementNS(svgNamespace, 'path');
+        handle.setAttribute('d', 'M16 16l4.5 4.5');
+
+        svg.append(circle, handle);
+
+        return svg;
     }
 
     function createWidgetCopyButton(titleText) {

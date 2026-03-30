@@ -1840,7 +1840,18 @@ body.is-dashboard-edit-mode .content-shell {
 }
 
 .dash-widget-gear[data-archive-selector-search-open] {
-    font-size: calc(1.16rem * 1.2);
+    font-size: 1.16rem;
+}
+
+.dash-widget-search-icon {
+    display: block;
+    inline-size: calc(1.16rem * 1.2);
+    block-size: calc(1.16rem * 1.2);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 .dash-widget-gear:hover {

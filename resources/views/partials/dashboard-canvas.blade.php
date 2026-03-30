@@ -105,7 +105,12 @@
                                         aria-haspopup="dialog"
                                         aria-expanded="false"
                                         title="Search archives"
-                                    >&#8981;</button>
+                                    >
+                                        <svg class="dash-widget-search-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                            <circle cx="11" cy="11" r="6.5"></circle>
+                                            <path d="M16 16l4.5 4.5"></path>
+                                        </svg>
+                                    </button>
                                 @endif
                                 @if (in_array($widgetType, $settingsWidgetTypes, true))
                                     <button
