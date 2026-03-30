@@ -1414,7 +1414,7 @@
 
 .archive-search-modal-filter-row {
     display: grid;
-    grid-template-columns: 78px minmax(0, 1fr) auto;
+    grid-template-columns: 78px minmax(0, 1fr) auto auto;
     gap: 0.5rem;
     align-items: center;
 }
@@ -1428,6 +1428,7 @@
     width: 100%;
 }
 
+.archive-search-modal-row-add,
 .archive-search-modal-row-remove {
     display: inline-grid;
     place-items: center;
@@ -1441,16 +1442,9 @@
     line-height: 1;
 }
 
+.archive-search-modal-row-add[hidden],
 .archive-search-modal-row-remove[hidden] {
     display: none !important;
-}
-
-.archive-search-modal-add-row {
-    justify-self: start;
-    padding: 0.38rem 0.72rem;
-    border-radius: 999px;
-    font-size: 0.78rem;
-    font-weight: 600;
 }
 
 .archive-search-modal-actions {

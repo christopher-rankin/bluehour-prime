@@ -868,17 +868,19 @@ class ExampleTest extends TestCase
         $response->assertJsonPath('type', 'archive_selector');
         $html = (string) $response->json('html');
 
-        $this->assertStringContainsString('Archive Search', $html);
+        $this->assertStringContainsString('Search Archives...', $html);
         $this->assertStringContainsString('name="title"', $html);
         $this->assertStringContainsString('data-archive-active-searches', $html);
         $this->assertStringContainsString('data-archive-search-clear="title"', $html);
         $this->assertStringContainsString('data-archive-search-pill-label', $html);
         $this->assertStringContainsString('data-archive-search-title-rows', $html);
         $this->assertStringContainsString('data-archive-search-title-row-template', $html);
-        $this->assertStringContainsString('data-archive-search-add-title-row', $html);
+        $this->assertStringContainsString('data-archive-search-add-row', $html);
         $this->assertStringContainsString('data-archive-search-joiner', $html);
         $this->assertStringContainsString('Remove title filter', $html);
-        $this->assertStringNotContainsString('Search Archives', $html);
+        $this->assertStringContainsString('Add title filter', $html);
+        $this->assertStringNotContainsString('Add title filter</button>', $html);
+        $this->assertStringNotContainsString('>Search Archives<', $html);
         $this->assertStringNotContainsString('Filter Archives', $html);
         $this->assertStringNotContainsString('All Images', $html);
     }

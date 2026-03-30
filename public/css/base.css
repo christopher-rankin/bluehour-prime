@@ -1845,8 +1845,9 @@ body.is-dashboard-edit-mode .content-shell {
 
 .dash-widget-search-icon {
     display: block;
-    inline-size: calc(1.16rem * 1.2);
-    block-size: calc(1.16rem * 1.2);
+    inline-size: calc(1.16rem * 1.08);
+    block-size: calc(1.16rem * 1.08);
+    margin: auto;
     fill: none;
     stroke: currentColor;
     stroke-width: 1.9;

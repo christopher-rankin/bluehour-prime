@@ -38,8 +38,8 @@
         </div>
 
         <div class="archive-search-modal" data-archive-search-modal hidden>
-            <form class="archive-search-modal-card" data-archive-search-form role="dialog" aria-modal="true" aria-label="Archive Search">
-                <h3 class="archive-search-modal-title">Archive Search</h3>
+            <form class="archive-search-modal-card" data-archive-search-form role="dialog" aria-modal="true" aria-label="Search Archives">
+                <h3 class="archive-search-modal-title">Search Archives...</h3>
                 <label class="archive-search-modal-field">
                     <span>Title</span>
                     <div class="archive-search-modal-filter-builder">
@@ -51,10 +51,10 @@
                                     <option value="or">or</option>
                                 </select>
                                 <input type="search" name="title" data-archive-search-title autocomplete="off" aria-label="Archive title filter">
+                                <button type="button" class="archive-search-modal-row-add" data-archive-search-add-row aria-label="Add title filter">+</button>
                                 <button type="button" class="archive-search-modal-row-remove" data-archive-search-remove-row aria-label="Remove title filter">&times;</button>
                             </div>
                         </template>
-                        <button type="button" class="archive-search-modal-add-row" data-archive-search-add-title-row>Add title filter</button>
                     </div>
                 </label>
                 <div class="archive-search-modal-actions">

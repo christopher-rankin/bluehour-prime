@@ -432,7 +432,6 @@
             this.searchForm = this.element.querySelector('[data-archive-search-form]');
             this.searchTitleRows = this.element.querySelector('[data-archive-search-title-rows]');
             this.searchTitleRowTemplate = this.element.querySelector('[data-archive-search-title-row-template]');
-            this.searchAddTitleRowButton = this.element.querySelector('[data-archive-search-add-title-row]');
             this.searchCancelButton = this.element.querySelector('[data-archive-search-cancel]');
             this.list = this.element.querySelector('[data-archive-selector-list]');
             this.noResults = this.element.querySelector('[data-archive-selector-no-results]');
@@ -460,19 +459,21 @@
                 this.applyArchiveSearch();
             });
 
-            this.searchAddTitleRowButton?.addEventListener('click', (event) => {
-                event.preventDefault();
-                this.appendTitleSearchRow({
-                    joiner: 'and',
-                    value: '',
-                });
-                this.syncTitleSearchRowState();
-                const inputs = this.searchTitleRows?.querySelectorAll('[data-archive-search-title]');
-                const newestInput = inputs && inputs.length > 0 ? inputs[inputs.length - 1] : null;
-                newestInput?.focus();
-            });
-
             this.searchTitleRows?.addEventListener('click', (event) => {
+                const addButton = event.target.closest('[data-archive-search-add-row]');
+                if (addButton) {
+                    event.preventDefault();
+                    this.appendTitleSearchRow({
+                        joiner: 'and',
+                        value: '',
+                    });
+                    this.syncTitleSearchRowState();
+                    const inputs = this.searchTitleRows?.querySelectorAll('[data-archive-search-title]');
+                    const newestInput = inputs && inputs.length > 0 ? inputs[inputs.length - 1] : null;
+                    newestInput?.focus();
+                    return;
+                }
+
                 const removeButton = event.target.closest('[data-archive-search-remove-row]');
                 if (!removeButton) {
                     return;
@@ -481,6 +482,16 @@
                 event.preventDefault();
                 const row = removeButton.closest('[data-archive-search-row]');
                 if (!row) {
+                    return;
+                }
+
+                const rows = Array.from(this.searchTitleRows?.querySelectorAll('[data-archive-search-row]') || []);
+                if (rows.length <= 1) {
+                    const titleInput = row.querySelector('[data-archive-search-title]');
+                    if (titleInput instanceof HTMLInputElement) {
+                        titleInput.value = '';
+                        titleInput.focus();
+                    }
                     return;
                 }
 
@@ -570,7 +581,6 @@
                 this.searchForm = this.searchModal?.querySelector('[data-archive-search-form]') || null;
                 this.searchTitleRows = this.searchModal?.querySelector('[data-archive-search-title-rows]') || null;
                 this.searchTitleRowTemplate = this.searchModal?.querySelector('[data-archive-search-title-row-template]') || null;
-                this.searchAddTitleRowButton = this.searchModal?.querySelector('[data-archive-search-add-title-row]') || null;
                 this.searchCancelButton = this.searchModal?.querySelector('[data-archive-search-cancel]') || null;
                 this.searchModalOriginalParent = this.searchModal?.parentElement || this.searchModalOriginalParent;
             }
@@ -806,18 +816,23 @@
 
             rows.forEach((row, index) => {
                 const joinerSelect = row.querySelector('[data-archive-search-joiner]');
+                const addButton = row.querySelector('[data-archive-search-add-row]');
                 const removeButton = row.querySelector('[data-archive-search-remove-row]');
                 const isPrimaryRow = index === 0;
-                const isOnlyRow = rows.length === 1;
+                const isLastRow = index === rows.length - 1;
 
                 row.classList.toggle('is-primary', isPrimaryRow);
                 if (joinerSelect instanceof HTMLSelectElement) {
                     joinerSelect.disabled = isPrimaryRow;
                     joinerSelect.tabIndex = isPrimaryRow ? -1 : 0;
                 }
+                if (addButton instanceof HTMLButtonElement) {
+                    addButton.hidden = !isLastRow;
+                    addButton.disabled = !isLastRow;
+                }
                 if (removeButton instanceof HTMLButtonElement) {
-                    removeButton.hidden = isOnlyRow;
-                    removeButton.disabled = isOnlyRow;
+                    removeButton.hidden = false;
+                    removeButton.disabled = false;
                 }
             });
         }
