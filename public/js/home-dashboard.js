@@ -3386,11 +3386,13 @@
     function createArchiveSelectorSearchButton() {
         const button = document.createElement('button');
         button.type = 'button';
-        button.className = 'dash-widget-header-action';
+        button.className = 'dash-widget-gear';
         button.dataset.archiveSelectorSearchOpen = '';
+        button.setAttribute('aria-label', 'Search archives');
         button.setAttribute('aria-haspopup', 'dialog');
         button.setAttribute('aria-expanded', 'false');
-        button.textContent = 'Search Archives';
+        button.title = 'Search archives';
+        button.textContent = '⌕';
         return button;
     }
 

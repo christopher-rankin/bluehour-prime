@@ -288,6 +288,8 @@ class ExampleTest extends TestCase
         $response->assertSee('value="image_inspector"', false);
         $response->assertSee('value="my_images_grid"', false);
         $response->assertSee('data-archive-selector-search-open', false);
+        $response->assertSee('aria-label="Search archives"', false);
+        $response->assertDontSee('>Search Archives<', false);
         $response->assertSee('Open Archive Selector widget settings', false);
         $response->assertSee('Open Image Selector widget settings', false);
         $response->assertSeeInOrder([

@@ -99,11 +99,13 @@
                                 @if ($widgetType === 'archive_selector')
                                     <button
                                         type="button"
-                                        class="dash-widget-header-action"
+                                        class="dash-widget-gear"
                                         data-archive-selector-search-open
+                                        aria-label="Search archives"
                                         aria-haspopup="dialog"
                                         aria-expanded="false"
-                                    >Search Archives</button>
+                                        title="Search archives"
+                                    >&#8981;</button>
                                 @endif
                                 @if (in_array($widgetType, $settingsWidgetTypes, true))
                                     <button
