@@ -433,6 +433,8 @@
             this.searchCancelButton = this.element.querySelector('[data-archive-search-cancel]');
             this.list = this.element.querySelector('[data-archive-selector-list]');
             this.noResults = this.element.querySelector('[data-archive-selector-no-results]');
+            this.searchModalOriginalParent = this.searchModal?.parentElement || null;
+            this.searchModalHost = this.element.closest('.dashboard-shell') || document.body;
 
             this.searchOpenButton?.addEventListener('click', () => {
                 this.openSearchModal();
@@ -498,12 +500,23 @@
 
         onRuntimeSync() {
             this.searchOpenButton = this.element.querySelector('[data-archive-selector-search-open]');
-            this.searchModal = this.element.querySelector('[data-archive-search-modal]');
-            this.searchForm = this.element.querySelector('[data-archive-search-form]');
-            this.searchTitleInput = this.element.querySelector('[data-archive-search-title]');
-            this.searchCancelButton = this.element.querySelector('[data-archive-search-cancel]');
             this.list = this.element.querySelector('[data-archive-selector-list]');
             this.noResults = this.element.querySelector('[data-archive-selector-no-results]');
+            this.searchModalHost = this.element.closest('.dashboard-shell') || document.body;
+
+            if (!this.searchModal || !document.body.contains(this.searchModal)) {
+                this.searchModal = this.element.querySelector('[data-archive-search-modal]');
+                this.searchForm = this.searchModal?.querySelector('[data-archive-search-form]') || null;
+                this.searchTitleInput = this.searchModal?.querySelector('[data-archive-search-title]') || null;
+                this.searchCancelButton = this.searchModal?.querySelector('[data-archive-search-cancel]') || null;
+                this.searchModalOriginalParent = this.searchModal?.parentElement || this.searchModalOriginalParent;
+            }
+        }
+
+        onUnmount() {
+            if (this.searchModal && this.searchModal.parentElement && this.searchModal.parentElement !== this.searchModalOriginalParent) {
+                this.searchModal.remove();
+            }
         }
 
         normalizedSearchTitle(value) {
@@ -538,6 +551,10 @@
         openSearchModal() {
             if (!this.searchModal || !this.searchTitleInput) {
                 return;
+            }
+
+            if (this.searchModalHost && this.searchModal.parentElement !== this.searchModalHost) {
+                this.searchModalHost.appendChild(this.searchModal);
             }
 
             this.searchTitleInput.value = String(this.localState.searchTitle || '');
