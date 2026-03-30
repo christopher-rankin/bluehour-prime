@@ -1383,7 +1383,7 @@
 }
 
 .archive-search-modal-card {
-    width: min(420px, calc(100% - 2rem));
+    width: min(520px, calc(100% - 2rem));
     display: grid;
     gap: 0.8rem;
     padding: 1rem 1rem 0.9rem;
@@ -1402,8 +1402,55 @@
     gap: 0.3rem;
 }
 
-.archive-search-modal-field input {
+.archive-search-modal-filter-builder {
+    display: grid;
+    gap: 0.55rem;
+}
+
+.archive-search-modal-filter-rows {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.archive-search-modal-filter-row {
+    display: grid;
+    grid-template-columns: 78px minmax(0, 1fr) auto;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.archive-search-modal-filter-row.is-primary .archive-search-modal-joiner {
+    visibility: hidden;
+}
+
+.archive-search-modal-field input,
+.archive-search-modal-joiner {
     width: 100%;
+}
+
+.archive-search-modal-row-remove {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 2rem;
+    block-size: 2rem;
+    min-width: 2rem;
+    min-height: 2rem;
+    padding: 0;
+    border-radius: 999px;
+    font-size: 1rem;
+    line-height: 1;
+}
+
+.archive-search-modal-row-remove[hidden] {
+    display: none !important;
+}
+
+.archive-search-modal-add-row {
+    justify-self: start;
+    padding: 0.38rem 0.72rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
 }
 
 .archive-search-modal-actions {

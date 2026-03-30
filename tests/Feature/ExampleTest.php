@@ -289,6 +289,8 @@ class ExampleTest extends TestCase
         $response->assertSee('value="my_images_grid"', false);
         $response->assertSee('data-archive-selector-search-open', false);
         $response->assertSee('aria-label="Search archives"', false);
+        $response->assertSee('title="Search archives"', false);
+        $response->assertSee('title="Adjust widget settings"', false);
         $response->assertDontSee('>Search Archives<', false);
         $response->assertSee('Open Archive Selector widget settings', false);
         $response->assertSee('Open Image Selector widget settings', false);
@@ -871,6 +873,11 @@ class ExampleTest extends TestCase
         $this->assertStringContainsString('data-archive-active-searches', $html);
         $this->assertStringContainsString('data-archive-search-clear="title"', $html);
         $this->assertStringContainsString('data-archive-search-pill-label', $html);
+        $this->assertStringContainsString('data-archive-search-title-rows', $html);
+        $this->assertStringContainsString('data-archive-search-title-row-template', $html);
+        $this->assertStringContainsString('data-archive-search-add-title-row', $html);
+        $this->assertStringContainsString('data-archive-search-joiner', $html);
+        $this->assertStringContainsString('Remove title filter', $html);
         $this->assertStringNotContainsString('Search Archives', $html);
         $this->assertStringNotContainsString('Filter Archives', $html);
         $this->assertStringNotContainsString('All Images', $html);

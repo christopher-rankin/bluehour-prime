@@ -3150,6 +3150,7 @@
                             widgetElement.querySelectorAll('[data-widget-settings-button]').forEach(function (settingsButton) {
                                 settingsButton.dataset.widgetSettingsTitle = resolvedTitle;
                                 settingsButton.setAttribute('aria-label', 'Open ' + resolvedTitle + ' widget settings');
+                                settingsButton.title = 'Adjust widget settings';
                             });
                         }
                         syncWidgetHeaderMetaFromBody(widgetElement);
@@ -3377,6 +3378,7 @@
         button.dataset.widgetSettingsButton = '';
         button.dataset.widgetSettingsTitle = titleText;
         button.setAttribute('aria-label', 'Open ' + titleText + ' widget settings');
+        button.title = 'Adjust widget settings';
         button.setAttribute('aria-haspopup', 'dialog');
         button.setAttribute('aria-expanded', 'false');
         button.textContent = '⚙';
@@ -4584,6 +4586,7 @@
                             widgetElement.querySelectorAll('[data-widget-settings-button]').forEach(function (settingsButton) {
                                 settingsButton.dataset.widgetSettingsTitle = resolvedTitle;
                                 settingsButton.setAttribute('aria-label', 'Open ' + resolvedTitle + ' widget settings');
+                                settingsButton.title = 'Adjust widget settings';
                             });
                         }
                         syncWidgetHeaderMetaFromBody(widgetElement);

@@ -114,6 +114,7 @@
                                         data-widget-settings-button
                                         data-widget-settings-title="{{ $widgetTitle }}"
                                         aria-label="Open {{ $widgetTitle }} widget settings"
+                                        title="Adjust widget settings"
                                         aria-haspopup="dialog"
                                         aria-expanded="false"
                                     >&#9881;</button>

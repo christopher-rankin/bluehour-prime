@@ -430,13 +430,14 @@
             this.searchOpenButton = this.widgetFrame?.querySelector('[data-archive-selector-search-open]') || this.element.querySelector('[data-archive-selector-search-open]');
             this.searchModal = this.element.querySelector('[data-archive-search-modal]');
             this.searchForm = this.element.querySelector('[data-archive-search-form]');
-            this.searchTitleInput = this.element.querySelector('[data-archive-search-title]');
+            this.searchTitleRows = this.element.querySelector('[data-archive-search-title-rows]');
+            this.searchTitleRowTemplate = this.element.querySelector('[data-archive-search-title-row-template]');
+            this.searchAddTitleRowButton = this.element.querySelector('[data-archive-search-add-title-row]');
             this.searchCancelButton = this.element.querySelector('[data-archive-search-cancel]');
             this.list = this.element.querySelector('[data-archive-selector-list]');
             this.noResults = this.element.querySelector('[data-archive-selector-no-results]');
             this.activeSearches = this.element.querySelector('[data-archive-active-searches]');
-            this.searchTitleClearButton = this.element.querySelector('[data-archive-search-clear="title"]');
-            this.searchTitlePillLabel = this.element.querySelector('[data-archive-search-pill-label]');
+            this.searchPillTemplate = this.element.querySelector('[data-archive-search-pill-template]');
             this.searchModalOriginalParent = this.searchModal?.parentElement || null;
             this.contentShell = document.querySelector('.content-shell');
             this.searchModalHost = document.body;
@@ -459,9 +460,43 @@
                 this.applyArchiveSearch();
             });
 
-            this.searchTitleClearButton?.addEventListener('click', (event) => {
+            this.searchAddTitleRowButton?.addEventListener('click', (event) => {
                 event.preventDefault();
-                this.clearArchiveSearchField('title');
+                this.appendTitleSearchRow({
+                    joiner: 'and',
+                    value: '',
+                });
+                this.syncTitleSearchRowState();
+                const inputs = this.searchTitleRows?.querySelectorAll('[data-archive-search-title]');
+                const newestInput = inputs && inputs.length > 0 ? inputs[inputs.length - 1] : null;
+                newestInput?.focus();
+            });
+
+            this.searchTitleRows?.addEventListener('click', (event) => {
+                const removeButton = event.target.closest('[data-archive-search-remove-row]');
+                if (!removeButton) {
+                    return;
+                }
+
+                event.preventDefault();
+                const row = removeButton.closest('[data-archive-search-row]');
+                if (!row) {
+                    return;
+                }
+
+                row.remove();
+                this.syncTitleSearchRowState();
+            });
+
+            this.activeSearches?.addEventListener('click', (event) => {
+                const clearButton = event.target.closest('[data-archive-search-clear]');
+                if (!clearButton) {
+                    return;
+                }
+
+                event.preventDefault();
+                const filterIndex = Number.parseInt(clearButton.dataset.archiveSearchClearIndex || '', 10);
+                this.clearArchiveSearchField(clearButton.dataset.archiveSearchClear || '', filterIndex);
             });
 
             this.searchModal?.addEventListener('click', (event) => {
@@ -519,8 +554,7 @@
             this.list = this.element.querySelector('[data-archive-selector-list]');
             this.noResults = this.element.querySelector('[data-archive-selector-no-results]');
             this.activeSearches = this.element.querySelector('[data-archive-active-searches]');
-            this.searchTitleClearButton = this.element.querySelector('[data-archive-search-clear="title"]');
-            this.searchTitlePillLabel = this.element.querySelector('[data-archive-search-pill-label]');
+            this.searchPillTemplate = this.element.querySelector('[data-archive-search-pill-template]');
             const nextContentShell = document.querySelector('.content-shell');
 
             if (this.contentShell !== nextContentShell) {
@@ -534,7 +568,9 @@
             if (!this.searchModal || !document.body.contains(this.searchModal)) {
                 this.searchModal = this.element.querySelector('[data-archive-search-modal]');
                 this.searchForm = this.searchModal?.querySelector('[data-archive-search-form]') || null;
-                this.searchTitleInput = this.searchModal?.querySelector('[data-archive-search-title]') || null;
+                this.searchTitleRows = this.searchModal?.querySelector('[data-archive-search-title-rows]') || null;
+                this.searchTitleRowTemplate = this.searchModal?.querySelector('[data-archive-search-title-row-template]') || null;
+                this.searchAddTitleRowButton = this.searchModal?.querySelector('[data-archive-search-add-title-row]') || null;
                 this.searchCancelButton = this.searchModal?.querySelector('[data-archive-search-cancel]') || null;
                 this.searchModalOriginalParent = this.searchModal?.parentElement || this.searchModalOriginalParent;
             }
@@ -553,11 +589,59 @@
             return String(value || '').trim().toLowerCase();
         }
 
-        archiveMatchesSearch(archiveTitle, searchTitle) {
-            const normalizedSearchTitle = this.normalizedSearchTitle(searchTitle);
+        sanitizeArchiveTitleFilters(filters) {
+            const rawFilters = Array.isArray(filters)
+                ? filters
+                : this.normalizedSearchTitle(filters) !== ''
+                    ? [{ joiner: 'and', value: filters }]
+                    : [];
+
+            const normalizedFilters = rawFilters.reduce((result, filter) => {
+                const value = String(filter?.value || '').trim();
+                if (value === '') {
+                    return result;
+                }
+
+                result.push({
+                    joiner: filter?.joiner === 'or' ? 'or' : 'and',
+                    value: value,
+                });
+
+                return result;
+            }, []);
+
+            if (normalizedFilters.length > 0) {
+                normalizedFilters[0].joiner = 'and';
+            }
+
+            return normalizedFilters;
+        }
+
+        activeArchiveTitleFilters() {
+            return this.sanitizeArchiveTitleFilters(this.localState.searchTitleFilters);
+        }
+
+        archiveMatchesSearch(archiveTitle, titleFilters) {
+            const normalizedFilters = this.sanitizeArchiveTitleFilters(titleFilters).map((filter) => ({
+                joiner: filter.joiner,
+                value: this.normalizedSearchTitle(filter.value),
+            }));
             const normalizedArchiveTitle = String(archiveTitle || '').toLowerCase();
 
-            return normalizedSearchTitle === '' || normalizedArchiveTitle.indexOf(normalizedSearchTitle) !== -1;
+            if (normalizedFilters.length === 0) {
+                return true;
+            }
+
+            let matches = normalizedArchiveTitle.indexOf(normalizedFilters[0].value) !== -1;
+
+            normalizedFilters.slice(1).forEach((filter) => {
+                const filterMatches = normalizedArchiveTitle.indexOf(filter.value) !== -1;
+                matches = filter.joiner === 'or'
+                    ? matches || filterMatches
+                    : matches && filterMatches;
+            });
+
+            return matches;
         }
 
         clearArchiveSelection() {
@@ -578,22 +662,24 @@
             });
         }
 
-        clearArchiveSearchField(fieldName) {
+        clearArchiveSearchField(fieldName, filterIndex) {
             if (fieldName !== 'title') {
                 return;
             }
 
-            this.setLocalState({
-                searchTitle: '',
+            const nextFilters = this.activeArchiveTitleFilters().filter(function (_filter, index) {
+                return index !== filterIndex;
             });
 
-            if (this.searchTitleInput) {
-                this.searchTitleInput.value = '';
-            }
+            this.setLocalState({
+                searchTitleFilters: nextFilters,
+            });
+
+            this.syncArchiveSelectionForFilters(nextFilters);
         }
 
         openSearchModal() {
-            if (!this.searchModal || !this.searchTitleInput) {
+            if (!this.searchModal || !this.searchTitleRows) {
                 return;
             }
 
@@ -601,14 +687,15 @@
                 this.searchModalHost.appendChild(this.searchModal);
             }
 
-            this.searchTitleInput.value = String(this.localState.searchTitle || '');
+            this.populateTitleSearchRows(this.activeArchiveTitleFilters());
             this.positionSearchModal();
             this.searchModal.hidden = false;
             this.searchOpenButton?.setAttribute('aria-expanded', 'true');
             window.requestAnimationFrame(() => {
                 this.positionSearchModal();
-                this.searchTitleInput?.focus();
-                this.searchTitleInput?.select();
+                const firstTitleInput = this.searchTitleRows?.querySelector('[data-archive-search-title]');
+                firstTitleInput?.focus();
+                firstTitleInput?.select();
             });
         }
 
@@ -649,30 +736,175 @@
             this.searchModal.style.height = rect.height + 'px';
         }
 
-        applyArchiveSearch() {
-            const searchTitle = this.searchTitleInput?.value || '';
+        createTitleSearchRow(filter) {
+            if (!this.searchTitleRowTemplate) {
+                return null;
+            }
+
+            const row = this.searchTitleRowTemplate.content.firstElementChild?.cloneNode(true);
+            if (!(row instanceof HTMLElement)) {
+                return null;
+            }
+
+            const joinerSelect = row.querySelector('[data-archive-search-joiner]');
+            const titleInput = row.querySelector('[data-archive-search-title]');
+
+            if (joinerSelect instanceof HTMLSelectElement) {
+                joinerSelect.value = filter?.joiner === 'or' ? 'or' : 'and';
+            }
+
+            if (titleInput instanceof HTMLInputElement) {
+                titleInput.value = String(filter?.value || '');
+            }
+
+            return row;
+        }
+
+        appendTitleSearchRow(filter) {
+            if (!this.searchTitleRows) {
+                return;
+            }
+
+            const row = this.createTitleSearchRow(filter);
+            if (!row) {
+                return;
+            }
+
+            this.searchTitleRows.appendChild(row);
+        }
+
+        populateTitleSearchRows(filters) {
+            if (!this.searchTitleRows) {
+                return;
+            }
+
+            this.searchTitleRows.innerHTML = '';
+
+            const nextFilters = this.sanitizeArchiveTitleFilters(filters);
+            const rowsToRender = nextFilters.length > 0
+                ? nextFilters
+                : [{ joiner: 'and', value: '' }];
+
+            rowsToRender.forEach((filter) => {
+                this.appendTitleSearchRow(filter);
+            });
+
+            this.syncTitleSearchRowState();
+        }
+
+        syncTitleSearchRowState() {
+            if (!this.searchTitleRows) {
+                return;
+            }
+
+            const rows = Array.from(this.searchTitleRows.querySelectorAll('[data-archive-search-row]'));
+            if (rows.length === 0) {
+                this.appendTitleSearchRow({ joiner: 'and', value: '' });
+                this.syncTitleSearchRowState();
+                return;
+            }
+
+            rows.forEach((row, index) => {
+                const joinerSelect = row.querySelector('[data-archive-search-joiner]');
+                const removeButton = row.querySelector('[data-archive-search-remove-row]');
+                const isPrimaryRow = index === 0;
+                const isOnlyRow = rows.length === 1;
+
+                row.classList.toggle('is-primary', isPrimaryRow);
+                if (joinerSelect instanceof HTMLSelectElement) {
+                    joinerSelect.disabled = isPrimaryRow;
+                    joinerSelect.tabIndex = isPrimaryRow ? -1 : 0;
+                }
+                if (removeButton instanceof HTMLButtonElement) {
+                    removeButton.hidden = isOnlyRow;
+                    removeButton.disabled = isOnlyRow;
+                }
+            });
+        }
+
+        readTitleSearchFiltersFromModal() {
+            if (!this.searchTitleRows) {
+                return [];
+            }
+
+            const rows = Array.from(this.searchTitleRows.querySelectorAll('[data-archive-search-row]'));
+
+            return this.sanitizeArchiveTitleFilters(rows.map((row, index) => {
+                const titleInput = row.querySelector('[data-archive-search-title]');
+                const joinerSelect = row.querySelector('[data-archive-search-joiner]');
+
+                return {
+                    joiner: index === 0
+                        ? 'and'
+                        : joinerSelect instanceof HTMLSelectElement && joinerSelect.value === 'or'
+                            ? 'or'
+                            : 'and',
+                    value: titleInput instanceof HTMLInputElement ? titleInput.value : '',
+                };
+            }));
+        }
+
+        syncArchiveSelectionForFilters(titleFilters) {
             const selectedArchiveId = this.readContext('selection.archiveId');
             const selectedArchive = selectedArchiveId ? this.getResource('archive', selectedArchiveId) : null;
 
-            this.setLocalState({
-                searchTitle: searchTitle,
-            });
-            this.closeSearchModal(true);
-
-            if (selectedArchiveId && !this.archiveMatchesSearch(selectedArchive?.title || '', searchTitle)) {
+            if (selectedArchiveId && !this.archiveMatchesSearch(selectedArchive?.title || '', titleFilters)) {
                 this.clearArchiveSelection();
             }
         }
 
+        applyArchiveSearch() {
+            const titleFilters = this.readTitleSearchFiltersFromModal();
+
+            this.setLocalState({
+                searchTitleFilters: titleFilters,
+            });
+            this.closeSearchModal(true);
+            this.syncArchiveSelectionForFilters(titleFilters);
+        }
+
+        renderActiveSearches(titleFilters) {
+            if (!this.activeSearches) {
+                return;
+            }
+
+            Array.from(this.activeSearches.querySelectorAll('[data-archive-search-clear]')).forEach(function (pill) {
+                pill.remove();
+            });
+
+            if (titleFilters.length === 0 || !this.searchPillTemplate) {
+                this.activeSearches.hidden = true;
+                return;
+            }
+
+            titleFilters.forEach((filter, index) => {
+                const pill = this.searchPillTemplate.content.firstElementChild?.cloneNode(true);
+                if (!(pill instanceof HTMLElement)) {
+                    return;
+                }
+
+                const pillLabel = pill.querySelector('[data-archive-search-pill-label]');
+                pill.dataset.archiveSearchClearIndex = String(index);
+                if (pillLabel) {
+                    pillLabel.textContent = index === 0
+                        ? 'Title: ' + filter.value
+                        : filter.joiner.toUpperCase() + ' Title: ' + filter.value;
+                }
+                this.activeSearches.appendChild(pill);
+            });
+
+            this.activeSearches.hidden = false;
+        }
+
         render() {
             const selectedArchiveId = this.readContext('selection.archiveId');
-            const searchTitle = String(this.localState.searchTitle || '');
+            const titleFilters = this.activeArchiveTitleFilters();
             let visibleCount = 0;
 
             this.element.querySelectorAll('[data-archive-selector-item]').forEach(function (item) {
                 const archiveId = Number.parseInt(item.dataset.archiveId || '', 10) || null;
                 const archiveTitle = item.dataset.archiveTitle || '';
-                const matchesFilter = this.archiveMatchesSearch(archiveTitle, searchTitle);
+                const matchesFilter = this.archiveMatchesSearch(archiveTitle, titleFilters);
 
                 item.hidden = !matchesFilter;
                 item.classList.toggle('is-selected', selectedArchiveId !== null && archiveId === selectedArchiveId);
@@ -685,13 +917,7 @@
             if (this.noResults) {
                 this.noResults.hidden = visibleCount > 0;
             }
-
-            if (this.activeSearches && this.searchTitleClearButton && this.searchTitlePillLabel) {
-                const hasSearchTitle = this.normalizedSearchTitle(searchTitle) !== '';
-                this.activeSearches.hidden = !hasSearchTitle;
-                this.searchTitleClearButton.hidden = !hasSearchTitle;
-                this.searchTitlePillLabel.textContent = hasSearchTitle ? 'Title: ' + searchTitle : '';
-            }
+            this.renderActiveSearches(titleFilters);
         }
     }
 

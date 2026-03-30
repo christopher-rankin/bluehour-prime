@@ -3,10 +3,12 @@
         <p class="archive-selector-empty">No archives are available yet.</p>
     @else
         <div class="archive-selector-active-searches" data-archive-active-searches hidden>
-            <button type="button" class="archive-selector-search-pill" data-archive-search-clear="title" hidden>
-                <span data-archive-search-pill-label></span>
-                <span class="archive-selector-search-pill-clear" aria-hidden="true">&times;</span>
-            </button>
+            <template data-archive-search-pill-template>
+                <button type="button" class="archive-selector-search-pill" data-archive-search-clear="title">
+                    <span data-archive-search-pill-label></span>
+                    <span class="archive-selector-search-pill-clear" aria-hidden="true">&times;</span>
+                </button>
+            </template>
         </div>
         <p class="archive-selector-empty" data-archive-selector-no-results hidden>No archives match the current archive search.</p>
         <div class="archive-selector-list" data-archive-selector-list>
@@ -40,7 +42,20 @@
                 <h3 class="archive-search-modal-title">Archive Search</h3>
                 <label class="archive-search-modal-field">
                     <span>Title</span>
-                    <input type="search" name="title" data-archive-search-title autocomplete="off">
+                    <div class="archive-search-modal-filter-builder">
+                        <div class="archive-search-modal-filter-rows" data-archive-search-title-rows></div>
+                        <template data-archive-search-title-row-template>
+                            <div class="archive-search-modal-filter-row" data-archive-search-row>
+                                <select class="archive-search-modal-joiner" data-archive-search-joiner aria-label="Join title filters">
+                                    <option value="and">and</option>
+                                    <option value="or">or</option>
+                                </select>
+                                <input type="search" name="title" data-archive-search-title autocomplete="off" aria-label="Archive title filter">
+                                <button type="button" class="archive-search-modal-row-remove" data-archive-search-remove-row aria-label="Remove title filter">&times;</button>
+                            </div>
+                        </template>
+                        <button type="button" class="archive-search-modal-add-row" data-archive-search-add-title-row>Add title filter</button>
+                    </div>
                 </label>
                 <div class="archive-search-modal-actions">
                     <button type="submit" class="archive-search-modal-submit">Search</button>

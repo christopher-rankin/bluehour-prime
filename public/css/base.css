@@ -1835,7 +1835,12 @@ body.is-dashboard-edit-mode .content-shell {
 }
 
 .dash-widget-gear[data-widget-settings-button] {
+    font-size: calc(1.16rem * 1.1);
     transform: translateY(-1px);
+}
+
+.dash-widget-gear[data-archive-selector-search-open] {
+    font-size: calc(1.16rem * 1.2);
 }
 
 .dash-widget-gear:hover {
