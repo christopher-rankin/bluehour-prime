@@ -434,6 +434,7 @@
             this.searchCloseButton = this.element.querySelector('[data-archive-search-close]');
             this.searchTitleRows = this.element.querySelector('[data-archive-search-title-rows]');
             this.searchTitleRowTemplate = this.element.querySelector('[data-archive-search-title-row-template]');
+            this.searchScopeInputs = this.element.querySelectorAll('[data-archive-search-scope]');
             this.searchCancelButton = this.element.querySelector('[data-archive-search-cancel]');
             this.list = this.element.querySelector('[data-archive-selector-list]');
             this.noResults = this.element.querySelector('[data-archive-selector-no-results]');
@@ -593,6 +594,7 @@
                 this.searchCloseButton = this.searchModal?.querySelector('[data-archive-search-close]') || null;
                 this.searchTitleRows = this.searchModal?.querySelector('[data-archive-search-title-rows]') || null;
                 this.searchTitleRowTemplate = this.searchModal?.querySelector('[data-archive-search-title-row-template]') || null;
+                this.searchScopeInputs = this.searchModal?.querySelectorAll('[data-archive-search-scope]') || this.searchScopeInputs;
                 this.searchCancelButton = this.searchModal?.querySelector('[data-archive-search-cancel]') || null;
                 this.searchModalOriginalParent = this.searchModal?.parentElement || this.searchModalOriginalParent;
             }
@@ -643,12 +645,30 @@
             return this.sanitizeArchiveTitleFilters(this.localState.searchTitleFilters);
         }
 
-        archiveMatchesSearch(archiveTitle, titleFilters) {
+        normalizeArchiveSearchScope(scope) {
+            return scope === 'public' || scope === 'private' ? scope : 'all';
+        }
+
+        activeArchiveSearchScope() {
+            return this.normalizeArchiveSearchScope(this.localState.searchScope);
+        }
+
+        archiveMatchesSearch(archiveTitle, archiveVisibility, titleFilters, searchScope) {
             const normalizedFilters = this.sanitizeArchiveTitleFilters(titleFilters).map((filter) => ({
                 joiner: filter.joiner,
                 value: this.normalizedSearchTitle(filter.value),
             }));
             const normalizedArchiveTitle = String(archiveTitle || '').toLowerCase();
+            const normalizedScope = this.normalizeArchiveSearchScope(searchScope);
+            const normalizedVisibility = String(archiveVisibility || '').toLowerCase();
+
+            if (normalizedScope === 'public' && normalizedVisibility !== 'public') {
+                return false;
+            }
+
+            if (normalizedScope === 'private' && normalizedVisibility === 'public') {
+                return false;
+            }
 
             if (normalizedFilters.length === 0) {
                 return true;
@@ -685,6 +705,14 @@
         }
 
         clearArchiveSearchField(fieldName, filterIndex) {
+            if (fieldName === 'scope') {
+                this.setLocalState({
+                    searchScope: 'all',
+                });
+                this.syncArchiveSelectionForFilters(this.activeArchiveTitleFilters(), 'all');
+                return;
+            }
+
             if (fieldName !== 'title') {
                 return;
             }
@@ -697,15 +725,16 @@
                 searchTitleFilters: nextFilters,
             });
 
-            this.syncArchiveSelectionForFilters(nextFilters);
+            this.syncArchiveSelectionForFilters(nextFilters, this.activeArchiveSearchScope());
         }
 
         clearAllArchiveSearchFilters() {
             this.setLocalState({
                 searchTitleFilters: [],
+                searchScope: 'all',
             });
 
-            this.syncArchiveSelectionForFilters([]);
+            this.syncArchiveSelectionForFilters([], 'all');
         }
 
         openSearchModal() {
@@ -718,6 +747,7 @@
             }
 
             this.populateTitleSearchRows(this.activeArchiveTitleFilters());
+            this.populateSearchScope(this.activeArchiveSearchScope());
             this.positionSearchModal();
             this.searchModal.hidden = false;
             this.searchOpenButton?.setAttribute('aria-expanded', 'true');
@@ -776,12 +806,16 @@
                 return null;
             }
 
-            const joinerSelect = row.querySelector('[data-archive-search-joiner]');
+            const joinerInputs = row.querySelectorAll('[data-archive-search-joiner]');
             const titleInput = row.querySelector('[data-archive-search-title]');
 
-            if (joinerSelect instanceof HTMLSelectElement) {
-                joinerSelect.value = filter?.joiner === 'or' ? 'or' : 'and';
-            }
+            const joinerName = 'archive-search-joiner-' + Math.random().toString(36).slice(2, 10);
+            joinerInputs.forEach((input) => {
+                if (input instanceof HTMLInputElement) {
+                    input.name = joinerName;
+                    input.checked = input.value === (filter?.joiner === 'or' ? 'or' : 'and');
+                }
+            });
 
             if (titleInput instanceof HTMLInputElement) {
                 titleInput.value = String(filter?.value || '');
@@ -835,17 +869,19 @@
             }
 
             rows.forEach((row, index) => {
-                const joinerSelect = row.querySelector('[data-archive-search-joiner]');
+                const joinerGroup = row.querySelector('[data-archive-search-joiner-group]');
                 const addButton = row.querySelector('[data-archive-search-add-row]');
                 const removeButton = row.querySelector('[data-archive-search-remove-row]');
                 const isPrimaryRow = index === 0;
                 const isLastRow = index === rows.length - 1;
 
                 row.classList.toggle('is-primary', isPrimaryRow);
-                if (joinerSelect instanceof HTMLSelectElement) {
-                    joinerSelect.disabled = isPrimaryRow;
-                    joinerSelect.tabIndex = isPrimaryRow ? -1 : 0;
-                }
+                joinerGroup?.querySelectorAll('[data-archive-search-joiner]').forEach((input) => {
+                    if (input instanceof HTMLInputElement) {
+                        input.disabled = isPrimaryRow;
+                        input.tabIndex = isPrimaryRow ? -1 : 0;
+                    }
+                });
                 if (addButton instanceof HTMLButtonElement) {
                     addButton.hidden = !isLastRow;
                     addButton.disabled = !isLastRow;
@@ -866,12 +902,12 @@
 
             return this.sanitizeArchiveTitleFilters(rows.map((row, index) => {
                 const titleInput = row.querySelector('[data-archive-search-title]');
-                const joinerSelect = row.querySelector('[data-archive-search-joiner]');
+                const joinerInput = row.querySelector('[data-archive-search-joiner]:checked');
 
                 return {
                     joiner: index === 0
                         ? 'and'
-                        : joinerSelect instanceof HTMLSelectElement && joinerSelect.value === 'or'
+                        : joinerInput instanceof HTMLInputElement && joinerInput.value === 'or'
                             ? 'or'
                             : 'and',
                     value: titleInput instanceof HTMLInputElement ? titleInput.value : '',
@@ -879,26 +915,50 @@
             }));
         }
 
-        syncArchiveSelectionForFilters(titleFilters) {
+        populateSearchScope(scope) {
+            const normalizedScope = this.normalizeArchiveSearchScope(scope);
+            this.searchScopeInputs?.forEach((input) => {
+                if (input instanceof HTMLInputElement) {
+                    input.checked = input.value === normalizedScope;
+                }
+            });
+        }
+
+        readSearchScopeFromModal() {
+            const selectedInput = Array.from(this.searchScopeInputs || []).find((input) => {
+                return input instanceof HTMLInputElement && input.checked;
+            });
+
+            return this.normalizeArchiveSearchScope(selectedInput instanceof HTMLInputElement ? selectedInput.value : 'all');
+        }
+
+        syncArchiveSelectionForFilters(titleFilters, searchScope) {
             const selectedArchiveId = this.readContext('selection.archiveId');
             const selectedArchive = selectedArchiveId ? this.getResource('archive', selectedArchiveId) : null;
 
-            if (selectedArchiveId && !this.archiveMatchesSearch(selectedArchive?.title || '', titleFilters)) {
+            if (selectedArchiveId && !this.archiveMatchesSearch(
+                selectedArchive?.title || '',
+                selectedArchive?.visibility || '',
+                titleFilters,
+                searchScope
+            )) {
                 this.clearArchiveSelection();
             }
         }
 
         applyArchiveSearch() {
             const titleFilters = this.readTitleSearchFiltersFromModal();
+            const searchScope = this.readSearchScopeFromModal();
 
             this.setLocalState({
                 searchTitleFilters: titleFilters,
+                searchScope: searchScope,
             });
             this.closeSearchModal(true);
-            this.syncArchiveSelectionForFilters(titleFilters);
+            this.syncArchiveSelectionForFilters(titleFilters, searchScope);
         }
 
-        renderActiveSearches(titleFilters) {
+        renderActiveSearches(titleFilters, searchScope) {
             if (!this.activeSearches) {
                 return;
             }
@@ -907,7 +967,9 @@
                 pill.remove();
             });
 
-            if (titleFilters.length === 0 || !this.searchPillTemplate) {
+            const hasScopeFilter = this.normalizeArchiveSearchScope(searchScope) !== 'all';
+
+            if ((titleFilters.length === 0 && !hasScopeFilter) || !this.searchPillTemplate) {
                 this.activeSearches.hidden = true;
                 return;
             }
@@ -928,19 +990,38 @@
                 this.activeSearches.appendChild(pill);
             });
 
+            if (hasScopeFilter) {
+                const pill = this.searchPillTemplate.content.firstElementChild?.cloneNode(true);
+                if (pill instanceof HTMLElement) {
+                    const pillLabel = pill.querySelector('[data-archive-search-pill-label]');
+                    pill.dataset.archiveSearchClear = 'scope';
+                    pill.dataset.archiveSearchClearIndex = '';
+                    if (pillLabel) {
+                        pillLabel.textContent = 'Search Scope: ' + (
+                            searchScope === 'public'
+                                ? 'Public'
+                                : 'Private'
+                        );
+                    }
+                    this.activeSearches.appendChild(pill);
+                }
+            }
+
             this.activeSearches.hidden = false;
         }
 
         render() {
             const selectedArchiveId = this.readContext('selection.archiveId');
             const titleFilters = this.activeArchiveTitleFilters();
-            const hasActiveFilters = titleFilters.length > 0;
+            const searchScope = this.activeArchiveSearchScope();
+            const hasActiveFilters = titleFilters.length > 0 || searchScope !== 'all';
             let visibleCount = 0;
 
             this.element.querySelectorAll('[data-archive-selector-item]').forEach(function (item) {
                 const archiveId = Number.parseInt(item.dataset.archiveId || '', 10) || null;
                 const archiveTitle = item.dataset.archiveTitle || '';
-                const matchesFilter = this.archiveMatchesSearch(archiveTitle, titleFilters);
+                const archiveVisibility = item.dataset.archiveVisibility || '';
+                const matchesFilter = this.archiveMatchesSearch(archiveTitle, archiveVisibility, titleFilters, searchScope);
 
                 item.hidden = !matchesFilter;
                 item.classList.toggle('is-selected', selectedArchiveId !== null && archiveId === selectedArchiveId);
@@ -958,7 +1039,7 @@
                 this.searchClearButton.hidden = !hasActiveFilters;
             }
 
-            this.renderActiveSearches(titleFilters);
+            this.renderActiveSearches(titleFilters, searchScope);
         }
     }
 

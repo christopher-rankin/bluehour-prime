@@ -1433,6 +1433,9 @@
 .archive-search-modal-field {
     display: grid;
     gap: 0.3rem;
+    border: 0;
+    padding: 0;
+    margin: 0;
 }
 
 .archive-search-modal-filter-builder {
@@ -1447,18 +1450,65 @@
 
 .archive-search-modal-filter-row {
     display: grid;
-    grid-template-columns: 78px minmax(0, 1fr) 1.65rem 1.65rem;
+    grid-template-columns: 138px minmax(0, 1fr) auto;
     gap: 0.35rem;
     align-items: center;
 }
 
-.archive-search-modal-filter-row.is-primary .archive-search-modal-joiner {
-    visibility: hidden;
+.archive-search-modal-filter-prefix {
+    display: grid;
+    gap: 0.16rem;
+    align-items: center;
 }
 
-.archive-search-modal-field input,
-.archive-search-modal-joiner {
+.archive-search-modal-field-label,
+.archive-search-modal-scope legend {
+    margin: 0;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.archive-search-modal-joiner-group {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    border: 0;
+    padding: 0;
+    margin: 0;
+}
+
+.archive-search-modal-joiner-option,
+.archive-search-modal-scope-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.28rem;
+    margin: 0;
+    font-size: 0.82rem;
+}
+
+.archive-search-modal-joiner-option input,
+.archive-search-modal-scope-option input {
+    width: auto;
+    margin: 0;
+}
+
+.archive-search-modal-filter-row.is-primary .archive-search-modal-joiner-group {
+    display: none;
+}
+
+.archive-search-modal-filter-row:not(.is-primary) .archive-search-modal-field-label {
+    display: none;
+}
+
+.archive-search-modal-field input {
     width: 100%;
+}
+
+.archive-search-modal-row-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.16rem;
 }
 
 .archive-search-modal-row-add,
@@ -1491,6 +1541,16 @@
     display: inline-grid !important;
     visibility: hidden;
     pointer-events: none;
+}
+
+.archive-search-modal-scope {
+    gap: 0.35rem;
+}
+
+.archive-search-modal-scope-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.9rem;
 }
 
 .archive-search-modal-row-remove[hidden] {

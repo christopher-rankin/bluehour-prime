@@ -872,6 +872,7 @@ class ExampleTest extends TestCase
 
         $this->assertStringContainsString('Search Archives...', $html);
         $this->assertStringContainsString('name="title"', $html);
+        $this->assertStringContainsString('data-archive-visibility=', $html);
         $this->assertStringContainsString('data-archive-active-searches', $html);
         $this->assertStringContainsString('data-archive-search-clear="title"', $html);
         $this->assertStringContainsString('data-archive-search-pill-label', $html);
@@ -880,6 +881,12 @@ class ExampleTest extends TestCase
         $this->assertStringContainsString('data-archive-search-add-row', $html);
         $this->assertStringContainsString('data-archive-search-close', $html);
         $this->assertStringContainsString('data-archive-search-joiner', $html);
+        $this->assertStringContainsString('Archive Title', $html);
+        $this->assertStringContainsString('Search Scope', $html);
+        $this->assertStringContainsString('data-archive-search-scope', $html);
+        $this->assertStringContainsString('>All<', $html);
+        $this->assertStringContainsString('>Public<', $html);
+        $this->assertStringContainsString('>Private<', $html);
         $this->assertStringContainsString('Remove title filter', $html);
         $this->assertStringContainsString('Add title filter', $html);
         $this->assertStringNotContainsString('Add title filter</button>', $html);
