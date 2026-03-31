@@ -71,8 +71,8 @@
                         </template>
                     </div>
                 </div>
-                <fieldset class="archive-search-modal-field archive-search-modal-scope" data-archive-search-scope-field>
-                    <legend>Search Scope</legend>
+                <div class="archive-search-modal-field archive-search-modal-scope" data-archive-search-scope-field>
+                    <span class="archive-search-modal-scope-label">Search Scope</span>
                     <div class="archive-search-modal-scope-options">
                         <label class="archive-search-modal-scope-option">
                             <input type="radio" name="archive-search-scope" value="all" data-archive-search-scope checked>
@@ -87,7 +87,7 @@
                             <span>Private</span>
                         </label>
                     </div>
-                </fieldset>
+                </div>
                 <div class="archive-search-modal-actions">
                     <button type="submit" class="archive-search-modal-submit">Search</button>
                     <button type="button" class="archive-search-modal-cancel" data-archive-search-cancel>Cancel</button>
