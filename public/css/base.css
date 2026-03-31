@@ -1873,9 +1873,13 @@ body.is-dashboard-edit-mode .content-shell {
 
 .dash-widget-gear[data-widget-settings-button][aria-expanded="true"],
 .dash-widget-gear[data-archive-selector-search-open][aria-expanded="true"] {
-    background: var(--ink);
-    border-color: color-mix(in srgb, var(--ink) 74%, black 26%);
-    color: color-mix(in srgb, var(--page-bg) 82%, white 18%);
+    background: var(--widget-settings-title-color, color-mix(in srgb, var(--ink) 90%, var(--link) 10%));
+    border-color: color-mix(
+        in srgb,
+        var(--widget-settings-title-color, color-mix(in srgb, var(--ink) 90%, var(--link) 10%)) 76%,
+        black 24%
+    );
+    color: color-mix(in srgb, var(--card) 86%, black 14%);
 }
 
 .dash-widget-gear[data-widget-copy-button] {
@@ -1938,6 +1942,7 @@ body.is-dashboard-edit-mode .content-shell {
 }
 
 .widget-settings-popover {
+    --widget-settings-title-color: color-mix(in srgb, var(--ink) 90%, var(--link) 10%);
     position: fixed;
     z-index: 60;
     width: min(240px, calc(100vw - 24px));
@@ -1950,7 +1955,7 @@ body.is-dashboard-edit-mode .content-shell {
 
 .widget-settings-popover-header {
     display: flex;
-    align-items: flex-start;
+    align-items: flex-end;
     justify-content: space-between;
     gap: 0.5rem;
     margin-bottom: 0.3rem;
@@ -1991,6 +1996,7 @@ body.is-dashboard-edit-mode .content-shell {
     margin: 0;
     font-size: 0.88rem;
     font-weight: 700;
+    color: var(--widget-settings-title-color);
 }
 
 .widget-settings-popover-close {

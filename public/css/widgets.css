@@ -1383,6 +1383,7 @@
 }
 
 .archive-search-modal-card {
+    --widget-settings-title-color: color-mix(in srgb, var(--ink) 90%, var(--link) 10%);
     width: min(520px, calc(100% - 2rem));
     display: grid;
     gap: 0.8rem;
@@ -1393,8 +1394,40 @@
     box-shadow: 0 24px 48px rgb(var(--shadow-rgb, 5 4 16) / 0.38);
 }
 
+.archive-search-modal-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
 .archive-search-modal-title {
     margin: 0;
+    color: var(--widget-settings-title-color);
+}
+
+.archive-search-modal-close {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 1.9rem;
+    block-size: 1.9rem;
+    min-width: 1.9rem;
+    min-height: 1.9rem;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--border) 74%, black 26%);
+    border-radius: 0.55rem;
+    background: color-mix(in srgb, var(--card) 82%, black 18%);
+    color: var(--ink);
+    font-size: 1rem;
+    line-height: 1;
+    transition:
+        background 220ms ease,
+        border-color 220ms ease,
+        color 220ms ease;
+}
+
+.archive-search-modal-close:hover {
+    background: color-mix(in srgb, var(--card) 68%, black 32%);
 }
 
 .archive-search-modal-field {

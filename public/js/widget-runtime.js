@@ -431,6 +431,7 @@
             this.searchClearButton = this.widgetFrame?.querySelector('[data-archive-selector-search-clear]') || null;
             this.searchModal = this.element.querySelector('[data-archive-search-modal]');
             this.searchForm = this.element.querySelector('[data-archive-search-form]');
+            this.searchCloseButton = this.element.querySelector('[data-archive-search-close]');
             this.searchTitleRows = this.element.querySelector('[data-archive-search-title-rows]');
             this.searchTitleRowTemplate = this.element.querySelector('[data-archive-search-title-row-template]');
             this.searchCancelButton = this.element.querySelector('[data-archive-search-cancel]');
@@ -456,6 +457,10 @@
             });
 
             this.searchCancelButton?.addEventListener('click', () => {
+                this.closeSearchModal(true);
+            });
+
+            this.searchCloseButton?.addEventListener('click', () => {
                 this.closeSearchModal(true);
             });
 
@@ -585,6 +590,7 @@
             if (!this.searchModal || !document.body.contains(this.searchModal)) {
                 this.searchModal = this.element.querySelector('[data-archive-search-modal]');
                 this.searchForm = this.searchModal?.querySelector('[data-archive-search-form]') || null;
+                this.searchCloseButton = this.searchModal?.querySelector('[data-archive-search-close]') || null;
                 this.searchTitleRows = this.searchModal?.querySelector('[data-archive-search-title-rows]') || null;
                 this.searchTitleRowTemplate = this.searchModal?.querySelector('[data-archive-search-title-row-template]') || null;
                 this.searchCancelButton = this.searchModal?.querySelector('[data-archive-search-cancel]') || null;

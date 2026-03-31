@@ -878,6 +878,7 @@ class ExampleTest extends TestCase
         $this->assertStringContainsString('data-archive-search-title-rows', $html);
         $this->assertStringContainsString('data-archive-search-title-row-template', $html);
         $this->assertStringContainsString('data-archive-search-add-row', $html);
+        $this->assertStringContainsString('data-archive-search-close', $html);
         $this->assertStringContainsString('data-archive-search-joiner', $html);
         $this->assertStringContainsString('Remove title filter', $html);
         $this->assertStringContainsString('Add title filter', $html);

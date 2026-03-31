@@ -39,7 +39,10 @@
 
         <div class="archive-search-modal" data-archive-search-modal hidden>
             <form class="archive-search-modal-card" data-archive-search-form role="dialog" aria-modal="true" aria-label="Search Archives">
-                <h3 class="archive-search-modal-title">Search Archives...</h3>
+                <div class="archive-search-modal-header">
+                    <h3 class="archive-search-modal-title">Search Archives...</h3>
+                    <button type="button" class="archive-search-modal-close" data-archive-search-close aria-label="Close archive search" title="Close archive search">&times;</button>
+                </div>
                 <label class="archive-search-modal-field">
                     <span>Title</span>
                     <div class="archive-search-modal-filter-builder">
