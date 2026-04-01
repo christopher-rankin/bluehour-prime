@@ -1024,7 +1024,7 @@
         }
 
         pageWidgetRuntime.contextStore.subscribe([], function () {
-            if (!activeWorkspaceId || !workspaceContextSaveUrl) {
+            if (!workspaceContextSaveUrl) {
                 return;
             }
 
@@ -1373,7 +1373,7 @@
     }
 
     function persistActiveWorkspaceContext() {
-        if (!workspaceContextSaveUrl || !activeWorkspaceId) {
+        if (!workspaceContextSaveUrl) {
             return Promise.resolve();
         }
 

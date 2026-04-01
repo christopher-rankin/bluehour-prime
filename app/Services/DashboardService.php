@@ -905,6 +905,10 @@ class DashboardService
             return [];
         }
 
+        if (is_array($context['pageContext'] ?? null) && count($context['pageContext']) > 0) {
+            return $this->normalizedPageContext($user, $pageKey, $context['pageContext'], $workspace);
+        }
+
         if ($workspace && is_array($workspace->context_json)) {
             return $this->normalizedPageContext($user, $pageKey, $workspace->context_json, $workspace);
         }
@@ -935,6 +939,10 @@ class DashboardService
                     'lensModel' => [],
                     'tags' => [],
                 ],
+            ],
+            'archiveSearch' => [
+                'titleFilters' => [],
+                'scope' => 'all',
             ],
             'view' => [
                 'sortBy' => 'date_uploaded',
@@ -995,6 +1003,10 @@ class DashboardService
                     'lensModel' => [],
                     'tags' => [],
                 ],
+            ],
+            'archiveSearch' => [
+                'titleFilters' => [],
+                'scope' => 'all',
             ],
             'view' => [
                 'sortBy' => 'date_uploaded',

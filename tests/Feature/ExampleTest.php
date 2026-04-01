@@ -854,6 +854,75 @@ class ExampleTest extends TestCase
         $this->assertStringContainsString('selected-image-3.jpg', $html);
         $this->assertStringNotContainsString('other-image.jpg', $html);
         $this->assertStringContainsString('data-grid-has-more="false"', $html);
+        $this->assertStringContainsString('managed-image-card-glyphs', $html);
+        $this->assertStringContainsString('Copy to other archives', $html);
+        $this->assertStringNotContainsString('Manage Archive Entries', $html);
+    }
+
+    public function test_my_images_page_restores_temporary_context_from_session_cache(): void
+    {
+        $user = User::factory()->create();
+        $gallery = Gallery::create([
+            'title' => 'Restored Archive',
+            'slug' => 'restored-archive',
+            'description' => 'Restored archive',
+            'visibility' => 'restricted',
+            'owner_user_id' => $user->id,
+        ]);
+
+        $response = $this->actingAs($user)
+            ->withSession([
+                'library.my-images.temporary-context' => [
+                    'expires_at' => now()->addMinutes(5)->toIso8601String(),
+                    'context' => [
+                        'selection' => [
+                            'archiveId' => $gallery->id,
+                            'imageId' => 12,
+                            'imageIds' => [12],
+                        ],
+                        'archiveSearch' => [
+                            'titleFilters' => [
+                                ['joiner' => 'and', 'value' => 'test'],
+                            ],
+                            'scope' => 'private',
+                        ],
+                    ],
+                ],
+            ])
+            ->get(route('library.index'));
+
+        $response->assertOk();
+        $response->assertSee('"archiveId":'.$gallery->id, false);
+        $response->assertSee('"imageId":12', false);
+        $response->assertSee('"titleFilters":[{"joiner":"and","value":"test"}]', false);
+        $response->assertSee('"scope":"private"', false);
+    }
+
+    public function test_my_images_context_update_endpoint_saves_temporary_context_without_active_workspace(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->putJson(route('library.workspaces.context'), [
+            'context' => [
+                'selection' => [
+                    'archiveId' => 9,
+                    'imageId' => 13,
+                    'imageIds' => [13],
+                ],
+                'archiveSearch' => [
+                    'titleFilters' => [
+                        ['joiner' => 'and', 'value' => 'geneva'],
+                    ],
+                    'scope' => 'public',
+                ],
+            ],
+        ]);
+
+        $response->assertOk();
+        $response->assertJsonPath('saved', true);
+        $response->assertJsonPath('workspace_saved', false);
+        $this->assertSame(9, session('library.my-images.temporary-context.context.selection.archiveId'));
+        $this->assertSame('geneva', session('library.my-images.temporary-context.context.archiveSearch.titleFilters.0.value'));
     }
 
     public function test_archive_selector_widget_uses_search_modal_instead_of_inline_filter(): void

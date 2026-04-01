@@ -8,11 +8,16 @@ use App\Models\Image;
 use App\Services\ArchiveStatsService;
 use App\Services\DashboardService;
 use App\Services\RecycleBinService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class LibraryController extends Controller
 {
+    private const TEMPORARY_MY_IMAGES_CONTEXT_SESSION_KEY = 'library.my-images.temporary-context';
+
+    private const TEMPORARY_MY_IMAGES_CONTEXT_TTL_SECONDS = 300;
+
     public function __construct(
         private readonly ArchiveStatsService $archiveStatsService,
         private readonly DashboardService $dashboardService,
@@ -24,6 +29,7 @@ class LibraryController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
+        $temporaryPageContext = $this->temporaryMyImagesContext($request);
         $imageSearch = $this->dashboardService->buildImageSearchPayload($user, [
             'gallery_id' => $request->query('search_gallery_id'),
             'gallery_uuid_v7' => $request->query('search_gallery_uuid_v7'),
@@ -34,6 +40,7 @@ class LibraryController extends Controller
             'archiveStats' => $this->archiveStatsService->forUser($user),
             ...$this->dashboardService->dashboardViewData($user, DashboardService::PAGE_MY_IMAGES, [
                 'imageSearch' => $imageSearch,
+                'pageContext' => $temporaryPageContext,
             ]),
         ]);
     }
@@ -263,12 +270,53 @@ class LibraryController extends Controller
             'context' => ['required', 'array'],
         ]);
 
+        $context = (array) $data['context'];
+        $this->storeTemporaryMyImagesContext($request, $context);
+
         return response()->json([
-            'saved' => $this->dashboardService->updateActiveWorkspaceContext(
+            'saved' => true,
+            'workspace_saved' => $this->dashboardService->updateActiveWorkspaceContext(
                 $user,
                 DashboardService::PAGE_MY_IMAGES,
-                (array) $data['context']
+                $context
             ),
+        ]);
+    }
+
+    private function temporaryMyImagesContext(Request $request): array
+    {
+        $payload = $request->session()->get(self::TEMPORARY_MY_IMAGES_CONTEXT_SESSION_KEY);
+        if (! is_array($payload)) {
+            return [];
+        }
+
+        $expiresAt = $payload['expires_at'] ?? null;
+        $context = $payload['context'] ?? null;
+        if (! is_string($expiresAt) || ! is_array($context)) {
+            $request->session()->forget(self::TEMPORARY_MY_IMAGES_CONTEXT_SESSION_KEY);
+            return [];
+        }
+
+        try {
+            $resolvedExpiry = Carbon::parse($expiresAt);
+        } catch (\Throwable) {
+            $request->session()->forget(self::TEMPORARY_MY_IMAGES_CONTEXT_SESSION_KEY);
+            return [];
+        }
+
+        if ($resolvedExpiry->isPast()) {
+            $request->session()->forget(self::TEMPORARY_MY_IMAGES_CONTEXT_SESSION_KEY);
+            return [];
+        }
+
+        return $context;
+    }
+
+    private function storeTemporaryMyImagesContext(Request $request, array $context): void
+    {
+        $request->session()->put(self::TEMPORARY_MY_IMAGES_CONTEXT_SESSION_KEY, [
+            'expires_at' => now()->addSeconds(self::TEMPORARY_MY_IMAGES_CONTEXT_TTL_SECONDS)->toIso8601String(),
+            'context' => $context,
         ]);
     }
 

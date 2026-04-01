@@ -461,8 +461,8 @@
     class ArchiveSelectorWidget extends WidgetContract {
         contract() {
             return {
-                consumedContextPaths: ['selection.archiveId'],
-                producedContextPaths: ['selection.archiveId', 'selection.imageId', 'selection.imageIds', 'search.archiveId'],
+                consumedContextPaths: ['selection.archiveId', 'archiveSearch.titleFilters', 'archiveSearch.scope'],
+                producedContextPaths: ['selection.archiveId', 'selection.imageId', 'selection.imageIds', 'search.archiveId', 'archiveSearch.titleFilters', 'archiveSearch.scope'],
                 emittedEvents: ['archive.selected', 'archive.cleared'],
                 subscribedEvents: ['images.refreshed'],
             };
@@ -727,7 +727,7 @@
         }
 
         activeArchiveTitleFilters() {
-            return this.sanitizeArchiveTitleFilters(this.localState.searchTitleFilters);
+            return this.sanitizeArchiveTitleFilters(this.readContext('archiveSearch.titleFilters'));
         }
 
         normalizeArchiveSearchScope(scope) {
@@ -735,7 +735,7 @@
         }
 
         activeArchiveSearchScope() {
-            return this.normalizeArchiveSearchScope(this.localState.searchScope);
+            return this.normalizeArchiveSearchScope(this.readContext('archiveSearch.scope'));
         }
 
         archiveMatchesSearch(archiveTitle, archiveVisibility, titleFilters, searchScope) {
@@ -791,8 +791,10 @@
 
         clearArchiveSearchField(fieldName, filterIndex) {
             if (fieldName === 'scope') {
-                this.setLocalState({
-                    searchScope: 'all',
+                this.patchContext({
+                    archiveSearch: {
+                        scope: 'all',
+                    },
                 });
                 this.syncArchiveSelectionForFilters(this.activeArchiveTitleFilters(), 'all');
                 return;
@@ -806,17 +808,21 @@
                 return index !== filterIndex;
             });
 
-            this.setLocalState({
-                searchTitleFilters: nextFilters,
+            this.patchContext({
+                archiveSearch: {
+                    titleFilters: nextFilters,
+                },
             });
 
             this.syncArchiveSelectionForFilters(nextFilters, this.activeArchiveSearchScope());
         }
 
         clearAllArchiveSearchFilters() {
-            this.setLocalState({
-                searchTitleFilters: [],
-                searchScope: 'all',
+            this.patchContext({
+                archiveSearch: {
+                    titleFilters: [],
+                    scope: 'all',
+                },
             });
 
             this.syncArchiveSelectionForFilters([], 'all');
@@ -1199,9 +1205,11 @@
             const titleFilters = this.readTitleSearchFiltersFromModal();
             const searchScope = this.readSearchScopeFromModal();
 
-            this.setLocalState({
-                searchTitleFilters: titleFilters,
-                searchScope: searchScope,
+            this.patchContext({
+                archiveSearch: {
+                    titleFilters: titleFilters,
+                    scope: searchScope,
+                },
             });
             this.closeSearchModal(true);
             this.syncArchiveSelectionForFilters(titleFilters, searchScope);
@@ -1922,6 +1930,7 @@
                     archivesById.set(archiveId, {
                         id: archiveId,
                         title: item.dataset.archiveTitle || '',
+                        visibility: item.dataset.archiveVisibility || '',
                     });
                 });
             });
