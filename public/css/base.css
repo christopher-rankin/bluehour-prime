@@ -1734,6 +1734,15 @@ body.is-dashboard-edit-mode .content-shell {
         var(--widget-border-glow-shadow);
 }
 
+.dash-widget[data-widget-transparent="true"] {
+    background: transparent;
+}
+
+.dash-widget[data-widget-transparent="true"] .dash-widget-header,
+.dash-widget[data-widget-transparent="true"] .dash-widget-body {
+    background: transparent;
+}
+
 .dash-widget.is-dash-active {
     z-index: 5;
     box-shadow:

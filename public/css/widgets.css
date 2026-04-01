@@ -1623,7 +1623,7 @@
 .dash-widget[data-widget-type="my_images_grid"] .managed-image-card {
     display: grid;
     align-content: start;
-    gap: 0.11rem;
+    gap: 0.14rem;
     padding: var(--image-selector-card-padding);
     box-shadow: none;
 }
@@ -1632,17 +1632,17 @@
     display: flex;
     align-items: center;
     gap: 0.16rem;
-    min-height: 1.5rem;
-    margin-top: -0.38rem;
+    min-height: 1.75rem;
+    margin-top: 5px;
 }
 
 .dash-widget[data-widget-type="my_images_grid"] .managed-image-card-glyph {
     display: inline-grid;
     place-items: center;
-    inline-size: 1.5rem;
-    block-size: 1.5rem;
-    min-width: 1.5rem;
-    min-height: 1.5rem;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    min-width: 1.75rem;
+    min-height: 1.75rem;
     padding: 0;
     border: 1px solid color-mix(in srgb, var(--border) 74%, black 26%);
     border-radius: calc(var(--box-radius-sm) - 2px);
@@ -1671,8 +1671,8 @@
 }
 
 .dash-widget[data-widget-type="my_images_grid"] .managed-image-card-glyph-icon {
-    inline-size: 0.94rem;
-    block-size: 0.94rem;
+    inline-size: 1.04rem;
+    block-size: 1.04rem;
     fill: none;
     stroke: currentColor;
     stroke-width: 1.8;
@@ -1687,10 +1687,10 @@
 
 .dash-widget[data-widget-type="my_images_grid"] .managed-image-card-title {
     min-width: 0;
-    font-size: 1rem;
-    font-weight: 600;
+    font-size: inherit;
+    font-weight: 700;
     line-height: 1.25;
-    margin-top: -0.3rem;
+    margin-top: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

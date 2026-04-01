@@ -1301,6 +1301,7 @@ class ExampleTest extends TestCase
             'style_slug' => 'archive-contact-sheet',
             'settings' => [
                 'card_size' => 'l',
+                'transparent_background' => true,
                 'show_shadow' => true,
             ],
         ]);
@@ -1308,6 +1309,7 @@ class ExampleTest extends TestCase
         $response->assertOk();
         $response->assertJsonPath('preference.style_slug', 'archive-contact-sheet');
         $response->assertJsonPath('preference.settings.card_size', 'l');
+        $response->assertJsonPath('preference.settings.transparent_background', true);
         $response->assertJsonPath('preference.settings.show_shadow', true);
 
         $this->assertDatabaseHas('home_widget_preferences', [
@@ -1331,6 +1333,7 @@ class ExampleTest extends TestCase
             'style_slug' => 'landscape-4x3',
             'settings' => [
                 'card_size' => 's',
+                'transparent_background' => true,
                 'show_shadow' => false,
             ],
         ]);
@@ -1338,6 +1341,7 @@ class ExampleTest extends TestCase
         $response->assertOk();
         $response->assertJsonPath('preference.style_slug', 'landscape-4x3');
         $response->assertJsonPath('preference.settings.card_size', 's');
+        $response->assertJsonPath('preference.settings.transparent_background', true);
         $response->assertJsonPath('preference.settings.show_shadow', false);
 
         $this->assertDatabaseHas('home_widget_preferences', [
@@ -1983,11 +1987,13 @@ class ExampleTest extends TestCase
 
         $response = $this->actingAs($user)->putJson(route('home.widget.settings', ['widgetId' => 'quick_upload-1']), [
             'settings' => [
+                'transparent_background' => true,
                 'show_shadow' => true,
             ],
         ]);
 
         $response->assertOk();
+        $response->assertJsonPath('preference.settings.transparent_background', true);
         $response->assertJsonPath('preference.settings.show_shadow', true);
 
         $preference = HomeWidgetPreference::query()
@@ -1995,6 +2001,7 @@ class ExampleTest extends TestCase
             ->where('widget_id', 'quick_upload-1')
             ->firstOrFail();
 
+        $this->assertTrue((bool) ($preference->settings_json['transparent_background'] ?? false));
         $this->assertTrue((bool) ($preference->settings_json['show_shadow'] ?? false));
     }
 

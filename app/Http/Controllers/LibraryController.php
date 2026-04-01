@@ -170,6 +170,7 @@ class LibraryController extends Controller
             'settings.image_scope' => ['nullable', 'string', Rule::in($this->dashboardService->imageOfDaySources())],
             'settings.archive_source' => ['nullable', 'string', Rule::in($this->dashboardService->myArchivesSources())],
             'settings.card_size' => ['nullable', 'string', Rule::in(['s', 'm', 'l'])],
+            'settings.transparent_background' => ['nullable', 'boolean'],
             'settings.show_shadow' => ['nullable', 'boolean'],
         ]);
 

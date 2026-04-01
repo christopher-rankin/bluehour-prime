@@ -1808,6 +1808,7 @@
         widgetElement.dataset.cardSize = normalizedWidgetCardSize(preference.settings?.card_size);
         widgetElement.dataset.imagesAcross = String(imagesAcrossForWidget(widget));
         widgetElement.dataset.widgetShadow = preference.settings?.show_shadow ? 'true' : 'false';
+        widgetElement.dataset.widgetTransparent = preference.settings?.transparent_background ? 'true' : 'false';
     }
 
     function applyWidgetDraftPresentation(widgetId, draft) {
@@ -1826,6 +1827,7 @@
 
             widgetElement.dataset.cardSize = normalizedWidgetCardSize(draft.settings?.card_size);
             widgetElement.dataset.widgetShadow = draft.settings?.show_shadow === true ? 'true' : 'false';
+            widgetElement.dataset.widgetTransparent = draft.settings?.transparent_background === true ? 'true' : 'false';
         });
     }
 
@@ -1888,6 +1890,10 @@
         return true;
     }
 
+    function widgetSupportsImmediateTransparentApply(_widgetType) {
+        return true;
+    }
+
     function widgetSettingsConfig(widgetType) {
         if (widgetType === 'archive_viewer') {
             return {
@@ -1901,6 +1907,7 @@
                     imageScope: false,
                     archiveSource: false,
                     shadow: true,
+                    transparentBackground: true,
                 },
                 hasDeferredApply: true,
             };
@@ -1918,6 +1925,7 @@
                     imageScope: false,
                     archiveSource: false,
                     shadow: true,
+                    transparentBackground: true,
                 },
                 hasDeferredApply: false,
             };
@@ -1935,6 +1943,7 @@
                     imageScope: false,
                     archiveSource: false,
                     shadow: true,
+                    transparentBackground: true,
                 },
                 hasDeferredApply: false,
             };
@@ -1952,6 +1961,7 @@
                     imageScope: true,
                     archiveSource: false,
                     shadow: true,
+                    transparentBackground: true,
                 },
                 hasDeferredApply: false,
             };
@@ -1969,6 +1979,7 @@
                     imageScope: false,
                     archiveSource: true,
                     shadow: true,
+                    transparentBackground: true,
                 },
                 hasDeferredApply: false,
             };
@@ -1986,6 +1997,7 @@
                     imageScope: false,
                     archiveSource: false,
                     shadow: true,
+                    transparentBackground: true,
                 },
                 hasDeferredApply: false,
             };
@@ -2003,6 +2015,7 @@
                     imageScope: false,
                     archiveSource: false,
                     shadow: true,
+                    transparentBackground: true,
                 },
                 hasDeferredApply: false,
             };
@@ -2019,6 +2032,7 @@
                 imageScope: false,
                 archiveSource: false,
                 shadow: true,
+                transparentBackground: true,
             },
             hasDeferredApply: false,
         };
@@ -2031,6 +2045,10 @@
     }
 
     function normalizedWidgetShadowSetting(value) {
+        return value === true || value === 'true' || value === 1 || value === '1';
+    }
+
+    function normalizedWidgetTransparentBackgroundSetting(value) {
         return value === true || value === 'true' || value === 1 || value === '1';
     }
 
@@ -2050,6 +2068,7 @@
             custom_title: customTitle,
             card_size: normalizedWidgetCardSize(settings?.card_size),
             show_shadow: normalizedWidgetShadowSetting(settings?.show_shadow),
+            transparent_background: normalizedWidgetTransparentBackgroundSetting(settings?.transparent_background),
         };
     }
 
@@ -2060,6 +2079,7 @@
             recent_days: [1, 3, 7, 14].includes(recentDays) ? recentDays : 7,
             card_size: normalizedWidgetCardSize(settings?.card_size),
             show_shadow: normalizedWidgetShadowSetting(settings?.show_shadow),
+            transparent_background: normalizedWidgetTransparentBackgroundSetting(settings?.transparent_background),
         };
     }
 
@@ -2078,6 +2098,7 @@
             image_scope: scope === 'shared' || scope === 'all' ? scope : 'owned',
             card_size: normalizedWidgetCardSize(settings?.card_size),
             show_shadow: normalizedWidgetShadowSetting(settings?.show_shadow),
+            transparent_background: normalizedWidgetTransparentBackgroundSetting(settings?.transparent_background),
         };
     }
 
@@ -2086,6 +2107,7 @@
             archive_source: settings?.archive_source === 'public' ? 'public' : 'private',
             card_size: normalizedWidgetCardSize(settings?.card_size),
             show_shadow: normalizedWidgetShadowSetting(settings?.show_shadow),
+            transparent_background: normalizedWidgetTransparentBackgroundSetting(settings?.transparent_background),
         };
     }
 
@@ -2109,6 +2131,7 @@
         return {
             card_size: normalizedWidgetCardSize(settings?.card_size),
             show_shadow: normalizedWidgetShadowSetting(settings?.show_shadow),
+            transparent_background: normalizedWidgetTransparentBackgroundSetting(settings?.transparent_background),
         };
     }
 
@@ -3927,6 +3950,7 @@
         const recentDaysField = popover.querySelector('[data-widget-settings-recent-days-field]');
         const imageScopeField = popover.querySelector('[data-widget-settings-image-scope-field]');
         const archiveSourceField = popover.querySelector('[data-widget-settings-archive-source-field]');
+        const transparentBackgroundField = popover.querySelector('[data-widget-settings-transparent-background-field]');
         const shadowField = popover.querySelector('[data-widget-settings-shadow-field]');
         const actions = popover.querySelector('[data-widget-settings-actions]');
 
@@ -3969,6 +3993,11 @@
         if (archiveSourceField) {
             archiveSourceField.hidden = !config.fields.archiveSource;
             archiveSourceField.style.display = config.fields.archiveSource ? '' : 'none';
+        }
+
+        if (transparentBackgroundField) {
+            transparentBackgroundField.hidden = !config.fields.transparentBackground;
+            transparentBackgroundField.style.display = config.fields.transparentBackground ? '' : 'none';
         }
 
         if (shadowField) {
@@ -4035,6 +4064,8 @@
         const imageScopeSelect = popover.querySelector('[data-widget-settings-image-scope]');
         const archiveSourceField = popover.querySelector('[data-widget-settings-archive-source-field]');
         const archiveSourceSelect = popover.querySelector('[data-widget-settings-archive-source]');
+        const transparentBackgroundField = popover.querySelector('[data-widget-settings-transparent-background-field]');
+        const transparentBackgroundInput = popover.querySelector('[data-widget-settings-transparent-background]');
         const shadowField = popover.querySelector('[data-widget-settings-shadow-field]');
         const shadowInput = popover.querySelector('[data-widget-settings-shadow]');
         const saveButton = popover.querySelector('[data-widget-settings-save]');
@@ -4050,6 +4081,14 @@
 
         if (styleField && cardSizeField && styleField.parentNode === popover && cardSizeField.parentNode === popover) {
             popover.insertBefore(styleField, cardSizeField);
+        }
+        if (
+            transparentBackgroundField
+            && shadowField
+            && transparentBackgroundField.parentNode === popover
+            && shadowField.parentNode === popover
+        ) {
+            popover.insertBefore(transparentBackgroundField, shadowField);
         }
 
         styleSelect.innerHTML = '';
@@ -4067,6 +4106,11 @@
         if (cardSizeSelect) {
             cardSizeSelect.value = normalizedWidgetCardSize(preference.settings?.card_size);
             cardSizeSelect.disabled = !config.fields.cardSize;
+        }
+
+        if (transparentBackgroundInput) {
+            transparentBackgroundInput.checked = Boolean(preference.settings?.transparent_background);
+            transparentBackgroundInput.disabled = !config.fields.transparentBackground;
         }
 
         if (archiveSelect) {
@@ -4139,6 +4183,11 @@
         if (archiveSourceField) {
             archiveSourceField.hidden = !config.fields.archiveSource;
             archiveSourceField.style.display = config.fields.archiveSource ? '' : 'none';
+        }
+
+        if (transparentBackgroundField) {
+            transparentBackgroundField.hidden = !config.fields.transparentBackground;
+            transparentBackgroundField.style.display = config.fields.transparentBackground ? '' : 'none';
         }
 
         if (shadowInput) {
@@ -4355,6 +4404,20 @@
         });
         archiveSourceLabel.appendChild(archiveSourceSelect);
 
+        const transparentBackgroundLabel = document.createElement('label');
+        transparentBackgroundLabel.className = 'widget-settings-popover-field widget-settings-popover-check';
+        transparentBackgroundLabel.dataset.widgetSettingsTransparentBackgroundField = '';
+        transparentBackgroundLabel.hidden = true;
+
+        const transparentBackgroundInput = document.createElement('input');
+        transparentBackgroundInput.type = 'checkbox';
+        transparentBackgroundInput.dataset.widgetSettingsTransparentBackground = '';
+
+        const transparentBackgroundText = document.createElement('span');
+        transparentBackgroundText.textContent = 'Transparent background';
+
+        transparentBackgroundLabel.append(transparentBackgroundInput, transparentBackgroundText);
+
         const shadowLabel = document.createElement('label');
         shadowLabel.className = 'widget-settings-popover-field widget-settings-popover-check';
         shadowLabel.dataset.widgetSettingsShadowField = '';
@@ -4394,6 +4457,7 @@
             recentDaysField,
             imageScopeLabel,
             archiveSourceLabel,
+            transparentBackgroundLabel,
             shadowLabel,
             status,
             actions
@@ -4449,6 +4513,12 @@
         archiveSourceSelect.addEventListener('change', function () {
             syncWidgetSettingsSaveState(popover);
             queueImmediateWidgetSettingsSave(popover, 'archive_source');
+        });
+
+        transparentBackgroundInput.addEventListener('change', function () {
+            syncWidgetSettingsSaveState(popover);
+            applyWidgetDraftPresentation(popover.dataset.widgetId || '', currentWidgetSettingsDraft(popover));
+            queueImmediateWidgetSettingsSave(popover, 'transparent_background');
         });
 
         shadowInput.addEventListener('change', function () {
@@ -4560,11 +4630,13 @@
         const recentDaysInput = popover.querySelector('[data-widget-settings-recent-days]:checked');
         const imageScopeSelect = popover.querySelector('[data-widget-settings-image-scope]');
         const archiveSourceSelect = popover.querySelector('[data-widget-settings-archive-source]');
+        const transparentBackgroundInput = popover.querySelector('[data-widget-settings-transparent-background]');
         const shadowInput = popover.querySelector('[data-widget-settings-shadow]');
         const draft = {
             style_slug: styleSelect?.value || defaultStyleSlugForWidgetType(widgetType) || '',
             settings: {
                 card_size: normalizedWidgetCardSize(cardSizeSelect?.value),
+                transparent_background: transparentBackgroundInput?.checked === true,
                 show_shadow: shadowInput?.checked === true,
             },
         };
@@ -4615,6 +4687,7 @@
             style_slug: currentDraft.style_slug || null,
             settings: {
                 card_size: normalizedWidgetCardSize(currentDraft.settings?.card_size),
+                transparent_background: currentDraft.settings?.transparent_background === true,
                 show_shadow: currentDraft.settings?.show_shadow === true,
             },
         };
@@ -4652,6 +4725,7 @@
                 || (field === 'recent_days' && widgetSupportsImmediateRecentDaysApply(widgetType))
                 || (field === 'image_scope' && widgetSupportsImmediateImageScopeApply(widgetType))
                 || (field === 'archive_source' && widgetSupportsImmediateArchiveSourceApply(widgetType))
+                || (field === 'transparent_background' && widgetSupportsImmediateTransparentApply(widgetType))
                 || (field === 'show_shadow' && widgetSupportsImmediateShadowApply(widgetType))
             );
 
@@ -4700,6 +4774,7 @@
         const recentDaysInputs = popover.querySelectorAll('[data-widget-settings-recent-days]');
         const imageScopeSelect = popover.querySelector('[data-widget-settings-image-scope]');
         const archiveSourceSelect = popover.querySelector('[data-widget-settings-archive-source]');
+        const transparentBackgroundInput = popover.querySelector('[data-widget-settings-transparent-background]');
         const shadowInput = popover.querySelector('[data-widget-settings-shadow]');
         const status = popover.querySelector('[data-widget-settings-status]');
         const isDirty = widgetSettingsHasPendingApplyChanges(popover);
@@ -4734,6 +4809,9 @@
         if (archiveSourceSelect) {
             archiveSourceSelect.disabled = Boolean(isSaving) || !config.fields.archiveSource;
         }
+        if (transparentBackgroundInput) {
+            transparentBackgroundInput.disabled = Boolean(isSaving) || !config.fields.transparentBackground;
+        }
         if (shadowInput) {
             shadowInput.disabled = Boolean(isSaving) || !config.fields.shadow;
         }
@@ -4759,6 +4837,8 @@
         const imageScopeSelect = popover.querySelector('[data-widget-settings-image-scope]');
         const archiveSourceField = popover.querySelector('[data-widget-settings-archive-source-field]');
         const archiveSourceSelect = popover.querySelector('[data-widget-settings-archive-source]');
+        const transparentBackgroundField = popover.querySelector('[data-widget-settings-transparent-background-field]');
+        const transparentBackgroundInput = popover.querySelector('[data-widget-settings-transparent-background]');
         const shadowField = popover.querySelector('[data-widget-settings-shadow-field]');
         const shadowInput = popover.querySelector('[data-widget-settings-shadow]');
         const status = popover.querySelector('[data-widget-settings-status]');
@@ -4792,6 +4872,9 @@
                 requestPayload.settings.archive_source = normalizedMyArchivesSettings({
                     archive_source: archiveSourceSelect?.value,
                 }).archive_source;
+            }
+            if (transparentBackgroundField && transparentBackgroundField.hidden === false) {
+                requestPayload.settings.transparent_background = transparentBackgroundInput?.checked === true;
             }
             if (shadowField && shadowField.hidden === false) {
                 requestPayload.settings.show_shadow = shadowInput?.checked === true;
