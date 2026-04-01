@@ -17,9 +17,9 @@
     );
     --content-rail-bleed: 140px;
     --dashboard-card-min-width: 207px;
-    --widget-card-width-s: 180px;
-    --widget-card-width-m: 220px;
-    --widget-card-width-l: 280px;
+    --widget-card-width-s: 156px;
+    --widget-card-width-m: 190px;
+    --widget-card-width-l: 240px;
     --photo-thumb-landscape-height: 105px;
     --photo-thumb-4x3-width: calc(var(--photo-thumb-landscape-height) * 4 / 3);
     --photo-thumb-16x9-width: calc(var(--photo-thumb-landscape-height) * 16 / 9);

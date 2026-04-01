@@ -275,7 +275,7 @@
 }
 
 .dash-widget[data-widget-type="archive_updates"][data-card-style="archive-preview"] .gallery-update-grid {
-    grid-template-columns: repeat(auto-fill, minmax(calc(var(--photo-thumb-4x3-width) * var(--widget-card-scale)), calc(var(--photo-thumb-4x3-width) * var(--widget-card-scale))));
+    grid-template-columns: repeat(auto-fill, minmax(var(--widget-card-width), var(--widget-card-width)));
     gap: 0.55rem;
     justify-content: flex-start;
 }
@@ -647,7 +647,7 @@
 }
 
 .dash-widget[data-widget-type="recent_uploads"][data-card-style="image-only"] .recent-upload-grid {
-    grid-template-columns: repeat(auto-fill, minmax(calc(var(--photo-thumb-4x3-width) * var(--widget-card-scale)), calc(var(--photo-thumb-4x3-width) * var(--widget-card-scale))));
+    grid-template-columns: repeat(auto-fill, minmax(var(--widget-card-width), var(--widget-card-width)));
     gap: 0.55rem;
     justify-content: flex-start;
 }
@@ -901,7 +901,7 @@
 }
 
 .dash-widget[data-widget-type="archive_viewer"][data-card-style="image-only"] .archive-viewer-grid {
-    grid-template-columns: repeat(auto-fill, minmax(calc(var(--photo-thumb-4x3-width) * var(--widget-card-scale)), calc(var(--photo-thumb-4x3-width) * var(--widget-card-scale))));
+    grid-template-columns: repeat(auto-fill, minmax(var(--widget-card-width), var(--widget-card-width)));
     gap: 0.55rem;
     justify-content: flex-start;
 }
@@ -1049,17 +1049,17 @@
 
 /* Shared fixed-size media cards used by overlay title styles. */
 .dash-widget[data-card-style="landscape-4x3"] {
-    --widget-overlay-card-width: calc(var(--photo-thumb-4x3-width) * var(--widget-card-scale));
+    --widget-overlay-card-width: var(--widget-card-width);
     --widget-overlay-card-ratio: 4 / 3;
 }
 
 .dash-widget[data-card-style="landscape-9x16"] {
-    --widget-overlay-card-width: calc(var(--photo-thumb-16x9-width) * var(--widget-card-scale));
+    --widget-overlay-card-width: var(--widget-card-width);
     --widget-overlay-card-ratio: 16 / 9;
 }
 
 .dash-widget[data-card-style="portrait-3x4"] {
-    --widget-overlay-card-width: calc(var(--photo-thumb-3x4-width) * var(--widget-card-scale));
+    --widget-overlay-card-width: var(--widget-card-width);
     --widget-overlay-card-ratio: 3 / 4;
 }
 
@@ -1699,8 +1699,9 @@
 .dash-widget[data-widget-type="archive_selector"][data-card-style="landscape-4x3"] .archive-selector-list,
 .dash-widget[data-widget-type="archive_selector"][data-card-style="landscape-9x16"] .archive-selector-list,
 .dash-widget[data-widget-type="archive_selector"][data-card-style="portrait-3x4"] .archive-selector-list {
-    grid-template-columns: repeat(auto-fit, minmax(var(--archive-selector-grid-min-width), 1fr));
-    gap: 0.7rem;
+    grid-template-columns: repeat(auto-fill, minmax(var(--widget-overlay-card-width), var(--widget-overlay-card-width)));
+    gap: 0.65rem;
+    justify-content: flex-start;
 }
 
 .dash-widget[data-widget-type="archive_selector"][data-card-style="landscape-4x3"] .archive-selector-item,
@@ -1710,6 +1711,24 @@
     align-items: start;
     gap: 0.55rem;
     height: 100%;
+}
+
+.dash-widget[data-widget-type="archive_selector"][data-card-style="landscape-4x3"] .archive-selector-item,
+.dash-widget[data-widget-type="archive_selector"][data-card-style="landscape-9x16"] .archive-selector-item,
+.dash-widget[data-widget-type="archive_selector"][data-card-style="portrait-3x4"] .archive-selector-item {
+    padding: 0.85rem;
+}
+
+.dash-widget[data-widget-type="archive_selector"][data-card-style="landscape-4x3"][data-card-size="s"] .archive-selector-item,
+.dash-widget[data-widget-type="archive_selector"][data-card-style="landscape-9x16"][data-card-size="s"] .archive-selector-item,
+.dash-widget[data-widget-type="archive_selector"][data-card-style="portrait-3x4"][data-card-size="s"] .archive-selector-item {
+    padding: 0.7rem;
+}
+
+.dash-widget[data-widget-type="archive_selector"][data-card-style="landscape-4x3"][data-card-size="l"] .archive-selector-item,
+.dash-widget[data-widget-type="archive_selector"][data-card-style="landscape-9x16"][data-card-size="l"] .archive-selector-item,
+.dash-widget[data-widget-type="archive_selector"][data-card-style="portrait-3x4"][data-card-size="l"] .archive-selector-item {
+    padding: 1rem;
 }
 
 .dash-widget[data-widget-type="archive_selector"][data-card-style="landscape-4x3"] .archive-selector-thumb,
