@@ -1394,6 +1394,9 @@
                 }, {
                     userInitiated: true,
                 });
+                if (this.localState.isMaximized) {
+                    this.restoreWidget(false);
+                }
                 return;
             }
 
@@ -1408,6 +1411,9 @@
             }, {
                 userInitiated: true,
             });
+            if (this.localState.isMaximized) {
+                this.restoreWidget(false);
+            }
         }
 
         createImageGridResizeIcon(isRestore) {

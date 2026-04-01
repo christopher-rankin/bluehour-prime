@@ -4705,6 +4705,8 @@
                 if (activeWidgetSettingsRequest?.widgetId === widgetId) {
                     activeWidgetSettingsRequest = null;
                 }
+                const savedWidgetType = payload?.preference?.widget_type || widgetType;
+                const shouldRefreshMyImagesGridForContext = savedWidgetType === 'my_images_grid';
                 if (payload && payload.preference && payload.preference.widget_id) {
                     payload.preference.settings = normalizedWidgetSettingsForType(
                         payload.preference.widget_type,
@@ -4721,7 +4723,12 @@
                             w: 6,
                         });
                         const body = widgetElement.querySelector('.dash-widget-body');
-                        if (body && typeof payload.html === 'string' && body.innerHTML !== payload.html) {
+                        if (
+                            body
+                            && !shouldRefreshMyImagesGridForContext
+                            && typeof payload.html === 'string'
+                            && body.innerHTML !== payload.html
+                        ) {
                             body.innerHTML = payload.html;
                         }
                         const title = widgetElement.querySelector('.dash-widget-title');
@@ -4753,7 +4760,16 @@
                 if (status) {
                     status.textContent = '';
                 }
-                syncWidgetSettingsSaveState(popover, false);
+                const refreshPromise = shouldRefreshMyImagesGridForContext
+                    ? refreshWidgetInstancesByType(['my_images_grid'], {
+                        onlyWidgetIds: [widgetId],
+                        query: currentMyImagesGridQuery(),
+                    })
+                    : Promise.resolve();
+
+                return refreshPromise.then(function () {
+                    syncWidgetSettingsSaveState(popover, false);
+                });
             })
             .catch(function (error) {
                 if (error?.name === 'AbortError') {
