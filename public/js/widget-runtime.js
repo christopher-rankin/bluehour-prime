@@ -1771,6 +1771,11 @@
             const image = imageId !== null ? this.getResource('image', imageId) : null;
 
             if (!image) {
+                if (imageId && this.runtime.shouldDeferImageSelectionValidation()) {
+                    this.clearDisplay('Restoring previous image selection...');
+                    return;
+                }
+
                 this.clearDisplay(imageId
                     ? 'The selected image is no longer available on this page.'
                     : 'Select an image to inspect it here.');
@@ -1915,6 +1920,18 @@
             return null;
         }
 
+        shouldDeferImageSelectionValidation() {
+            const selectedArchiveId = this.contextStore.get('selection.archiveId');
+            if (selectedArchiveId === null || selectedArchiveId === undefined) {
+                return false;
+            }
+
+            const hasImageGrid = this.grid.querySelector('[data-page-widget="image-grid"]') !== null
+                || document.querySelector('.dashboard-widget-maximize-shell [data-page-widget="image-grid"]') !== null;
+
+            return hasImageGrid && this.resources.imagesById.size === 0;
+        }
+
         scanResources() {
             const archivesById = new Map();
             const imagesById = new Map();
@@ -2033,7 +2050,11 @@
                 didPatch = true;
             }
 
-            if (selectedImageId !== null && !this.resources.imagesById.has(Number(selectedImageId))) {
+            if (
+                selectedImageId !== null
+                && !this.resources.imagesById.has(Number(selectedImageId))
+                && !this.shouldDeferImageSelectionValidation()
+            ) {
                 this.contextStore.patch({
                     selection: {
                         imageId: null,
