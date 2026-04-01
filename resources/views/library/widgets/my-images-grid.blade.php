@@ -32,6 +32,7 @@
                     data-image-id="{{ $entry['image_id'] ?? $image->id }}"
                     data-image-uuid-v7="{{ $entry['image_uuid_v7'] ?? $image->uuid_v7_text }}"
                     data-image-title="{{ $image->original_filename }}"
+                    data-image-rename-url="{{ route('library.images.rename', $image) }}"
                     data-image-dimensions="{{ $dimensions }}"
                     data-image-owner="{{ $entry['owner_name'] ?? 'Unknown owner' }}"
                     data-image-uploaded-label="{{ $entry['uploaded_at_label'] ?? 'recently' }}"
@@ -74,11 +75,40 @@
                                 aria-label="Copy {{ $image->original_filename }} to other archives"
                             >
                                 <svg class="managed-image-card-glyph-icon" viewBox="0 0 24 24" aria-hidden="true">
-                                    <rect x="5" y="7" width="8" height="8" rx="1.4"></rect>
+                                    <rect x="5" y="5" width="8" height="12" rx="1.4"></rect>
                                     <path d="M9 11h10.2"></path>
                                     <path d="M16.2 8.2 19.2 11l-3 2.8"></path>
                                 </svg>
                             </a>
+                            @if (auth()->id() === (int) $image->owner_user_id)
+                                <button
+                                    type="button"
+                                    class="managed-image-card-glyph managed-image-card-glyph--rename"
+                                    data-image-rename
+                                    data-rename-url="{{ route('library.images.rename', $image) }}"
+                                    data-image-id="{{ $entry['image_id'] ?? $image->id }}"
+                                    data-filename="{{ $image->original_filename }}"
+                                    title="Rename image"
+                                    aria-label="Rename {{ $image->original_filename }}"
+                                >
+                                    <svg class="managed-image-card-glyph-icon" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M5 16.5V19h2.5l8.7-8.7-2.5-2.5-8.7 8.7Z"></path>
+                                        <path d="m12.9 6.9 2.5 2.5"></path>
+                                        <path d="M14.6 5.2a1.75 1.75 0 0 1 2.5 0l1.7 1.7a1.75 1.75 0 0 1 0 2.5l-.9.9-4.2-4.2.9-.9Z"></path>
+                                    </svg>
+                                </button>
+                                <button
+                                    type="button"
+                                    class="managed-image-card-glyph managed-image-card-glyph--delete"
+                                    data-image-delete
+                                    data-delete-url="{{ route('library.images.destroy', $image) }}"
+                                    data-filename="{{ $image->original_filename }}"
+                                    title="Move {{ $image->original_filename }} to the Recycle Bin"
+                                    aria-label="Move {{ $image->original_filename }} to the Recycle Bin"
+                                >
+                                    <span class="library-thumb-delete-icon library-thumb-delete-icon--classic managed-image-card-glyph-trash-icon" aria-hidden="true"></span>
+                                </button>
+                            @endif
                         </div>
                     </div>
                     <p class="managed-image-card-title" title="{{ $tooltip }}">{{ $image->original_filename }}</p>

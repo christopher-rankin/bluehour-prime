@@ -2837,6 +2837,247 @@
         });
     }
 
+    let managedImageRenameModal = null;
+    let managedImageRenameForm = null;
+    let managedImageRenameInput = null;
+    let managedImageRenameSaveButton = null;
+    let managedImageRenameCancelButton = null;
+    let managedImageRenameState = null;
+
+    function ensureManagedImageRenameModal() {
+        if (managedImageRenameModal && document.body.contains(managedImageRenameModal)) {
+            return managedImageRenameModal;
+        }
+
+        const modal = document.createElement('div');
+        modal.className = 'managed-image-rename-modal';
+        modal.hidden = true;
+        modal.setAttribute('data-managed-image-rename-modal', '');
+        modal.innerHTML = [
+            '<div class="managed-image-rename-modal-card" role="dialog" aria-modal="true" aria-labelledby="managed-image-rename-title">',
+            '  <h2 class="managed-image-rename-modal-title" id="managed-image-rename-title">Rename Image</h2>',
+            '  <form class="managed-image-rename-form" data-managed-image-rename-form>',
+            '    <label class="managed-image-rename-modal-field">',
+            '      <span class="managed-image-rename-modal-label">Image Name</span>',
+            '      <input class="managed-image-rename-modal-input" type="text" name="image_name" maxlength="255" required data-managed-image-rename-input>',
+            '    </label>',
+            '    <div class="managed-image-rename-modal-actions">',
+            '      <button type="submit" class="btn-link" data-managed-image-rename-save>Save</button>',
+            '      <button type="button" class="btn-link" data-managed-image-rename-cancel>Cancel</button>',
+            '    </div>',
+            '  </form>',
+            '</div>',
+        ].join('');
+
+        document.body.appendChild(modal);
+
+        managedImageRenameModal = modal;
+        managedImageRenameForm = modal.querySelector('[data-managed-image-rename-form]');
+        managedImageRenameInput = modal.querySelector('[data-managed-image-rename-input]');
+        managedImageRenameSaveButton = modal.querySelector('[data-managed-image-rename-save]');
+        managedImageRenameCancelButton = modal.querySelector('[data-managed-image-rename-cancel]');
+
+        managedImageRenameCancelButton?.addEventListener('click', function () {
+            closeManagedImageRenameModal(true);
+        });
+
+        managedImageRenameForm?.addEventListener('submit', function (event) {
+            event.preventDefault();
+            submitManagedImageRename();
+        });
+
+        modal.addEventListener('click', function (event) {
+            if (event.target === modal) {
+                closeManagedImageRenameModal(true);
+            }
+        });
+
+        modal.addEventListener('keydown', function (event) {
+            event.stopPropagation();
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closeManagedImageRenameModal(true);
+            }
+        });
+
+        return modal;
+    }
+
+    function setManagedImageRenameBusy(isBusy) {
+        if (managedImageRenameInput) {
+            managedImageRenameInput.disabled = isBusy;
+        }
+        if (managedImageRenameSaveButton) {
+            managedImageRenameSaveButton.disabled = isBusy;
+        }
+        if (managedImageRenameCancelButton) {
+            managedImageRenameCancelButton.disabled = isBusy;
+        }
+    }
+
+    function openManagedImageRenameModal(card, button) {
+        if (!(card instanceof HTMLElement) || !(button instanceof HTMLElement)) {
+            return;
+        }
+
+        const renameUrl = button.dataset.renameUrl || card.dataset.imageRenameUrl || '';
+        const originalName = card.dataset.imageTitle || button.dataset.filename || '';
+        if (!renameUrl || !originalName) {
+            return;
+        }
+
+        ensureManagedImageRenameModal();
+        managedImageRenameState = {
+            card: card,
+            trigger: button,
+            renameUrl: renameUrl,
+            originalName: originalName,
+            imageId: Number.parseInt(card.dataset.imageId || button.dataset.imageId || '', 10) || null,
+        };
+
+        if (managedImageRenameInput) {
+            managedImageRenameInput.value = originalName;
+        }
+
+        setManagedImageRenameBusy(false);
+        managedImageRenameModal.hidden = false;
+        managedImageRenameModal.setAttribute('aria-hidden', 'false');
+
+        window.requestAnimationFrame(function () {
+            managedImageRenameInput?.focus();
+            managedImageRenameInput?.select();
+        });
+    }
+
+    function closeManagedImageRenameModal(restoreFocus) {
+        if (!managedImageRenameModal) {
+            return;
+        }
+
+        const focusTarget = managedImageRenameState?.trigger || null;
+
+        managedImageRenameModal.hidden = true;
+        managedImageRenameModal.setAttribute('aria-hidden', 'true');
+        setManagedImageRenameBusy(false);
+        if (managedImageRenameInput) {
+            managedImageRenameInput.value = '';
+        }
+
+        managedImageRenameState = null;
+
+        if (restoreFocus && focusTarget && typeof focusTarget.focus === 'function') {
+            focusTarget.focus();
+        }
+    }
+
+    function syncManagedImageCardTitle(card, nextTitle) {
+        if (!(card instanceof HTMLElement) || !nextTitle) {
+            return;
+        }
+
+        card.dataset.imageTitle = nextTitle;
+
+        const title = card.querySelector('.managed-image-card-title');
+        if (title) {
+            title.textContent = nextTitle;
+            title.title = nextTitle;
+        }
+
+        const selectButton = card.querySelector('[data-image-select]');
+        if (selectButton) {
+            selectButton.title = nextTitle;
+        }
+
+        const thumb = card.querySelector('[data-image-select] img');
+        if (thumb) {
+            thumb.alt = nextTitle;
+            thumb.title = nextTitle;
+        }
+
+        const copyButton = card.querySelector('.managed-image-card-glyph--copy');
+        if (copyButton) {
+            copyButton.setAttribute('aria-label', 'Copy ' + nextTitle + ' to other archives');
+        }
+
+        card.querySelectorAll('[data-image-rename]').forEach(function (renameButton) {
+            renameButton.dataset.filename = nextTitle;
+            renameButton.setAttribute('aria-label', 'Rename ' + nextTitle);
+        });
+
+        card.querySelectorAll('[data-image-delete]').forEach(function (deleteButton) {
+            deleteButton.dataset.filename = nextTitle;
+            deleteButton.setAttribute('aria-label', 'Move ' + nextTitle + ' to the Recycle Bin');
+            deleteButton.title = 'Move ' + nextTitle + ' to the Recycle Bin';
+        });
+    }
+
+    function submitManagedImageRename() {
+        if (!managedImageRenameState || !managedImageRenameInput) {
+            return;
+        }
+
+        const trimmedName = managedImageRenameInput.value.trim();
+        if (!trimmedName) {
+            managedImageRenameInput.reportValidity();
+            return;
+        }
+
+        if (trimmedName === managedImageRenameState.originalName) {
+            closeManagedImageRenameModal(true);
+            return;
+        }
+
+        setManagedImageRenameBusy(true);
+
+        fetch(managedImageRenameState.renameUrl, {
+            method: 'PUT',
+            headers: {
+                Accept: 'application/json',
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: JSON.stringify({
+                name: trimmedName,
+            }),
+        })
+            .then(function (response) {
+                return response.json().catch(function () {
+                    return {};
+                }).then(function (payload) {
+                    if (!response.ok) {
+                        const message = payload && payload.message ? payload.message : 'Could not rename the image.';
+                        throw new Error(message);
+                    }
+
+                    return payload;
+                });
+            })
+            .then(function (payload) {
+                const renameState = managedImageRenameState;
+                const nextTitle = String(payload?.filename || trimmedName).trim();
+
+                syncManagedImageCardTitle(renameState?.card, nextTitle);
+                setToolbarStatus('');
+                widgetRuntimeEmit('image.renamed', {
+                    imageId: renameState?.imageId || payload?.image_id || null,
+                    filename: nextTitle,
+                }, {
+                    sourceWidgetId: dashboardWidgetIdForElement(renameState?.card),
+                    userInitiated: true,
+                });
+                closeManagedImageRenameModal(true);
+                refreshManagedImageWidgets('managed-image-rename', {
+                    imageId: renameState?.imageId || payload?.image_id || null,
+                    filename: nextTitle,
+                });
+            })
+            .catch(function (error) {
+                setManagedImageRenameBusy(false);
+                setToolbarStatus(error.message || 'Could not rename the image.');
+            });
+    }
+
     function bindManagedImageDeleteWidgets() {
         document.querySelectorAll('[data-managed-image-grid]').forEach(function (gridElement) {
             if (gridElement.dataset.managedImageDeleteBound === 'true') {
@@ -2850,6 +3091,13 @@
                 if (loadMoreButton) {
                     event.preventDefault();
                     handleManagedImageGridLoadMore(gridElement, loadMoreButton);
+                    return;
+                }
+
+                const renameButton = event.target.closest('[data-image-rename]');
+                if (renameButton) {
+                    event.preventDefault();
+                    openManagedImageRenameModal(renameButton.closest('[data-managed-image-card]'), renameButton);
                     return;
                 }
 

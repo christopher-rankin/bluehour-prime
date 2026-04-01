@@ -585,6 +585,40 @@ class LibraryController extends Controller
         return redirect()->route('library.index')->with('status', 'Gallery assignments updated.');
     }
 
+    public function rename(Request $request, Image $image)
+    {
+        $user = $request->user();
+        if (! $user || $image->owner_user_uuid_v7 !== $user->uuid_v7) {
+            abort(403);
+        }
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+        ]);
+
+        $nextName = trim((string) ($data['name'] ?? ''));
+        if ($nextName === '') {
+            return response()->json([
+                'message' => 'Image name is required.',
+            ], 422);
+        }
+
+        $wasDirty = $image->original_filename !== $nextName;
+
+        if ($wasDirty) {
+            $image->forceFill([
+                'original_filename' => $nextName,
+            ])->save();
+        }
+
+        return response()->json([
+            'saved' => $wasDirty,
+            'dirty' => $wasDirty,
+            'image_id' => $image->id,
+            'filename' => $image->original_filename,
+        ]);
+    }
+
     public function destroy(Request $request, Image $image)
     {
         $user = $request->user();

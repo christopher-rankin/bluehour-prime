@@ -93,6 +93,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/library/images/{image}/thumb', [LibraryController::class, 'thumb'])->name('library.images.thumb');
     Route::get('/library/images/{image}/galleries', [LibraryController::class, 'editGalleries'])->name('library.images.galleries.edit');
     Route::post('/library/images/{image}/galleries', [LibraryController::class, 'updateGalleries'])->name('library.images.galleries.update');
+    Route::put('/library/images/{image}/name', [LibraryController::class, 'rename'])->name('library.images.rename');
     Route::delete('/library/images/{image}', [LibraryController::class, 'destroy'])->name('library.images.destroy');
 
     Route::post('/g/{gallery:slug}/image/{image}/comments', [ImageController::class, 'comment'])->name('images.comment');

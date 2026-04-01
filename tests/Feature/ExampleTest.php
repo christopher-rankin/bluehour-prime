@@ -856,7 +856,43 @@ class ExampleTest extends TestCase
         $this->assertStringContainsString('data-grid-has-more="false"', $html);
         $this->assertStringContainsString('managed-image-card-glyphs', $html);
         $this->assertStringContainsString('Copy to other archives', $html);
+        $this->assertStringContainsString('data-image-rename', $html);
+        $this->assertStringContainsString('Rename image', $html);
         $this->assertStringNotContainsString('Manage Archive Entries', $html);
+    }
+
+    public function test_owner_can_rename_library_image_via_json(): void
+    {
+        $user = User::factory()->create();
+        $image = Image::create([
+            'owner_user_id' => $user->id,
+            'original_filename' => 'before-rename.jpg',
+            'stored_filename' => 'before-rename.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 1600,
+            'height' => 1200,
+            'filesize_bytes' => 123456,
+            'checksum' => str_pad(dechex(321), 64, 'e'),
+            'original_blob' => 'rename-image-binary',
+            'metadata_json' => [],
+        ]);
+
+        $response = $this->actingAs($user)->putJson(route('library.images.rename', $image), [
+            'name' => 'after-rename.jpg',
+        ]);
+
+        $response->assertOk();
+        $response->assertJson([
+            'saved' => true,
+            'dirty' => true,
+            'image_id' => $image->id,
+            'filename' => 'after-rename.jpg',
+        ]);
+
+        $this->assertDatabaseHas('images', [
+            'id' => $image->id,
+            'original_filename' => 'after-rename.jpg',
+        ]);
     }
 
     public function test_my_images_page_restores_temporary_context_from_session_cache(): void
