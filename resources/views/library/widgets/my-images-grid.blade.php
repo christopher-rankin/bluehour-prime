@@ -75,9 +75,9 @@
                             aria-label="Copy {{ $image->original_filename }} to other archives"
                         >
                             <svg class="managed-image-card-glyph-icon" viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M8.2 16.8H7a2.2 2.2 0 0 1-2.2-2.2V9.4A2.2 2.2 0 0 1 7 7.2h5.2"></path>
-                                <path d="M11.4 5.8h6.8v6.8"></path>
-                                <path d="M10.6 13.4 18.2 5.8"></path>
+                                <rect x="11" y="7" width="8" height="8" rx="1.4"></rect>
+                                <path d="M15 11H5.5"></path>
+                                <path d="M8.4 8.2 5.5 11l2.9 2.8"></path>
                             </svg>
                         </a>
                     </div>

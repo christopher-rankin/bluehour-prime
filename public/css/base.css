@@ -2091,7 +2091,7 @@ body.is-dashboard-edit-mode .content-shell {
     display: grid;
     grid-template-columns: var(--widget-settings-label-column-width) minmax(0, 1fr);
     align-items: center;
-    column-gap: 0.5rem;
+    column-gap: 0.25rem;
     row-gap: 0.2rem;
     margin: 0.45rem 0 0.5rem;
     font-size: 0.86rem;
