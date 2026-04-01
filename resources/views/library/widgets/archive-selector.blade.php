@@ -53,12 +53,12 @@
                                     <span class="archive-search-modal-field-label" data-archive-search-title-label>Archive Title</span>
                                     <fieldset class="archive-search-modal-joiner-group" data-archive-search-joiner-group aria-label="Join title filters">
                                         <label class="archive-search-modal-joiner-option">
-                                            <span>and</span>
                                             <input type="radio" name="" value="and" data-archive-search-joiner>
+                                            <span>and</span>
                                         </label>
                                         <label class="archive-search-modal-joiner-option">
-                                            <span>or</span>
                                             <input type="radio" name="" value="or" data-archive-search-joiner>
+                                            <span>or</span>
                                         </label>
                                     </fieldset>
                                 </div>
@@ -75,16 +75,16 @@
                     <span class="archive-search-modal-scope-label">Search Scope</span>
                     <div class="archive-search-modal-scope-options">
                         <label class="archive-search-modal-scope-option">
-                            <span>All</span>
                             <input type="radio" name="archive-search-scope" value="all" data-archive-search-scope checked>
+                            <span>All</span>
                         </label>
                         <label class="archive-search-modal-scope-option">
-                            <span>Public</span>
                             <input type="radio" name="archive-search-scope" value="public" data-archive-search-scope>
+                            <span>Public</span>
                         </label>
                         <label class="archive-search-modal-scope-option">
-                            <span>Private</span>
                             <input type="radio" name="archive-search-scope" value="private" data-archive-search-scope>
+                            <span>Private</span>
                         </label>
                     </div>
                 </div>
