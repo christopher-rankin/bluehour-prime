@@ -1846,7 +1846,7 @@ body.is-dashboard-edit-mode .content-shell {
     padding: 0;
     border: 1px solid color-mix(in srgb, var(--border) 74%, black 26%);
     background: color-mix(in srgb, var(--card) 82%, black 18%);
-    color: var(--widget-settings-title-color, color-mix(in srgb, var(--ink) 90%, var(--link) 10%));
+    color: var(--accent);
     font-size: 1.16rem;
     line-height: 1;
     transition:
@@ -1906,14 +1906,19 @@ body.is-dashboard-edit-mode .content-shell {
 }
 
 .dash-widget-gear[data-widget-settings-button][aria-expanded="true"],
-.dash-widget-gear[data-archive-selector-search-open][aria-expanded="true"],
-.dash-widget-gear[data-archive-selector-maximize-toggle][aria-pressed="true"] {
-    background: var(--widget-settings-title-color, color-mix(in srgb, var(--ink) 90%, var(--link) 10%));
+.dash-widget-gear[data-archive-selector-search-open][aria-expanded="true"] {
+    background: var(--accent);
     border-color: color-mix(
         in srgb,
-        var(--widget-settings-title-color, color-mix(in srgb, var(--ink) 90%, var(--link) 10%)) 76%,
+        var(--accent) 76%,
         black 24%
     );
+    color: color-mix(in srgb, var(--card) 86%, black 14%);
+}
+
+.dash-widget-gear[data-archive-selector-maximize-toggle]:active {
+    background: var(--accent);
+    border-color: color-mix(in srgb, var(--accent) 76%, black 24%);
     color: color-mix(in srgb, var(--card) 86%, black 14%);
 }
 

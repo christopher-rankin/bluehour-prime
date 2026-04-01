@@ -559,6 +559,9 @@
 
                 if (archiveId && currentArchiveId === archiveId) {
                     this.clearArchiveSelection();
+                    if (this.localState.isMaximized) {
+                        this.restoreWidget(false);
+                    }
                     return;
                 }
 
@@ -581,6 +584,10 @@
                 }, {
                     userInitiated: true,
                 });
+
+                if (this.localState.isMaximized) {
+                    this.restoreWidget(false);
+                }
             });
 
             this.syncMaximizeToggleState();
@@ -1654,16 +1661,19 @@
         scanResources() {
             const archivesById = new Map();
             const imagesById = new Map();
+            const archiveResourceRoots = [this.grid].concat(Array.from(document.querySelectorAll('.dashboard-widget-maximize-shell:not([hidden])')));
 
-            this.grid.querySelectorAll('[data-archive-selector-item]').forEach(function (item) {
-                const archiveId = Number.parseInt(item.dataset.archiveId || '', 10) || null;
-                if (!archiveId) {
-                    return;
-                }
+            archiveResourceRoots.forEach(function (root) {
+                root.querySelectorAll('[data-archive-selector-item]').forEach(function (item) {
+                    const archiveId = Number.parseInt(item.dataset.archiveId || '', 10) || null;
+                    if (!archiveId) {
+                        return;
+                    }
 
-                archivesById.set(archiveId, {
-                    id: archiveId,
-                    title: item.dataset.archiveTitle || '',
+                    archivesById.set(archiveId, {
+                        id: archiveId,
+                        title: item.dataset.archiveTitle || '',
+                    });
                 });
             });
 
