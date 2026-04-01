@@ -1642,7 +1642,11 @@
                 }
             }
 
-            if (selectedImageId !== null && !selectedImageStillVisible) {
+            if (
+                selectedImageId !== null
+                && !selectedImageStillVisible
+                && !this.runtime.shouldDeferImageSelectionValidation()
+            ) {
                 this.patchContext({
                     selection: {
                         imageId: null,
