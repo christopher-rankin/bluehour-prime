@@ -489,6 +489,7 @@
             this.maximizeShell = null;
             this.originalWidgetParent = null;
             this.originalWidgetNextSibling = null;
+            this.originalWidgetPlaceholder = null;
 
             window.addEventListener('resize', this.boundSearchModalPositionSync);
             window.addEventListener('scroll', this.boundSearchModalPositionSync, { passive: true });
@@ -901,6 +902,8 @@
             const previousRect = this.widgetFrame.getBoundingClientRect();
             this.originalWidgetParent = this.widgetFrame.parentNode;
             this.originalWidgetNextSibling = this.widgetFrame.nextSibling;
+            this.originalWidgetPlaceholder = document.createComment('archive-selector-maximize-placeholder');
+            this.originalWidgetParent?.insertBefore(this.originalWidgetPlaceholder, this.widgetFrame);
 
             const shell = this.ensureMaximizeShell();
             shell.hidden = false;
@@ -918,7 +921,10 @@
             }
 
             const previousRect = this.widgetFrame.getBoundingClientRect();
-            if (this.originalWidgetParent) {
+            if (this.originalWidgetPlaceholder?.parentNode) {
+                this.originalWidgetPlaceholder.parentNode.replaceChild(this.widgetFrame, this.originalWidgetPlaceholder);
+                this.originalWidgetPlaceholder = null;
+            } else if (this.originalWidgetParent) {
                 this.originalWidgetParent.insertBefore(this.widgetFrame, this.originalWidgetNextSibling);
             }
 
@@ -1305,6 +1311,7 @@
             this.maximizeShell = null;
             this.originalWidgetParent = null;
             this.originalWidgetNextSibling = null;
+            this.originalWidgetPlaceholder = null;
 
             window.addEventListener('resize', this.boundMaximizedWidgetSync);
             window.addEventListener('scroll', this.boundMaximizedWidgetSync, { passive: true });
@@ -1443,6 +1450,8 @@
             const previousRect = this.widgetFrame.getBoundingClientRect();
             this.originalWidgetParent = this.widgetFrame.parentNode;
             this.originalWidgetNextSibling = this.widgetFrame.nextSibling;
+            this.originalWidgetPlaceholder = document.createComment('image-grid-maximize-placeholder');
+            this.originalWidgetParent?.insertBefore(this.originalWidgetPlaceholder, this.widgetFrame);
 
             const shell = this.ensureMaximizeShell();
             shell.hidden = false;
@@ -1460,7 +1469,10 @@
             }
 
             const previousRect = this.widgetFrame.getBoundingClientRect();
-            if (this.originalWidgetParent) {
+            if (this.originalWidgetPlaceholder?.parentNode) {
+                this.originalWidgetPlaceholder.parentNode.replaceChild(this.widgetFrame, this.originalWidgetPlaceholder);
+                this.originalWidgetPlaceholder = null;
+            } else if (this.originalWidgetParent) {
                 this.originalWidgetParent.insertBefore(this.widgetFrame, this.originalWidgetNextSibling);
             }
 
