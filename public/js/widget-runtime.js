@@ -451,6 +451,10 @@
             this.render();
         }
 
+        mountRoot() {
+            return this.widgetFrame instanceof HTMLElement ? this.widgetFrame : this.element;
+        }
+
         render() {}
     }
 
@@ -1322,57 +1326,8 @@
                 this.toggleMaximizedWidget();
             });
 
-            this.element.addEventListener('click', (event) => {
-                const selectButton = event.target.closest('[data-image-select]');
-                if (!selectButton) {
-                    return;
-                }
-
-                event.preventDefault();
-
-                const imageId = Number.parseInt(selectButton.dataset.imageId || '', 10) || null;
-                if (!imageId) {
-                    return;
-                }
-
-                const currentSelection = Array.isArray(this.readContext('selection.imageIds'))
-                    ? this.readContext('selection.imageIds')
-                    : [];
-                const isMultiSelect = event.metaKey || event.ctrlKey;
-
-                if (isMultiSelect) {
-                    const nextSelection = currentSelection.includes(imageId)
-                        ? currentSelection.filter(function (entry) {
-                            return entry !== imageId;
-                        })
-                        : currentSelection.concat([imageId]);
-
-                    this.patchContext({
-                        selection: {
-                            imageId: nextSelection[0] || null,
-                            imageIds: nextSelection,
-                        },
-                    });
-                    this.emitEvent('image.multiselect.changed', {
-                        imageIds: nextSelection,
-                    }, {
-                        userInitiated: true,
-                    });
-                    return;
-                }
-
-                this.patchContext({
-                    selection: {
-                        imageId: imageId,
-                        imageIds: [imageId],
-                    },
-                });
-                this.emitEvent('image.selected', {
-                    imageId: imageId,
-                }, {
-                    userInitiated: true,
-                });
-            });
+            this.boundGridClick = this.handleGridClick.bind(this);
+            this.widgetFrame?.addEventListener('click', this.boundGridClick);
 
             this.syncMaximizeToggleState();
         }
@@ -1393,6 +1348,7 @@
         }
 
         onUnmount() {
+            this.widgetFrame?.removeEventListener('click', this.boundGridClick);
             window.removeEventListener('resize', this.boundMaximizedWidgetSync);
             window.removeEventListener('scroll', this.boundMaximizedWidgetSync);
             window.removeEventListener('keydown', this.boundMaximizedWidgetEscape);
@@ -1400,6 +1356,58 @@
             if (this.localState.isMaximized) {
                 this.restoreWidget(false);
             }
+        }
+
+        handleGridClick(event) {
+            const selectButton = event.target.closest('[data-image-select]');
+            if (!selectButton || !this.widgetFrame?.contains(selectButton)) {
+                return;
+            }
+
+            event.preventDefault();
+
+            const imageId = Number.parseInt(selectButton.dataset.imageId || '', 10) || null;
+            if (!imageId) {
+                return;
+            }
+
+            const currentSelection = Array.isArray(this.readContext('selection.imageIds'))
+                ? this.readContext('selection.imageIds')
+                : [];
+            const isMultiSelect = event.metaKey || event.ctrlKey;
+
+            if (isMultiSelect) {
+                const nextSelection = currentSelection.includes(imageId)
+                    ? currentSelection.filter(function (entry) {
+                        return entry !== imageId;
+                    })
+                    : currentSelection.concat([imageId]);
+
+                this.patchContext({
+                    selection: {
+                        imageId: nextSelection[0] || null,
+                        imageIds: nextSelection,
+                    },
+                });
+                this.emitEvent('image.multiselect.changed', {
+                    imageIds: nextSelection,
+                }, {
+                    userInitiated: true,
+                });
+                return;
+            }
+
+            this.patchContext({
+                selection: {
+                    imageId: imageId,
+                    imageIds: [imageId],
+                },
+            });
+            this.emitEvent('image.selected', {
+                imageId: imageId,
+            }, {
+                userInitiated: true,
+            });
         }
 
         createImageGridResizeIcon(isRestore) {
@@ -1945,7 +1953,7 @@
             this.scanResources();
 
             this.instances.forEach((instance, key) => {
-                if (!document.body.contains(instance.element)) {
+                if (!document.body.contains(instance.mountRoot())) {
                     instance.unmount();
                     this.instances.delete(key);
                 }
@@ -1962,6 +1970,12 @@
                 const existing = this.instances.get(widgetKey);
 
                 if (existing && existing.element === element) {
+                    existing.onRuntimeSync();
+                    return;
+                }
+
+                if (existing && existing.mountRoot() === element.closest('.dash-widget')) {
+                    existing.element = element;
                     existing.onRuntimeSync();
                     return;
                 }
