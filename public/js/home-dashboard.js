@@ -1151,6 +1151,7 @@
     function currentMyImagesGridQuery(overrides) {
         const context = currentPageContextSnapshot();
         const archiveId = Number.parseInt(context?.selection?.archiveId || context?.search?.archiveId || '', 10) || null;
+        const selectedImageId = Number.parseInt(context?.selection?.imageId || '', 10) || null;
         const searchText = String(context?.search?.text || '').trim();
         const query = Object.assign({}, overrides || {});
         const loadedPages = Number.parseInt(context?.view?.imageGridLoadedPages || '', 10) || 1;
@@ -1162,6 +1163,10 @@
 
         if (searchText !== '') {
             query.search_text = searchText;
+        }
+
+        if (selectedImageId) {
+            query.selected_image_id = selectedImageId;
         }
 
         if (!Object.prototype.hasOwnProperty.call(query, 'page') && loadedPages > 1) {
@@ -4036,11 +4041,7 @@
             : '';
 
         if (styleField && cardSizeField && styleField.parentNode === popover && cardSizeField.parentNode === popover) {
-            if (widgetType === 'archive_selector') {
-                popover.insertBefore(styleField, cardSizeField);
-            } else {
-                popover.insertBefore(cardSizeField, styleField);
-            }
+            popover.insertBefore(styleField, cardSizeField);
         }
 
         styleSelect.innerHTML = '';
@@ -4377,9 +4378,9 @@
 
         popover.append(
             header,
+            styleLabel,
             cardSizeLabel,
             galleryLabel,
-            styleLabel,
             titleLabel,
             customTitleLabel,
             recentDaysField,

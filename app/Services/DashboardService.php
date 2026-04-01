@@ -1269,6 +1269,7 @@ class DashboardService
                         $user,
                         $filters['archive_id'],
                         $filters['search_text'],
+                        $filters['selected_image_id'],
                         $page,
                         $perPage
                     ))->render();
@@ -1513,7 +1514,8 @@ class DashboardService
             return view('library.widgets.my-images-grid', $this->myImagesGridViewData(
                 $user,
                 $filters['archive_id'],
-                $filters['search_text']
+                $filters['search_text'],
+                $filters['selected_image_id']
             ))->render();
         }
 
@@ -2456,10 +2458,13 @@ class DashboardService
         $searchText = $context['myImagesGridSearchText']
             ?? $context['imageSearch']['title']
             ?? '';
+        $selectedImageId = $context['myImagesGridSelectedImageId']
+            ?? null;
 
         return [
             'archive_id' => is_numeric($archiveId) && (int) $archiveId > 0 ? (int) $archiveId : null,
             'search_text' => trim((string) $searchText),
+            'selected_image_id' => is_numeric($selectedImageId) && (int) $selectedImageId > 0 ? (int) $selectedImageId : null,
         ];
     }
 
@@ -2467,6 +2472,7 @@ class DashboardService
         User $user,
         ?int $selectedArchiveId = null,
         string $searchText = '',
+        ?int $selectedImageId = null,
         ?int $page = null,
         ?int $perPage = null,
     ): array
@@ -2529,6 +2535,34 @@ class DashboardService
             ? $images->take($resolvedPerPage)->values()
             : $images->values();
 
+        if (
+            $selectedImageId
+            && ! $pageImages->contains(fn (Image $image): bool => (int) $image->id === $selectedImageId)
+        ) {
+            $selectedImage = $this->manageableImageListingQuery($user)
+                ->whereDoesntHave('themeBackgroundAssets')
+                ->where('id', $selectedImageId)
+                ->whereHas('galleryImages', function (Builder $query) use ($selectedArchiveId): void {
+                    $query->where('gallery_id', $selectedArchiveId);
+                })
+                ->when($normalizedSearchText !== '', function (Builder $query) use ($normalizedSearchText): void {
+                    $query->where('original_filename', 'like', '%'.$normalizedSearchText.'%');
+                })
+                ->with([
+                    'owner:id,uuid_v7,display_name',
+                    'variants:id,image_uuid_v7,variant_type',
+                    'galleryImages.gallery:id,title,slug,uuid_v7',
+                    'galleryImages.gallery.owner:id,uuid_v7,display_name',
+                ])
+                ->first();
+
+            if ($selectedImage) {
+                $pageImages = $pageImages->prepend($selectedImage)
+                    ->unique(fn (Image $image): int => (int) $image->id)
+                    ->values();
+            }
+        }
+
         return [
             'images' => $this->managedImageCardPayloads($pageImages),
             'pagination' => [
@@ -2581,7 +2615,7 @@ class DashboardService
         ?int $perPage = null,
     ): Collection
     {
-        return $this->myImagesGridViewData($user, $selectedArchiveId, $searchText, $page, $perPage)['images'];
+        return $this->myImagesGridViewData($user, $selectedArchiveId, $searchText, null, $page, $perPage)['images'];
     }
 
     private function managedImageCardPayloads(Collection $images): Collection

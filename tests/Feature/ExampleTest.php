@@ -1056,6 +1056,60 @@ class ExampleTest extends TestCase
         $this->assertStringContainsString('data-grid-next-page=""', $html);
     }
 
+    public function test_my_images_grid_widget_instance_can_include_selected_image_outside_current_slice(): void
+    {
+        $user = User::factory()->create();
+        $gallery = Gallery::create([
+            'title' => 'Pinned Selection Archive',
+            'slug' => 'pinned-selection-archive',
+            'description' => 'Pinned selection archive',
+            'visibility' => 'restricted',
+            'owner_user_id' => $user->id,
+        ]);
+
+        $selectedImage = null;
+
+        foreach (range(1, 3) as $index) {
+            $image = Image::create([
+                'owner_user_id' => $user->id,
+                'original_filename' => 'pinned-image-'.$index.'.jpg',
+                'stored_filename' => 'pinned-image-'.$index.'.jpg',
+                'mime_type' => 'image/jpeg',
+                'width' => 1600,
+                'height' => 1200,
+                'filesize_bytes' => 123456,
+                'checksum' => str_pad(dechex($index + 950), 64, 'a'),
+                'original_blob' => 'pinned-image-binary-'.$index,
+                'metadata_json' => [],
+                'created_at' => now()->subMinutes(4 - $index),
+                'updated_at' => now()->subMinutes(4 - $index),
+            ]);
+
+            GalleryImage::create([
+                'gallery_id' => $gallery->id,
+                'image_id' => $image->id,
+                'sort_order' => $index,
+            ]);
+
+            if ($index === 1) {
+                $selectedImage = $image;
+            }
+        }
+
+        $response = $this->actingAs($user)->getJson(
+            route('library.widget.instance', ['widgetId' => 'my_images_grid-1'])
+                .'?archive_id='.$gallery->id
+                .'&page=1&per_page=1'
+                .'&selected_image_id='.$selectedImage->id
+        );
+
+        $response->assertOk();
+        $response->assertJsonPath('type', 'my_images_grid');
+        $html = (string) $response->json('html');
+
+        $this->assertStringContainsString('pinned-image-1.jpg', $html);
+    }
+
     public function test_archives_index_shows_new_archive_action_in_header(): void
     {
         $user = User::factory()->create();

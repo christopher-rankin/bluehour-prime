@@ -94,6 +94,7 @@ class LibraryController extends Controller
             ]),
             'myImagesGridArchiveId' => $request->integer('archive_id') ?: $request->integer('search_gallery_id') ?: null,
             'myImagesGridSearchText' => trim((string) ($request->query('search_text', $request->query('search_title', '')))),
+            'myImagesGridSelectedImageId' => $request->integer('selected_image_id') ?: null,
         ]);
         if (! $payload) {
             abort(404);
@@ -123,6 +124,7 @@ class LibraryController extends Controller
                 ]),
                 'myImagesGridArchiveId' => $request->integer('archive_id') ?: $request->integer('search_gallery_id') ?: null,
                 'myImagesGridSearchText' => trim((string) ($request->query('search_text', $request->query('search_title', '')))),
+                'myImagesGridSelectedImageId' => $request->integer('selected_image_id') ?: null,
             ],
             $request->integer('page') ?: null,
             $request->integer('per_page') ?: null,
