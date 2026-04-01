@@ -67,11 +67,21 @@
                             >
                         </button>
                     </div>
-                    <p title="{{ $tooltip }}">{{ $image->original_filename }}</p>
-                    <p class="meta">{{ $dimensions }}</p>
-                    <div class="card-actions">
-                        <a class="btn-link" href="{{ $entry['manage_url'] ?? route('library.images.galleries.edit', $image) }}">Manage Archive Entries</a>
+                    <div class="managed-image-card-glyphs" aria-label="Image actions">
+                        <a
+                            class="managed-image-card-glyph"
+                            href="{{ $entry['manage_url'] ?? route('library.images.galleries.edit', $image) }}"
+                            title="Copy to other archives"
+                            aria-label="Copy {{ $image->original_filename }} to other archives"
+                        >
+                            <svg class="managed-image-card-glyph-icon" viewBox="0 0 24 24" aria-hidden="true">
+                                <rect x="9" y="9" width="10" height="10" rx="1.6"></rect>
+                                <path d="M7.5 15H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v1.5"></path>
+                            </svg>
+                        </a>
                     </div>
+                    <p class="managed-image-card-title" title="{{ $tooltip }}">{{ $image->original_filename }}</p>
+                    <p class="meta managed-image-card-dimensions">{{ $dimensions }}</p>
                 </article>
             @endforeach
         </div>

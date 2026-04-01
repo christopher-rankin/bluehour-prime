@@ -1621,7 +1621,71 @@
 }
 
 .dash-widget[data-widget-type="my_images_grid"] .managed-image-card {
+    display: grid;
+    align-content: start;
+    gap: 0.45rem;
     padding: var(--image-selector-card-padding);
+}
+
+.dash-widget[data-widget-type="my_images_grid"] .managed-image-card-glyphs {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 1rem;
+    margin-top: -0.05rem;
+}
+
+.dash-widget[data-widget-type="my_images_grid"] .managed-image-card-glyph {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 1rem;
+    block-size: 1rem;
+    min-width: 1rem;
+    min-height: 1rem;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--border) 74%, black 26%);
+    border-radius: calc(var(--box-radius-sm) - 2px);
+    background: color-mix(in srgb, var(--card) 82%, black 18%);
+    color: var(--accent);
+    text-decoration: none;
+    transition:
+        background 220ms ease,
+        border-color 220ms ease,
+        color 220ms ease;
+}
+
+.dash-widget[data-widget-type="my_images_grid"] .managed-image-card-glyph:hover {
+    background: color-mix(in srgb, var(--card) 68%, black 32%);
+}
+
+.dash-widget[data-widget-type="my_images_grid"] .managed-image-card-glyph:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--accent) 72%, white 28%);
+    outline-offset: 2px;
+}
+
+.dash-widget[data-widget-type="my_images_grid"] .managed-image-card-glyph-icon {
+    inline-size: 0.58rem;
+    block-size: 0.58rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.dash-widget[data-widget-type="my_images_grid"] .managed-image-card-title,
+.dash-widget[data-widget-type="my_images_grid"] .managed-image-card-dimensions {
+    margin: 0;
+}
+
+.dash-widget[data-widget-type="my_images_grid"] .managed-image-card-title {
+    min-width: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .dash-widget[data-widget-type="my_images_grid"][data-card-style="landscape-4x3"] .thumb-grid,
@@ -1635,7 +1699,6 @@
 .dash-widget[data-widget-type="my_images_grid"][data-card-style="landscape-4x3"] .managed-image-card,
 .dash-widget[data-widget-type="my_images_grid"][data-card-style="landscape-9x16"] .managed-image-card,
 .dash-widget[data-widget-type="my_images_grid"][data-card-style="portrait-3x4"] .managed-image-card {
-    display: grid;
     gap: 0.55rem;
 }
 
