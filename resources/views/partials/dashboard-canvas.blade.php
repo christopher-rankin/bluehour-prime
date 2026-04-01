@@ -145,6 +145,27 @@
                                         </svg>
                                     </button>
                                 @endif
+                                @if ($widgetType === 'my_images_grid')
+                                    <button
+                                        type="button"
+                                        class="dash-widget-gear"
+                                        data-image-grid-maximize-toggle
+                                        aria-label="Maximize widget"
+                                        aria-pressed="false"
+                                        title="Maximize widget"
+                                    >
+                                        <svg class="dash-widget-maximize-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                            <path d="M9.5 9.5 4.5 4.5"></path>
+                                            <path d="M4.5 8.5v-4h4"></path>
+                                            <path d="M14.5 9.5 19.5 4.5"></path>
+                                            <path d="M15.5 4.5h4v4"></path>
+                                            <path d="M9.5 14.5 4.5 19.5"></path>
+                                            <path d="M4.5 15.5v4h4"></path>
+                                            <path d="M14.5 14.5 19.5 19.5"></path>
+                                            <path d="M15.5 19.5h4v-4"></path>
+                                        </svg>
+                                    </button>
+                                @endif
                                 @if (in_array($widgetType, $settingsWidgetTypes, true))
                                     <button
                                         type="button"

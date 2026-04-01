@@ -123,6 +123,45 @@
         }
     }
 
+    function createWidgetResizeIcon(isRestore) {
+        const svgNamespace = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(svgNamespace, 'svg');
+        svg.setAttribute('class', isRestore ? 'dash-widget-restore-icon' : 'dash-widget-maximize-icon');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.setAttribute('focusable', 'false');
+
+        const paths = isRestore
+            ? [
+                'M5 5 9.5 9.5',
+                'M9.5 5v4.5H5',
+                'M19 5 14.5 9.5',
+                'M14.5 5v4.5H19',
+                'M5 19 9.5 14.5',
+                'M9.5 19v-4.5H5',
+                'M19 19 14.5 14.5',
+                'M14.5 19v-4.5H19',
+            ]
+            : [
+                'M9.5 9.5 4.5 4.5',
+                'M4.5 8.5v-4h4',
+                'M14.5 9.5 19.5 4.5',
+                'M15.5 4.5h4v4',
+                'M9.5 14.5 4.5 19.5',
+                'M4.5 15.5v4h4',
+                'M14.5 14.5 19.5 19.5',
+                'M15.5 19.5h4v-4',
+            ];
+
+        paths.forEach(function (d) {
+            const path = document.createElementNS(svgNamespace, 'path');
+            path.setAttribute('d', d);
+            svg.appendChild(path);
+        });
+
+        return svg;
+    }
+
     class PageContextStore {
         constructor(pageId, initialState, onChanged) {
             this.pageId = pageId;
@@ -542,6 +581,11 @@
             });
 
             this.searchModal?.addEventListener('keydown', (event) => {
+                if (this.getActiveInteractionArea() !== 'search-modal') {
+                    return;
+                }
+
+                event.stopPropagation();
                 if (event.key === 'Escape') {
                     event.preventDefault();
                     this.closeSearchModal(true);
@@ -810,42 +854,7 @@
         }
 
         createArchiveSelectorResizeIcon(isRestore) {
-            const svgNamespace = 'http://www.w3.org/2000/svg';
-            const svg = document.createElementNS(svgNamespace, 'svg');
-            svg.setAttribute('class', isRestore ? 'dash-widget-restore-icon' : 'dash-widget-maximize-icon');
-            svg.setAttribute('viewBox', '0 0 24 24');
-            svg.setAttribute('aria-hidden', 'true');
-            svg.setAttribute('focusable', 'false');
-
-            const paths = isRestore
-                ? [
-                    'M5 5 9.5 9.5',
-                    'M9.5 5v4.5H5',
-                    'M19 5 14.5 9.5',
-                    'M14.5 5v4.5H19',
-                    'M5 19 9.5 14.5',
-                    'M9.5 19v-4.5H5',
-                    'M19 19 14.5 14.5',
-                    'M14.5 19v-4.5H19',
-                ]
-                : [
-                    'M9.5 9.5 4.5 4.5',
-                    'M4.5 8.5v-4h4',
-                    'M14.5 9.5 19.5 4.5',
-                    'M15.5 4.5h4v4',
-                    'M9.5 14.5 4.5 19.5',
-                    'M4.5 15.5v4h4',
-                    'M14.5 14.5 19.5 19.5',
-                    'M15.5 19.5h4v-4',
-                ];
-
-            paths.forEach(function (d) {
-                const path = document.createElementNS(svgNamespace, 'path');
-                path.setAttribute('d', d);
-                svg.appendChild(path);
-            });
-
-            return svg;
+            return createWidgetResizeIcon(isRestore);
         }
 
         syncMaximizeToggleState() {
@@ -946,8 +955,20 @@
             this.maximizeShell.style.height = rect.height + 'px';
         }
 
+        getActiveInteractionArea() {
+            if (this.searchModal?.hidden === false) {
+                return 'search-modal';
+            }
+
+            if (this.localState.isMaximized) {
+                return 'maximized-widget';
+            }
+
+            return null;
+        }
+
         handleMaximizedWidgetEscape(event) {
-            if (event.key !== 'Escape' || !this.localState.isMaximized || this.searchModal?.hidden === false) {
+            if (event.key !== 'Escape' || this.getActiveInteractionArea() !== 'maximized-widget') {
                 return;
             }
 
@@ -1272,10 +1293,27 @@
         }
 
         bindEvents() {
+            this.widgetFrame = this.element.closest('.dash-widget');
+            this.maximizeToggleButton = this.widgetFrame?.querySelector('[data-image-grid-maximize-toggle]') || null;
             this.summary = this.element.querySelector('[data-page-image-grid-summary]');
             this.emptyMessage = this.element.querySelector('[data-page-image-grid-empty]');
             this.emptyMessageNoSelection = this.element.dataset.emptyMessageNoSelection || 'Select an archive in the Archive Selector to view images.';
             this.emptyMessageNoResults = this.element.dataset.emptyMessageNoResults || 'There are no images to display from the selected archive.';
+            this.contentShell = document.querySelector('.content-shell');
+            this.boundMaximizedWidgetSync = this.positionMaximizedWidget.bind(this);
+            this.boundMaximizedWidgetEscape = this.handleMaximizedWidgetEscape.bind(this);
+            this.maximizeShell = null;
+            this.originalWidgetParent = null;
+            this.originalWidgetNextSibling = null;
+
+            window.addEventListener('resize', this.boundMaximizedWidgetSync);
+            window.addEventListener('scroll', this.boundMaximizedWidgetSync, { passive: true });
+            window.addEventListener('keydown', this.boundMaximizedWidgetEscape);
+            this.contentShell?.addEventListener('scroll', this.boundMaximizedWidgetSync, { passive: true });
+
+            this.maximizeToggleButton?.addEventListener('click', () => {
+                this.toggleMaximizedWidget();
+            });
 
             this.element.addEventListener('click', (event) => {
                 const selectButton = event.target.closest('[data-image-select]');
@@ -1328,6 +1366,191 @@
                     userInitiated: true,
                 });
             });
+
+            this.syncMaximizeToggleState();
+        }
+
+        onRuntimeSync() {
+            this.widgetFrame = this.element.closest('.dash-widget');
+            this.maximizeToggleButton = this.widgetFrame?.querySelector('[data-image-grid-maximize-toggle]') || this.maximizeToggleButton;
+            const nextContentShell = document.querySelector('.content-shell');
+
+            if (this.contentShell !== nextContentShell) {
+                this.contentShell?.removeEventListener('scroll', this.boundMaximizedWidgetSync);
+                this.contentShell = nextContentShell;
+                this.contentShell?.addEventListener('scroll', this.boundMaximizedWidgetSync, { passive: true });
+            }
+
+            this.syncMaximizeToggleState();
+            this.positionMaximizedWidget();
+        }
+
+        onUnmount() {
+            window.removeEventListener('resize', this.boundMaximizedWidgetSync);
+            window.removeEventListener('scroll', this.boundMaximizedWidgetSync);
+            window.removeEventListener('keydown', this.boundMaximizedWidgetEscape);
+            this.contentShell?.removeEventListener('scroll', this.boundMaximizedWidgetSync);
+            if (this.localState.isMaximized) {
+                this.restoreWidget(false);
+            }
+        }
+
+        createImageGridResizeIcon(isRestore) {
+            return createWidgetResizeIcon(isRestore);
+        }
+
+        syncMaximizeToggleState() {
+            if (!this.maximizeToggleButton) {
+                return;
+            }
+
+            const isMaximized = Boolean(this.localState.isMaximized);
+            this.maximizeToggleButton.setAttribute('aria-label', isMaximized ? 'Restore widget' : 'Maximize widget');
+            this.maximizeToggleButton.setAttribute('aria-pressed', isMaximized ? 'true' : 'false');
+            this.maximizeToggleButton.title = isMaximized ? 'Restore widget' : 'Maximize widget';
+            this.maximizeToggleButton.replaceChildren(this.createImageGridResizeIcon(isMaximized));
+        }
+
+        ensureMaximizeShell() {
+            if (this.maximizeShell && document.body.contains(this.maximizeShell)) {
+                return this.maximizeShell;
+            }
+
+            const shell = document.createElement('div');
+            shell.className = 'dashboard-widget-maximize-shell';
+            shell.dataset.dashboardWidgetMaximizeShell = '';
+            shell.hidden = true;
+            document.body.appendChild(shell);
+            this.maximizeShell = shell;
+
+            return shell;
+        }
+
+        toggleMaximizedWidget() {
+            if (this.localState.isMaximized) {
+                this.restoreWidget(true);
+                return;
+            }
+
+            this.maximizeWidget();
+        }
+
+        maximizeWidget() {
+            if (!this.widgetFrame || this.localState.isMaximized) {
+                return;
+            }
+
+            const previousRect = this.widgetFrame.getBoundingClientRect();
+            this.originalWidgetParent = this.widgetFrame.parentNode;
+            this.originalWidgetNextSibling = this.widgetFrame.nextSibling;
+
+            const shell = this.ensureMaximizeShell();
+            shell.hidden = false;
+            shell.appendChild(this.widgetFrame);
+            this.widgetFrame.classList.add('is-maximized');
+            this.localState.isMaximized = true;
+            this.syncMaximizeToggleState();
+            this.positionMaximizedWidget();
+            this.animateWidgetFrameTransition(previousRect, this.widgetFrame.getBoundingClientRect());
+        }
+
+        restoreWidget(restoreFocus) {
+            if (!this.widgetFrame || !this.localState.isMaximized) {
+                return;
+            }
+
+            const previousRect = this.widgetFrame.getBoundingClientRect();
+            if (this.originalWidgetParent) {
+                this.originalWidgetParent.insertBefore(this.widgetFrame, this.originalWidgetNextSibling);
+            }
+
+            this.widgetFrame.classList.remove('is-maximized');
+            if (this.maximizeShell) {
+                this.maximizeShell.hidden = true;
+            }
+            this.localState.isMaximized = false;
+            this.syncMaximizeToggleState();
+            this.animateWidgetFrameTransition(previousRect, this.widgetFrame.getBoundingClientRect());
+            if (restoreFocus) {
+                this.maximizeToggleButton?.focus();
+            }
+        }
+
+        positionMaximizedWidget() {
+            if (!this.localState.isMaximized || !this.maximizeShell) {
+                return;
+            }
+
+            const rect = this.contentShell?.getBoundingClientRect();
+
+            if (!rect) {
+                this.maximizeShell.style.left = '0px';
+                this.maximizeShell.style.top = '0px';
+                this.maximizeShell.style.width = '100vw';
+                this.maximizeShell.style.height = '100vh';
+                return;
+            }
+
+            this.maximizeShell.style.left = rect.left + 'px';
+            this.maximizeShell.style.top = rect.top + 'px';
+            this.maximizeShell.style.width = rect.width + 'px';
+            this.maximizeShell.style.height = rect.height + 'px';
+        }
+
+        animateWidgetFrameTransition(previousRect, nextRect) {
+            if (!this.widgetFrame || !previousRect || !nextRect) {
+                return;
+            }
+
+            const deltaX = previousRect.left - nextRect.left;
+            const deltaY = previousRect.top - nextRect.top;
+            const safeWidth = nextRect.width || 1;
+            const safeHeight = nextRect.height || 1;
+            const scaleX = previousRect.width / safeWidth;
+            const scaleY = previousRect.height / safeHeight;
+            const shouldAnimate = Math.abs(deltaX) > 0.5
+                || Math.abs(deltaY) > 0.5
+                || Math.abs(scaleX - 1) > 0.01
+                || Math.abs(scaleY - 1) > 0.01;
+
+            if (!shouldAnimate || typeof this.widgetFrame.animate !== 'function') {
+                return;
+            }
+
+            if (this.widgetFrameTransitionAnimation) {
+                this.widgetFrameTransitionAnimation.cancel();
+            }
+
+            this.widgetFrameTransitionAnimation = this.widgetFrame.animate([
+                {
+                    transformOrigin: 'top left',
+                    transform: 'translate(' + deltaX + 'px, ' + deltaY + 'px) scale(' + scaleX + ', ' + scaleY + ')',
+                },
+                {
+                    transformOrigin: 'top left',
+                    transform: 'translate(0, 0) scale(1, 1)',
+                },
+            ], {
+                duration: 240,
+                easing: 'cubic-bezier(0.2, 0.82, 0.24, 1)',
+            });
+
+            this.widgetFrameTransitionAnimation.addEventListener('finish', () => {
+                this.widgetFrameTransitionAnimation = null;
+            }, { once: true });
+        }
+
+        getActiveInteractionArea() {
+            return this.localState.isMaximized ? 'maximized-widget' : null;
+        }
+
+        handleMaximizedWidgetEscape(event) {
+            if (event.key !== 'Escape' || this.getActiveInteractionArea() !== 'maximized-widget') {
+                return;
+            }
+
+            event.preventDefault();
+            this.restoreWidget(true);
         }
 
         render() {
@@ -1661,9 +1884,9 @@
         scanResources() {
             const archivesById = new Map();
             const imagesById = new Map();
-            const archiveResourceRoots = [this.grid].concat(Array.from(document.querySelectorAll('.dashboard-widget-maximize-shell:not([hidden])')));
+            const resourceRoots = [this.grid].concat(Array.from(document.querySelectorAll('.dashboard-widget-maximize-shell:not([hidden])')));
 
-            archiveResourceRoots.forEach(function (root) {
+            resourceRoots.forEach(function (root) {
                 root.querySelectorAll('[data-archive-selector-item]').forEach(function (item) {
                     const archiveId = Number.parseInt(item.dataset.archiveId || '', 10) || null;
                     if (!archiveId) {
@@ -1677,24 +1900,26 @@
                 });
             });
 
-            this.grid.querySelectorAll('[data-managed-image-card]').forEach(function (card) {
-                const imageId = Number.parseInt(card.dataset.imageId || '', 10) || null;
-                if (!imageId) {
-                    return;
-                }
+            resourceRoots.forEach(function (root) {
+                root.querySelectorAll('[data-managed-image-card]').forEach(function (card) {
+                    const imageId = Number.parseInt(card.dataset.imageId || '', 10) || null;
+                    if (!imageId) {
+                        return;
+                    }
 
-                imagesById.set(imageId, {
-                    id: imageId,
-                    title: card.dataset.imageTitle || '',
-                    dimensions: card.dataset.imageDimensions || 'Unknown size',
-                    ownerName: card.dataset.imageOwner || 'Unknown owner',
-                    uploadedLabel: card.dataset.imageUploadedLabel || 'recently',
-                    uploadedIso: card.dataset.imageUploadedIso || '',
-                    thumbUrl: card.dataset.imageThumbUrl || '',
-                    manageUrl: card.dataset.imageManageUrl || '#',
-                    deleteUrl: card.dataset.imageDeleteUrl || '',
-                    archiveIds: parseJsonAttribute(card.dataset.imageArchiveIds, []),
-                    archiveTitles: parseJsonAttribute(card.dataset.imageArchiveTitles, []),
+                    imagesById.set(imageId, {
+                        id: imageId,
+                        title: card.dataset.imageTitle || '',
+                        dimensions: card.dataset.imageDimensions || 'Unknown size',
+                        ownerName: card.dataset.imageOwner || 'Unknown owner',
+                        uploadedLabel: card.dataset.imageUploadedLabel || 'recently',
+                        uploadedIso: card.dataset.imageUploadedIso || '',
+                        thumbUrl: card.dataset.imageThumbUrl || '',
+                        manageUrl: card.dataset.imageManageUrl || '#',
+                        deleteUrl: card.dataset.imageDeleteUrl || '',
+                        archiveIds: parseJsonAttribute(card.dataset.imageArchiveIds, []),
+                        archiveTitles: parseJsonAttribute(card.dataset.imageArchiveTitles, []),
+                    });
                 });
             });
 

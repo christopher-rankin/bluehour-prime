@@ -1916,7 +1916,8 @@ body.is-dashboard-edit-mode .content-shell {
     color: color-mix(in srgb, var(--card) 86%, black 14%);
 }
 
-.dash-widget-gear[data-archive-selector-maximize-toggle]:active {
+.dash-widget-gear[data-archive-selector-maximize-toggle]:active,
+.dash-widget-gear[data-image-grid-maximize-toggle]:active {
     background: var(--accent);
     border-color: color-mix(in srgb, var(--accent) 76%, black 24%);
     color: color-mix(in srgb, var(--card) 86%, black 14%);
