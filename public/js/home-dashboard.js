@@ -3145,6 +3145,14 @@
             new URLSearchParams(window.location.search).forEach(function (value, key) {
                 refreshUrl.searchParams.set(key, value);
             });
+            if (type === 'my_images_grid') {
+                Object.entries(currentMyImagesGridQuery()).forEach(function (entry) {
+                    if (entry[1] === null || entry[1] === undefined || entry[1] === '') {
+                        return;
+                    }
+                    refreshUrl.searchParams.set(entry[0], String(entry[1]));
+                });
+            }
 
             return fetch(refreshUrl.toString(), {
                 headers: {

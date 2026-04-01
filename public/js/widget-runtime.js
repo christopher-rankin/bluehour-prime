@@ -1347,6 +1347,10 @@
         onRuntimeSync() {
             this.widgetFrame = this.element.closest('.dash-widget');
             this.maximizeToggleButton = this.widgetFrame?.querySelector('[data-image-grid-maximize-toggle]') || this.maximizeToggleButton;
+            this.summary = this.element.querySelector('[data-page-image-grid-summary]');
+            this.emptyMessage = this.element.querySelector('[data-page-image-grid-empty]');
+            this.emptyMessageNoSelection = this.element.dataset.emptyMessageNoSelection || this.emptyMessageNoSelection || 'Select an archive in the Archive Selector to view images.';
+            this.emptyMessageNoResults = this.element.dataset.emptyMessageNoResults || this.emptyMessageNoResults || 'There are no images to display from the selected archive.';
             const nextContentShell = document.querySelector('.content-shell');
 
             if (this.contentShell !== nextContentShell) {
@@ -1934,10 +1938,24 @@
                 return false;
             }
 
-            const hasImageGrid = this.grid.querySelector('[data-page-widget="image-grid"]') !== null
+            const hasImageGrid = this.grid.querySelector('.dash-widget[data-widget-type="my_images_grid"]') !== null
+                || this.grid.querySelector('[data-page-widget="image-grid"]') !== null
                 || document.querySelector('.dashboard-widget-maximize-shell [data-page-widget="image-grid"]') !== null;
 
             return hasImageGrid && this.resources.imagesById.size === 0;
+        }
+
+        shouldDeferArchiveSelectionValidation() {
+            const selectedArchiveId = this.contextStore.get('selection.archiveId');
+            if (selectedArchiveId === null || selectedArchiveId === undefined) {
+                return false;
+            }
+
+            const hasArchiveSelector = this.grid.querySelector('.dash-widget[data-widget-type="archive_selector"]') !== null
+                || this.grid.querySelector('[data-page-widget="archive-selector"]') !== null
+                || document.querySelector('.dashboard-widget-maximize-shell [data-page-widget="archive-selector"]') !== null;
+
+            return hasArchiveSelector && this.resources.archivesById.size === 0;
         }
 
         scanResources() {
@@ -2017,6 +2035,7 @@
                 if (existing && existing.mountRoot() === element.closest('.dash-widget')) {
                     existing.element = element;
                     existing.onRuntimeSync();
+                    existing.render();
                     return;
                 }
 
@@ -2039,7 +2058,11 @@
             const selectedImageId = this.contextStore.get('selection.imageId');
             let didPatch = false;
 
-            if (selectedArchiveId !== null && !this.resources.archivesById.has(Number(selectedArchiveId))) {
+            if (
+                selectedArchiveId !== null
+                && !this.resources.archivesById.has(Number(selectedArchiveId))
+                && !this.shouldDeferArchiveSelectionValidation()
+            ) {
                 this.contextStore.patch({
                     selection: {
                         archiveId: null,
