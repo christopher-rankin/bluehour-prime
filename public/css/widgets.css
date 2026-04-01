@@ -1349,8 +1349,15 @@
     object-fit: cover;
 }
 
+.archive-ghost-thumb--selector .archive-ghost-thumb-logo-wrap {
+    inline-size: 100%;
+    block-size: 100%;
+}
+
 .archive-ghost-thumb--selector .archive-ghost-thumb-logo {
-    width: min(52%, 34px);
+    width: 70%;
+    height: 70%;
+    object-fit: contain;
 }
 
 .archive-selector-copy {

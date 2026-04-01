@@ -1846,7 +1846,7 @@ body.is-dashboard-edit-mode .content-shell {
     padding: 0;
     border: 1px solid color-mix(in srgb, var(--border) 74%, black 26%);
     background: color-mix(in srgb, var(--card) 82%, black 18%);
-    color: var(--ink);
+    color: var(--widget-settings-title-color, color-mix(in srgb, var(--ink) 90%, var(--link) 10%));
     font-size: 1.16rem;
     line-height: 1;
     transition:
@@ -1906,7 +1906,8 @@ body.is-dashboard-edit-mode .content-shell {
 }
 
 .dash-widget-gear[data-widget-settings-button][aria-expanded="true"],
-.dash-widget-gear[data-archive-selector-search-open][aria-expanded="true"] {
+.dash-widget-gear[data-archive-selector-search-open][aria-expanded="true"],
+.dash-widget-gear[data-archive-selector-maximize-toggle][aria-pressed="true"] {
     background: var(--widget-settings-title-color, color-mix(in srgb, var(--ink) 90%, var(--link) 10%));
     border-color: color-mix(
         in srgb,
