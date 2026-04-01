@@ -345,6 +345,7 @@
                     if (widget.type === 'archive_selector') {
                         tools.appendChild(createArchiveSelectorClearSearchButton());
                         tools.appendChild(createArchiveSelectorSearchButton());
+                        tools.appendChild(createArchiveSelectorMaximizeButton());
                     }
                     tools.appendChild(createWidgetSettingsButton(widgetTitleForModel(widget)));
                     headerAside.appendChild(tools);
@@ -3450,6 +3451,58 @@
         slashTwo.setAttribute('d', 'M11 9.5l3.5 3.5');
 
         svg.append(body, slashOne, slashTwo);
+
+        return svg;
+    }
+
+    function createArchiveSelectorMaximizeButton() {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'dash-widget-gear';
+        button.dataset.archiveSelectorMaximizeToggle = '';
+        button.setAttribute('aria-label', 'Maximize widget');
+        button.setAttribute('aria-pressed', 'false');
+        button.title = 'Maximize widget';
+        button.appendChild(createArchiveSelectorMaximizeIcon(false));
+        return button;
+    }
+
+    function createArchiveSelectorMaximizeIcon(isRestore) {
+        const svgNamespace = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(svgNamespace, 'svg');
+        svg.setAttribute('class', isRestore ? 'dash-widget-restore-icon' : 'dash-widget-maximize-icon');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.setAttribute('focusable', 'false');
+
+        if (isRestore) {
+            [
+                'M9 4.5H4.5V9',
+                'M15 4.5H19.5V9',
+                'M4.5 15V19.5H9',
+                'M19.5 15V19.5H15',
+            ].forEach(function (d) {
+                const path = document.createElementNS(svgNamespace, 'path');
+                path.setAttribute('d', d);
+                svg.appendChild(path);
+            });
+            return svg;
+        }
+
+        [
+            'M8 4.5H4.5V8',
+            'M16 4.5H19.5V8',
+            'M4.5 16V19.5H8',
+            'M19.5 16V19.5H16',
+            'M9 4.5H4.5V9',
+            'M15 4.5H19.5V9',
+            'M4.5 15V19.5H9',
+            'M19.5 15V19.5H15',
+        ].forEach(function (d) {
+            const path = document.createElementNS(svgNamespace, 'path');
+            path.setAttribute('d', d);
+            svg.appendChild(path);
+        });
 
         return svg;
     }

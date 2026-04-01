@@ -290,6 +290,8 @@ class ExampleTest extends TestCase
         $response->assertSee('data-archive-selector-search-clear', false);
         $response->assertSee('title="Clear current search"', false);
         $response->assertSee('data-archive-selector-search-open', false);
+        $response->assertSee('data-archive-selector-maximize-toggle', false);
+        $response->assertSee('title="Maximize widget"', false);
         $response->assertSee('aria-label="Search archives"', false);
         $response->assertSee('title="Search archives"', false);
         $response->assertSee('title="Adjust widget settings"', false);

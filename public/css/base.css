@@ -1741,6 +1741,27 @@ body.is-dashboard-edit-mode .content-shell {
         var(--widget-border-glow-shadow-strong);
 }
 
+.dashboard-widget-maximize-shell {
+    position: fixed;
+    z-index: 58;
+    background: color-mix(in srgb, var(--page-bg) 54%, transparent);
+    backdrop-filter: blur(8px);
+}
+
+.dashboard-widget-maximize-shell[hidden] {
+    display: none !important;
+}
+
+.dash-widget.is-maximized {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    box-shadow:
+        var(--widget-drop-shadow-strong, 0 22px 54px rgb(var(--shadow-rgb, 5 4 16) / 0.42), 0 0 36px rgb(255 255 255 / 0.1)),
+        var(--widget-border-glow-shadow-strong);
+}
+
 .dash-widget-header {
     display: flex;
     align-items: center;
@@ -1863,6 +1884,19 @@ body.is-dashboard-edit-mode .content-shell {
     fill: none;
     stroke: currentColor;
     stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.dash-widget-maximize-icon,
+.dash-widget-restore-icon {
+    display: block;
+    inline-size: calc(1.16rem * 1.02);
+    block-size: calc(1.16rem * 1.02);
+    margin: auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.85;
     stroke-linecap: round;
     stroke-linejoin: round;
 }

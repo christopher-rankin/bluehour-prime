@@ -125,6 +125,25 @@
                                             <path d="M16 16l4.5 4.5"></path>
                                         </svg>
                                     </button>
+                                    <button
+                                        type="button"
+                                        class="dash-widget-gear"
+                                        data-archive-selector-maximize-toggle
+                                        aria-label="Maximize widget"
+                                        aria-pressed="false"
+                                        title="Maximize widget"
+                                    >
+                                        <svg class="dash-widget-maximize-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                            <path d="M8 4.5H4.5V8"></path>
+                                            <path d="M15.5 4.5H19.5V8"></path>
+                                            <path d="M4.5 15.5V19.5H8"></path>
+                                            <path d="M19.5 15.5V19.5H15.5"></path>
+                                            <path d="M9 4.5H4.5V9"></path>
+                                            <path d="M15 4.5H19.5V9"></path>
+                                            <path d="M4.5 15V19.5H9"></path>
+                                            <path d="M19.5 15V19.5H15"></path>
+                                        </svg>
+                                    </button>
                                 @endif
                                 @if (in_array($widgetType, $settingsWidgetTypes, true))
                                     <button

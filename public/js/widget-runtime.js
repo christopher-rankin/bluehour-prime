@@ -429,6 +429,7 @@
             this.widgetFrame = this.element.closest('.dash-widget');
             this.searchOpenButton = this.widgetFrame?.querySelector('[data-archive-selector-search-open]') || this.element.querySelector('[data-archive-selector-search-open]');
             this.searchClearButton = this.widgetFrame?.querySelector('[data-archive-selector-search-clear]') || null;
+            this.maximizeToggleButton = this.widgetFrame?.querySelector('[data-archive-selector-maximize-toggle]') || null;
             this.searchModal = this.element.querySelector('[data-archive-search-modal]');
             this.searchForm = this.element.querySelector('[data-archive-search-form]');
             this.searchCloseButton = this.element.querySelector('[data-archive-search-close]');
@@ -444,10 +445,17 @@
             this.contentShell = document.querySelector('.content-shell');
             this.searchModalHost = document.body;
             this.boundSearchModalPositionSync = this.positionSearchModal.bind(this);
+            this.boundMaximizedWidgetSync = this.positionMaximizedWidget.bind(this);
+            this.maximizeShell = null;
+            this.originalWidgetParent = null;
+            this.originalWidgetNextSibling = null;
 
             window.addEventListener('resize', this.boundSearchModalPositionSync);
             window.addEventListener('scroll', this.boundSearchModalPositionSync, { passive: true });
+            window.addEventListener('resize', this.boundMaximizedWidgetSync);
+            window.addEventListener('scroll', this.boundMaximizedWidgetSync, { passive: true });
             this.contentShell?.addEventListener('scroll', this.boundSearchModalPositionSync, { passive: true });
+            this.contentShell?.addEventListener('scroll', this.boundMaximizedWidgetSync, { passive: true });
 
             this.searchOpenButton?.addEventListener('click', () => {
                 this.openSearchModal();
@@ -455,6 +463,10 @@
 
             this.searchClearButton?.addEventListener('click', () => {
                 this.clearAllArchiveSearchFilters();
+            });
+
+            this.maximizeToggleButton?.addEventListener('click', () => {
+                this.toggleMaximizedWidget();
             });
 
             this.searchCancelButton?.addEventListener('click', () => {
@@ -568,12 +580,15 @@
                     userInitiated: true,
                 });
             });
+
+            this.syncMaximizeToggleState();
         }
 
         onRuntimeSync() {
             this.widgetFrame = this.element.closest('.dash-widget');
             this.searchOpenButton = this.widgetFrame?.querySelector('[data-archive-selector-search-open]') || this.element.querySelector('[data-archive-selector-search-open]');
             this.searchClearButton = this.widgetFrame?.querySelector('[data-archive-selector-search-clear]') || this.searchClearButton;
+            this.maximizeToggleButton = this.widgetFrame?.querySelector('[data-archive-selector-maximize-toggle]') || this.maximizeToggleButton;
             this.list = this.element.querySelector('[data-archive-selector-list]');
             this.noResults = this.element.querySelector('[data-archive-selector-no-results]');
             this.activeSearches = this.element.querySelector('[data-archive-active-searches]');
@@ -582,8 +597,10 @@
 
             if (this.contentShell !== nextContentShell) {
                 this.contentShell?.removeEventListener('scroll', this.boundSearchModalPositionSync);
+                this.contentShell?.removeEventListener('scroll', this.boundMaximizedWidgetSync);
                 this.contentShell = nextContentShell;
                 this.contentShell?.addEventListener('scroll', this.boundSearchModalPositionSync, { passive: true });
+                this.contentShell?.addEventListener('scroll', this.boundMaximizedWidgetSync, { passive: true });
             }
 
             this.searchModalHost = document.body;
@@ -598,12 +615,21 @@
                 this.searchCancelButton = this.searchModal?.querySelector('[data-archive-search-cancel]') || null;
                 this.searchModalOriginalParent = this.searchModal?.parentElement || this.searchModalOriginalParent;
             }
+
+            this.syncMaximizeToggleState();
+            this.positionMaximizedWidget();
         }
 
         onUnmount() {
             window.removeEventListener('resize', this.boundSearchModalPositionSync);
             window.removeEventListener('scroll', this.boundSearchModalPositionSync);
+            window.removeEventListener('resize', this.boundMaximizedWidgetSync);
+            window.removeEventListener('scroll', this.boundMaximizedWidgetSync);
             this.contentShell?.removeEventListener('scroll', this.boundSearchModalPositionSync);
+            this.contentShell?.removeEventListener('scroll', this.boundMaximizedWidgetSync);
+            if (this.localState.isMaximized) {
+                this.restoreWidget(false);
+            }
             if (this.searchModal && this.searchModal.parentElement && this.searchModal.parentElement !== this.searchModalOriginalParent) {
                 this.searchModal.remove();
             }
@@ -735,6 +761,175 @@
             });
 
             this.syncArchiveSelectionForFilters([], 'all');
+        }
+
+        animateWidgetFrameTransition(fromRect, toRect) {
+            if (!this.widgetFrame || !fromRect || !toRect || typeof this.widgetFrame.animate !== 'function') {
+                return;
+            }
+
+            if (this.widgetFrameTransitionAnimation) {
+                this.widgetFrameTransitionAnimation.cancel();
+                this.widgetFrameTransitionAnimation = null;
+            }
+
+            const safeWidth = Math.max(toRect.width, 1);
+            const safeHeight = Math.max(toRect.height, 1);
+            const deltaX = fromRect.left - toRect.left;
+            const deltaY = fromRect.top - toRect.top;
+            const scaleX = Math.max(fromRect.width, 1) / safeWidth;
+            const scaleY = Math.max(fromRect.height, 1) / safeHeight;
+
+            this.widgetFrameTransitionAnimation = this.widgetFrame.animate([
+                {
+                    transformOrigin: 'top left',
+                    transform: 'translate(' + deltaX + 'px, ' + deltaY + 'px) scale(' + scaleX + ', ' + scaleY + ')',
+                },
+                {
+                    transformOrigin: 'top left',
+                    transform: 'translate(0px, 0px) scale(1, 1)',
+                },
+            ], {
+                duration: 240,
+                easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            });
+
+            this.widgetFrameTransitionAnimation.addEventListener('finish', () => {
+                this.widgetFrameTransitionAnimation = null;
+            }, { once: true });
+        }
+
+        createArchiveSelectorResizeIcon(isRestore) {
+            const svgNamespace = 'http://www.w3.org/2000/svg';
+            const svg = document.createElementNS(svgNamespace, 'svg');
+            svg.setAttribute('class', isRestore ? 'dash-widget-restore-icon' : 'dash-widget-maximize-icon');
+            svg.setAttribute('viewBox', '0 0 24 24');
+            svg.setAttribute('aria-hidden', 'true');
+            svg.setAttribute('focusable', 'false');
+
+            const paths = isRestore
+                ? [
+                    'M9 4.5H4.5V9',
+                    'M15 4.5H19.5V9',
+                    'M4.5 15V19.5H9',
+                    'M19.5 15V19.5H15',
+                ]
+                : [
+                    'M8 4.5H4.5V8',
+                    'M16 4.5H19.5V8',
+                    'M4.5 16V19.5H8',
+                    'M19.5 16V19.5H16',
+                    'M9 4.5H4.5V9',
+                    'M15 4.5H19.5V9',
+                    'M4.5 15V19.5H9',
+                    'M19.5 15V19.5H15',
+                ];
+
+            paths.forEach(function (d) {
+                const path = document.createElementNS(svgNamespace, 'path');
+                path.setAttribute('d', d);
+                svg.appendChild(path);
+            });
+
+            return svg;
+        }
+
+        syncMaximizeToggleState() {
+            if (!this.maximizeToggleButton) {
+                return;
+            }
+
+            const isMaximized = Boolean(this.localState.isMaximized);
+            this.maximizeToggleButton.setAttribute('aria-label', isMaximized ? 'Restore widget' : 'Maximize widget');
+            this.maximizeToggleButton.setAttribute('aria-pressed', isMaximized ? 'true' : 'false');
+            this.maximizeToggleButton.title = isMaximized ? 'Restore widget' : 'Maximize widget';
+            this.maximizeToggleButton.replaceChildren(this.createArchiveSelectorResizeIcon(isMaximized));
+        }
+
+        ensureMaximizeShell() {
+            if (this.maximizeShell && document.body.contains(this.maximizeShell)) {
+                return this.maximizeShell;
+            }
+
+            const shell = document.createElement('div');
+            shell.className = 'dashboard-widget-maximize-shell';
+            shell.dataset.dashboardWidgetMaximizeShell = '';
+            shell.hidden = true;
+            document.body.appendChild(shell);
+            this.maximizeShell = shell;
+
+            return shell;
+        }
+
+        toggleMaximizedWidget() {
+            if (this.localState.isMaximized) {
+                this.restoreWidget(true);
+                return;
+            }
+
+            this.maximizeWidget();
+        }
+
+        maximizeWidget() {
+            if (!this.widgetFrame || this.localState.isMaximized) {
+                return;
+            }
+
+            const previousRect = this.widgetFrame.getBoundingClientRect();
+            this.originalWidgetParent = this.widgetFrame.parentNode;
+            this.originalWidgetNextSibling = this.widgetFrame.nextSibling;
+
+            const shell = this.ensureMaximizeShell();
+            shell.hidden = false;
+            shell.appendChild(this.widgetFrame);
+            this.widgetFrame.classList.add('is-maximized');
+            this.localState.isMaximized = true;
+            this.syncMaximizeToggleState();
+            this.positionMaximizedWidget();
+            this.animateWidgetFrameTransition(previousRect, this.widgetFrame.getBoundingClientRect());
+        }
+
+        restoreWidget(restoreFocus) {
+            if (!this.widgetFrame || !this.localState.isMaximized) {
+                return;
+            }
+
+            const previousRect = this.widgetFrame.getBoundingClientRect();
+            if (this.originalWidgetParent) {
+                this.originalWidgetParent.insertBefore(this.widgetFrame, this.originalWidgetNextSibling);
+            }
+
+            this.widgetFrame.classList.remove('is-maximized');
+            if (this.maximizeShell) {
+                this.maximizeShell.hidden = true;
+            }
+            this.localState.isMaximized = false;
+            this.syncMaximizeToggleState();
+            this.animateWidgetFrameTransition(previousRect, this.widgetFrame.getBoundingClientRect());
+            if (restoreFocus) {
+                this.maximizeToggleButton?.focus();
+            }
+        }
+
+        positionMaximizedWidget() {
+            if (!this.localState.isMaximized || !this.maximizeShell) {
+                return;
+            }
+
+            const rect = this.contentShell?.getBoundingClientRect();
+
+            if (!rect) {
+                this.maximizeShell.style.left = '0px';
+                this.maximizeShell.style.top = '0px';
+                this.maximizeShell.style.width = '100vw';
+                this.maximizeShell.style.height = '100vh';
+                return;
+            }
+
+            this.maximizeShell.style.left = rect.left + 'px';
+            this.maximizeShell.style.top = rect.top + 'px';
+            this.maximizeShell.style.width = rect.width + 'px';
+            this.maximizeShell.style.height = rect.height + 'px';
         }
 
         openSearchModal() {
