@@ -1623,7 +1623,7 @@
 .dash-widget[data-widget-type="my_images_grid"] .managed-image-card {
     display: grid;
     align-content: start;
-    gap: 0.14rem;
+    gap: 0;
     padding: var(--image-selector-card-padding);
     box-shadow: none;
 }
@@ -1633,7 +1633,8 @@
     align-items: center;
     gap: 0.16rem;
     min-height: 1.75rem;
-    margin-top: 5px;
+    margin-top: 2px;
+    margin-bottom: 0.12rem;
 }
 
 .dash-widget[data-widget-type="my_images_grid"] .managed-image-card-glyph {

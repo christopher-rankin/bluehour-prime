@@ -2032,6 +2032,14 @@ body.is-dashboard-edit-mode .content-shell {
     margin: 0.45rem 0 0.3rem;
 }
 
+.widget-settings-popover [data-widget-settings-style-field] + [data-widget-settings-card-size-field] {
+    margin-top: calc(0.45rem - 5px);
+}
+
+.widget-settings-popover [data-widget-settings-transparent-background-field] + [data-widget-settings-shadow-field] {
+    margin-top: calc(0.45rem - 5px);
+}
+
 .widget-settings-popover--compact-card-pair [data-widget-settings-style-field] select,
 .widget-settings-popover--compact-card-pair [data-widget-settings-card-size-field] select {
     width: 100%;

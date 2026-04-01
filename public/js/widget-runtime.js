@@ -1632,13 +1632,8 @@
             });
 
             if (this.summary) {
-                if (visibleCount > 0) {
-                    this.summary.hidden = false;
-                    this.summary.textContent = visibleCount + ' image' + (visibleCount === 1 ? '' : 's') + ' visible';
-                } else {
-                    this.summary.hidden = true;
-                    this.summary.textContent = '';
-                }
+                this.summary.hidden = true;
+                this.summary.textContent = '';
             }
 
             if (this.emptyMessage) {
