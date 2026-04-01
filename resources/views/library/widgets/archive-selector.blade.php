@@ -38,12 +38,13 @@
             @endforeach
         </div>
 
-        <div class="archive-search-modal" data-archive-search-modal hidden>
-            <form class="archive-search-modal-card" data-archive-search-form role="dialog" aria-modal="true" aria-label="Search Archives">
-                <div class="archive-search-modal-header">
-                    <h3 class="archive-search-modal-title">Search Archives...</h3>
-                    <button type="button" class="archive-search-modal-close" data-archive-search-close aria-label="Close archive search" title="Close archive search">&times;</button>
+        <div class="widget-modal archive-search-modal" data-archive-search-modal hidden>
+            <form class="widget-modal-card archive-search-modal-card" data-archive-search-form role="dialog" aria-modal="true" aria-label="Search Archives">
+                <div class="widget-modal-header archive-search-modal-header">
+                    <h3 class="widget-modal-title archive-search-modal-title">Search Archives...</h3>
+                    <button type="button" class="widget-modal-close archive-search-modal-close" data-archive-search-close aria-label="Close archive search" title="Close archive search">&times;</button>
                 </div>
+                <div class="widget-modal-body archive-search-modal-body">
                 <div class="archive-search-modal-field">
                     <div class="archive-search-modal-filter-builder">
                         <div class="archive-search-modal-filter-rows" data-archive-search-title-rows></div>
@@ -88,9 +89,10 @@
                         </label>
                     </div>
                 </div>
-                <div class="archive-search-modal-actions">
-                    <button type="submit" class="archive-search-modal-submit">Search</button>
-                    <button type="button" class="archive-search-modal-cancel" data-archive-search-cancel>Cancel</button>
+                </div>
+                <div class="widget-modal-actions archive-search-modal-actions">
+                    <button type="submit" class="widget-modal-action archive-search-modal-submit">Search</button>
+                    <button type="button" class="widget-modal-cancel archive-search-modal-cancel" data-archive-search-cancel>Cancel</button>
                 </div>
             </form>
         </div>

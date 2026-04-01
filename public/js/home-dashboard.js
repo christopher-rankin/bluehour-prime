@@ -2842,7 +2842,26 @@
     let managedImageRenameInput = null;
     let managedImageRenameSaveButton = null;
     let managedImageRenameCancelButton = null;
+    let managedImageRenameCloseButton = null;
+    let managedImageRenameExtension = null;
     let managedImageRenameState = null;
+
+    function splitManagedImageFilename(filename) {
+        const normalizedFilename = String(filename || '');
+        const extensionIndex = normalizedFilename.lastIndexOf('.');
+
+        if (extensionIndex <= 0 || extensionIndex === normalizedFilename.length - 1) {
+            return {
+                basename: normalizedFilename,
+                extension: '',
+            };
+        }
+
+        return {
+            basename: normalizedFilename.slice(0, extensionIndex),
+            extension: normalizedFilename.slice(extensionIndex),
+        };
+    }
 
     function ensureManagedImageRenameModal() {
         if (managedImageRenameModal && document.body.contains(managedImageRenameModal)) {
@@ -2850,23 +2869,29 @@
         }
 
         const modal = document.createElement('div');
-        modal.className = 'managed-image-rename-modal';
+        modal.className = 'widget-modal managed-image-rename-modal';
         modal.hidden = true;
         modal.setAttribute('data-managed-image-rename-modal', '');
         modal.innerHTML = [
-            '<div class="managed-image-rename-modal-card" role="dialog" aria-modal="true" aria-labelledby="managed-image-rename-title">',
-            '  <h2 class="managed-image-rename-modal-title" id="managed-image-rename-title">Rename Image</h2>',
-            '  <form class="managed-image-rename-form" data-managed-image-rename-form>',
+            '<form class="widget-modal-card managed-image-rename-modal-card" data-managed-image-rename-form role="dialog" aria-modal="true" aria-labelledby="managed-image-rename-title">',
+            '  <div class="widget-modal-header managed-image-rename-modal-header">',
+            '      <h2 class="widget-modal-title managed-image-rename-modal-title" id="managed-image-rename-title">Rename Image</h2>',
+            '      <button type="button" class="widget-modal-close managed-image-rename-modal-close" data-managed-image-rename-close aria-label="Close rename image dialog" title="Close rename image dialog">&times;</button>',
+            '  </div>',
+            '  <div class="widget-modal-body managed-image-rename-modal-body">',
             '    <label class="managed-image-rename-modal-field">',
             '      <span class="managed-image-rename-modal-label">Image Name</span>',
-            '      <input class="managed-image-rename-modal-input" type="text" name="image_name" maxlength="255" required data-managed-image-rename-input>',
+            '      <span class="managed-image-rename-modal-input-row">',
+            '          <input class="managed-image-rename-modal-input" type="text" name="image_name" maxlength="255" required data-managed-image-rename-input>',
+            '          <span class="managed-image-rename-modal-extension" data-managed-image-rename-extension></span>',
+            '      </span>',
             '    </label>',
-            '    <div class="managed-image-rename-modal-actions">',
-            '      <button type="submit" class="btn-link" data-managed-image-rename-save>Save</button>',
-            '      <button type="button" class="btn-link" data-managed-image-rename-cancel>Cancel</button>',
-            '    </div>',
-            '  </form>',
-            '</div>',
+            '  </div>',
+            '  <div class="widget-modal-actions managed-image-rename-modal-actions">',
+            '      <button type="submit" class="widget-modal-action btn-link" data-managed-image-rename-save>Save</button>',
+            '      <button type="button" class="widget-modal-cancel btn-link" data-managed-image-rename-cancel>Cancel</button>',
+            '  </div>',
+            '</form>',
         ].join('');
 
         document.body.appendChild(modal);
@@ -2876,8 +2901,14 @@
         managedImageRenameInput = modal.querySelector('[data-managed-image-rename-input]');
         managedImageRenameSaveButton = modal.querySelector('[data-managed-image-rename-save]');
         managedImageRenameCancelButton = modal.querySelector('[data-managed-image-rename-cancel]');
+        managedImageRenameCloseButton = modal.querySelector('[data-managed-image-rename-close]');
+        managedImageRenameExtension = modal.querySelector('[data-managed-image-rename-extension]');
 
         managedImageRenameCancelButton?.addEventListener('click', function () {
+            closeManagedImageRenameModal(true);
+        });
+
+        managedImageRenameCloseButton?.addEventListener('click', function () {
             closeManagedImageRenameModal(true);
         });
 
@@ -2913,6 +2944,9 @@
         if (managedImageRenameCancelButton) {
             managedImageRenameCancelButton.disabled = isBusy;
         }
+        if (managedImageRenameCloseButton) {
+            managedImageRenameCloseButton.disabled = isBusy;
+        }
     }
 
     function openManagedImageRenameModal(card, button) {
@@ -2927,16 +2961,23 @@
         }
 
         ensureManagedImageRenameModal();
+        const filenameParts = splitManagedImageFilename(originalName);
         managedImageRenameState = {
             card: card,
             trigger: button,
             renameUrl: renameUrl,
             originalName: originalName,
+            originalBasename: filenameParts.basename,
+            extension: filenameParts.extension,
             imageId: Number.parseInt(card.dataset.imageId || button.dataset.imageId || '', 10) || null,
         };
 
         if (managedImageRenameInput) {
-            managedImageRenameInput.value = originalName;
+            managedImageRenameInput.value = filenameParts.basename;
+        }
+        if (managedImageRenameExtension) {
+            managedImageRenameExtension.textContent = filenameParts.extension;
+            managedImageRenameExtension.hidden = filenameParts.extension === '';
         }
 
         setManagedImageRenameBusy(false);
@@ -2961,6 +3002,10 @@
         setManagedImageRenameBusy(false);
         if (managedImageRenameInput) {
             managedImageRenameInput.value = '';
+        }
+        if (managedImageRenameExtension) {
+            managedImageRenameExtension.textContent = '';
+            managedImageRenameExtension.hidden = true;
         }
 
         managedImageRenameState = null;
@@ -3016,13 +3061,15 @@
             return;
         }
 
-        const trimmedName = managedImageRenameInput.value.trim();
-        if (!trimmedName) {
+        const trimmedBasename = managedImageRenameInput.value.trim();
+        if (!trimmedBasename) {
             managedImageRenameInput.reportValidity();
             return;
         }
 
-        if (trimmedName === managedImageRenameState.originalName) {
+        const trimmedName = trimmedBasename + (managedImageRenameState.extension || '');
+
+        if (trimmedBasename === managedImageRenameState.originalBasename) {
             closeManagedImageRenameModal(true);
             return;
         }
