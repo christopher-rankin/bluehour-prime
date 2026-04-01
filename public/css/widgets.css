@@ -1628,13 +1628,30 @@
     box-shadow: none;
 }
 
+.dash-widget[data-widget-type="my_images_grid"] .library-thumb-shell {
+    display: grid;
+    gap: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--box-radius-lg);
+    overflow: hidden;
+    background: color-mix(in srgb, var(--card) 90%, black 10%);
+}
+
 .dash-widget[data-widget-type="my_images_grid"] .managed-image-card-glyphs {
     display: flex;
     align-items: center;
-    gap: 0.16rem;
-    min-height: 1.75rem;
-    margin-top: 2px;
-    margin-bottom: 0.12rem;
+    justify-content: flex-start;
+    gap: 0.18rem;
+    min-height: 2rem;
+    margin: 0;
+    padding: 0.18rem 0.26rem;
+    border-top: 1px solid color-mix(in srgb, var(--border) 78%, black 22%);
+    background:
+        linear-gradient(
+            180deg,
+            color-mix(in srgb, var(--card) 86%, black 14%),
+            color-mix(in srgb, var(--card) 92%, black 8%)
+        );
 }
 
 .dash-widget[data-widget-type="my_images_grid"] .managed-image-card-glyph {
@@ -1645,7 +1662,7 @@
     min-width: 1.75rem;
     min-height: 1.75rem;
     padding: 0;
-    border: 1px solid color-mix(in srgb, var(--border) 74%, black 26%);
+    border: 1px solid transparent;
     border-radius: calc(var(--box-radius-sm) - 2px);
     background: transparent;
     color: var(--accent);
@@ -1656,8 +1673,14 @@
         color 220ms ease;
 }
 
+.dash-widget[data-widget-type="my_images_grid"] .managed-image-card-glyph--copy {
+    inline-size: 1.95rem;
+    min-width: 1.95rem;
+}
+
 .dash-widget[data-widget-type="my_images_grid"] .managed-image-card-glyph:hover {
-    background: transparent;
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    border-color: color-mix(in srgb, var(--accent) 28%, transparent);
 }
 
 .dash-widget[data-widget-type="my_images_grid"] .managed-image-card-glyph:focus-visible {
@@ -1679,6 +1702,10 @@
     stroke-width: 1.8;
     stroke-linecap: round;
     stroke-linejoin: round;
+}
+
+.dash-widget[data-widget-type="my_images_grid"] .managed-image-card-glyph--copy .managed-image-card-glyph-icon {
+    inline-size: 1.16rem;
 }
 
 .dash-widget[data-widget-type="my_images_grid"] .managed-image-card-title,
@@ -1715,10 +1742,10 @@
 .dash-widget[data-widget-type="my_images_grid"][data-card-style="landscape-9x16"] .library-thumb-select,
 .dash-widget[data-widget-type="my_images_grid"][data-card-style="portrait-3x4"] .library-thumb-select {
     display: block;
-    border: 1px solid var(--border);
-    border-radius: var(--box-radius-lg);
+    border: 0;
+    border-radius: 0;
     overflow: hidden;
-    background: color-mix(in srgb, var(--card) 90%, black 10%);
+    background: transparent;
     box-shadow: none;
 }
 

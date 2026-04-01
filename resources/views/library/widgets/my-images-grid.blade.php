@@ -66,20 +66,20 @@
                                 fetchpriority="low"
                             >
                         </button>
-                    </div>
-                    <div class="managed-image-card-glyphs" aria-label="Image actions">
-                        <a
-                            class="managed-image-card-glyph"
-                            href="{{ $entry['manage_url'] ?? route('library.images.galleries.edit', $image) }}"
-                            title="Copy to other archives"
-                            aria-label="Copy {{ $image->original_filename }} to other archives"
-                        >
-                            <svg class="managed-image-card-glyph-icon" viewBox="0 0 24 24" aria-hidden="true">
-                                <rect x="11" y="7" width="8" height="8" rx="1.4"></rect>
-                                <path d="M15 11H5.5"></path>
-                                <path d="M8.4 8.2 5.5 11l2.9 2.8"></path>
-                            </svg>
-                        </a>
+                        <div class="managed-image-card-glyphs" aria-label="Image actions">
+                            <a
+                                class="managed-image-card-glyph managed-image-card-glyph--copy"
+                                href="{{ $entry['manage_url'] ?? route('library.images.galleries.edit', $image) }}"
+                                title="Copy to other archives"
+                                aria-label="Copy {{ $image->original_filename }} to other archives"
+                            >
+                                <svg class="managed-image-card-glyph-icon" viewBox="0 0 24 24" aria-hidden="true">
+                                    <rect x="5" y="7" width="8" height="8" rx="1.4"></rect>
+                                    <path d="M9 11h10.2"></path>
+                                    <path d="M16.2 8.2 19.2 11l-3 2.8"></path>
+                                </svg>
+                            </a>
+                        </div>
                     </div>
                     <p class="managed-image-card-title" title="{{ $tooltip }}">{{ $image->original_filename }}</p>
                     <p class="meta managed-image-card-dimensions">{{ $dimensions }}</p>
