@@ -3477,10 +3477,14 @@
 
         if (isRestore) {
             [
-                'M9 4.5H4.5V9',
-                'M15 4.5H19.5V9',
-                'M4.5 15V19.5H9',
-                'M19.5 15V19.5H15',
+                'M7.5 7.5 10.5 10.5',
+                'M10.5 7.5v3h-3',
+                'M16.5 7.5 13.5 10.5',
+                'M13.5 7.5v3h3',
+                'M7.5 16.5 10.5 13.5',
+                'M10.5 16.5v-3h-3',
+                'M16.5 16.5 13.5 13.5',
+                'M13.5 16.5v-3h3',
             ].forEach(function (d) {
                 const path = document.createElementNS(svgNamespace, 'path');
                 path.setAttribute('d', d);
@@ -3490,14 +3494,14 @@
         }
 
         [
-            'M8 4.5H4.5V8',
-            'M16 4.5H19.5V8',
-            'M4.5 16V19.5H8',
-            'M19.5 16V19.5H16',
-            'M9 4.5H4.5V9',
-            'M15 4.5H19.5V9',
-            'M4.5 15V19.5H9',
-            'M19.5 15V19.5H15',
+            'M9.5 9.5 4.5 4.5',
+            'M4.5 8.5v-4h4',
+            'M14.5 9.5 19.5 4.5',
+            'M15.5 4.5h4v4',
+            'M9.5 14.5 4.5 19.5',
+            'M4.5 15.5v4h4',
+            'M14.5 14.5 19.5 19.5',
+            'M15.5 19.5h4v-4',
         ].forEach(function (d) {
             const path = document.createElementNS(svgNamespace, 'path');
             path.setAttribute('d', d);

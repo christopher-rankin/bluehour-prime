@@ -446,6 +446,7 @@
             this.searchModalHost = document.body;
             this.boundSearchModalPositionSync = this.positionSearchModal.bind(this);
             this.boundMaximizedWidgetSync = this.positionMaximizedWidget.bind(this);
+            this.boundMaximizedWidgetEscape = this.handleMaximizedWidgetEscape.bind(this);
             this.maximizeShell = null;
             this.originalWidgetParent = null;
             this.originalWidgetNextSibling = null;
@@ -454,6 +455,7 @@
             window.addEventListener('scroll', this.boundSearchModalPositionSync, { passive: true });
             window.addEventListener('resize', this.boundMaximizedWidgetSync);
             window.addEventListener('scroll', this.boundMaximizedWidgetSync, { passive: true });
+            window.addEventListener('keydown', this.boundMaximizedWidgetEscape);
             this.contentShell?.addEventListener('scroll', this.boundSearchModalPositionSync, { passive: true });
             this.contentShell?.addEventListener('scroll', this.boundMaximizedWidgetSync, { passive: true });
 
@@ -625,6 +627,7 @@
             window.removeEventListener('scroll', this.boundSearchModalPositionSync);
             window.removeEventListener('resize', this.boundMaximizedWidgetSync);
             window.removeEventListener('scroll', this.boundMaximizedWidgetSync);
+            window.removeEventListener('keydown', this.boundMaximizedWidgetEscape);
             this.contentShell?.removeEventListener('scroll', this.boundSearchModalPositionSync);
             this.contentShell?.removeEventListener('scroll', this.boundMaximizedWidgetSync);
             if (this.localState.isMaximized) {
@@ -809,20 +812,24 @@
 
             const paths = isRestore
                 ? [
-                    'M9 4.5H4.5V9',
-                    'M15 4.5H19.5V9',
-                    'M4.5 15V19.5H9',
-                    'M19.5 15V19.5H15',
+                    'M7.5 7.5 10.5 10.5',
+                    'M10.5 7.5v3h-3',
+                    'M16.5 7.5 13.5 10.5',
+                    'M13.5 7.5v3h3',
+                    'M7.5 16.5 10.5 13.5',
+                    'M10.5 16.5v-3h-3',
+                    'M16.5 16.5 13.5 13.5',
+                    'M13.5 16.5v-3h3',
                 ]
                 : [
-                    'M8 4.5H4.5V8',
-                    'M16 4.5H19.5V8',
-                    'M4.5 16V19.5H8',
-                    'M19.5 16V19.5H16',
-                    'M9 4.5H4.5V9',
-                    'M15 4.5H19.5V9',
-                    'M4.5 15V19.5H9',
-                    'M19.5 15V19.5H15',
+                    'M9.5 9.5 4.5 4.5',
+                    'M4.5 8.5v-4h4',
+                    'M14.5 9.5 19.5 4.5',
+                    'M15.5 4.5h4v4',
+                    'M9.5 14.5 4.5 19.5',
+                    'M4.5 15.5v4h4',
+                    'M14.5 14.5 19.5 19.5',
+                    'M15.5 19.5h4v-4',
                 ];
 
             paths.forEach(function (d) {
@@ -930,6 +937,15 @@
             this.maximizeShell.style.top = rect.top + 'px';
             this.maximizeShell.style.width = rect.width + 'px';
             this.maximizeShell.style.height = rect.height + 'px';
+        }
+
+        handleMaximizedWidgetEscape(event) {
+            if (event.key !== 'Escape' || !this.localState.isMaximized || this.searchModal?.hidden === false) {
+                return;
+            }
+
+            event.preventDefault();
+            this.restoreWidget(true);
         }
 
         openSearchModal() {
