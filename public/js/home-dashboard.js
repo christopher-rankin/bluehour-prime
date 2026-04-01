@@ -70,6 +70,8 @@
     const fallbackMarkup = grid.innerHTML;
     const maxQuickUploadItems = 10;
     const quickUploadTargetStorageKey = (grid.dataset.storageKey || 'bluehour-atlas-dashboard') + '-quick-upload-target';
+    const temporaryPageContextStorageKey = (grid.dataset.storageKey || 'bluehour-atlas-dashboard') + '-page-context';
+    const temporaryPageContextTtlMs = 5 * 60 * 1000;
     const widgetTypeAliases = {
         gallery_updates: 'archive_updates',
     };
@@ -119,6 +121,8 @@
     };
     let workspaceContextSyncTimer = null;
 
+    grid.dataset.pageContext = JSON.stringify(resolveInitialDashboardPageContext());
+
     applyEditMode();
     if (!hydrateRenderedGrid()) {
         render();
@@ -131,6 +135,7 @@
     bindWorkspaceContextSync();
     bindMyImagesGridContextRefresh();
     bindScrollTopButton();
+    bindTemporaryPageContextLifecycle();
 
     window.addEventListener('pageshow', function () {
         if (grid.childElementCount === 0) {
@@ -1024,6 +1029,8 @@
         }
 
         pageWidgetRuntime.contextStore.subscribe([], function () {
+            persistTemporaryPageContext(currentPageContextSnapshot());
+
             if (!workspaceContextSaveUrl) {
                 return;
             }
@@ -1037,11 +1044,117 @@
         });
     }
 
+    function resolveInitialDashboardPageContext() {
+        const serverContext = parseJsonObject(grid.dataset.pageContext || '{}');
+        const clientContext = readTemporaryPageContext();
+
+        if (grid.dataset.pageId !== 'my-images' || !clientContext) {
+            return serverContext;
+        }
+
+        return mergePlainObjects(serverContext, clientContext.context || {});
+    }
+
+    function mergePlainObjects(base, patch) {
+        const normalizedBase = parsePlainObject(base);
+        const normalizedPatch = parsePlainObject(patch);
+        const next = Object.assign({}, normalizedBase);
+
+        Object.keys(normalizedPatch).forEach(function (key) {
+            const baseValue = normalizedBase[key];
+            const patchValue = normalizedPatch[key];
+            if (
+                baseValue
+                && typeof baseValue === 'object'
+                && !Array.isArray(baseValue)
+                && patchValue
+                && typeof patchValue === 'object'
+                && !Array.isArray(patchValue)
+            ) {
+                next[key] = mergePlainObjects(baseValue, patchValue);
+                return;
+            }
+
+            next[key] = patchValue;
+        });
+
+        return next;
+    }
+
+    function readTemporaryPageContext() {
+        if (grid.dataset.pageId !== 'my-images') {
+            return null;
+        }
+
+        try {
+            const raw = window.sessionStorage.getItem(temporaryPageContextStorageKey);
+            if (!raw) {
+                return null;
+            }
+
+            const payload = JSON.parse(raw);
+            const expiresAt = Number.parseInt(payload?.expiresAt || '', 10) || 0;
+            if (!payload || typeof payload !== 'object' || expiresAt <= Date.now()) {
+                window.sessionStorage.removeItem(temporaryPageContextStorageKey);
+                return null;
+            }
+
+            return payload;
+        } catch (_error) {
+            window.sessionStorage.removeItem(temporaryPageContextStorageKey);
+            return null;
+        }
+    }
+
+    function persistTemporaryPageContext(context) {
+        if (grid.dataset.pageId !== 'my-images') {
+            return;
+        }
+
+        try {
+            window.sessionStorage.setItem(temporaryPageContextStorageKey, JSON.stringify({
+                expiresAt: Date.now() + temporaryPageContextTtlMs,
+                context: context || {},
+            }));
+        } catch (_error) {
+            // Ignore storage failures and keep server-backed persistence.
+        }
+    }
+
+    function clearTemporaryPageContext() {
+        try {
+            window.sessionStorage.removeItem(temporaryPageContextStorageKey);
+        } catch (_error) {
+            // Ignore storage failures.
+        }
+    }
+
+    function bindTemporaryPageContextLifecycle() {
+        if (grid.dataset.pageId !== 'my-images') {
+            return;
+        }
+
+        window.addEventListener('pagehide', function () {
+            persistTemporaryPageContext(currentPageContextSnapshot());
+            persistActiveWorkspaceContext({
+                keepalive: true,
+            });
+        });
+
+        document.querySelectorAll('form[action$=\"/logout\"]').forEach(function (form) {
+            form.addEventListener('submit', function () {
+                clearTemporaryPageContext();
+            });
+        });
+    }
+
     function currentMyImagesGridQuery(overrides) {
         const context = currentPageContextSnapshot();
         const archiveId = Number.parseInt(context?.selection?.archiveId || context?.search?.archiveId || '', 10) || null;
         const searchText = String(context?.search?.text || '').trim();
         const query = Object.assign({}, overrides || {});
+        const loadedPages = Number.parseInt(context?.view?.imageGridLoadedPages || '', 10) || 1;
+        const pageSize = Number.parseInt(context?.view?.imageGridPageSize || '', 10) || 60;
 
         if (archiveId) {
             query.archive_id = archiveId;
@@ -1049,6 +1162,14 @@
 
         if (searchText !== '') {
             query.search_text = searchText;
+        }
+
+        if (!Object.prototype.hasOwnProperty.call(query, 'page') && loadedPages > 1) {
+            query.page = 1;
+        }
+
+        if (!Object.prototype.hasOwnProperty.call(query, 'per_page') && loadedPages > 1) {
+            query.per_page = Math.min(loadedPages * pageSize, 120);
         }
 
         return query;
@@ -1372,13 +1493,14 @@
         });
     }
 
-    function persistActiveWorkspaceContext() {
+    function persistActiveWorkspaceContext(options) {
         if (!workspaceContextSaveUrl) {
             return Promise.resolve();
         }
 
         return fetch(workspaceContextSaveUrl, {
             method: 'PUT',
+            keepalive: options?.keepalive === true,
             headers: {
                 'Content-Type': 'application/json',
                 Accept: 'application/json',
@@ -2837,6 +2959,15 @@
                 if (statusField) {
                     statusField.textContent = incomingHasMore ? '' : 'All loaded.';
                 }
+
+                widgetRuntimePatchContext({
+                    view: {
+                        imageGridLoadedPages: Number.parseInt(incomingGrid.dataset.gridPage || '', 10) || nextPage,
+                        imageGridPageSize: Number.parseInt(incomingGrid.dataset.gridPerPage || '', 10) || perPage,
+                    },
+                }, {
+                    sourceWidgetId: widgetId,
+                });
 
                 pageWidgetRuntime?.sync();
             })

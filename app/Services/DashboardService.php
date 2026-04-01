@@ -950,6 +950,8 @@ class DashboardService
                 'page' => 1,
                 'pageSize' => 50,
                 'layoutMode' => 'grid',
+                'imageGridLoadedPages' => 1,
+                'imageGridPageSize' => self::MY_IMAGES_GRID_INITIAL_PAGE_SIZE,
             ],
             'upload' => [
                 'targetArchiveId' => null,
@@ -1014,6 +1016,8 @@ class DashboardService
                 'page' => 1,
                 'pageSize' => 50,
                 'layoutMode' => 'grid',
+                'imageGridLoadedPages' => 1,
+                'imageGridPageSize' => self::MY_IMAGES_GRID_INITIAL_PAGE_SIZE,
             ],
             'upload' => [
                 'targetArchiveId' => null,

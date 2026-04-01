@@ -625,6 +625,7 @@
                     },
                     view: {
                         page: 1,
+                        imageGridLoadedPages: 1,
                     },
                 });
 
@@ -780,6 +781,9 @@
                 },
                 search: {
                     archiveId: null,
+                },
+                view: {
+                    imageGridLoadedPages: 1,
                 },
             });
             this.emitEvent('archive.cleared', {
