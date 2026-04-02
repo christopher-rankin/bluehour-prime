@@ -467,6 +467,27 @@ class LibraryController extends Controller
         ]);
     }
 
+    public function download(Request $request, Image $image)
+    {
+        if (! $image->isManageableBy($request->user())) {
+            abort(403);
+        }
+
+        if (empty($image->original_blob)) {
+            abort(404);
+        }
+
+        return response()->streamDownload(
+            fn () => print($image->original_blob),
+            $image->original_filename,
+            [
+                'Content-Type' => $image->mime_type ?: 'application/octet-stream',
+                'Content-Length' => (string) strlen($image->original_blob),
+                'Cache-Control' => 'private, no-store, max-age=0',
+            ]
+        );
+    }
+
     public function recycleBinThumb(Request $request, string $image)
     {
         $resolvedId = $this->resolveModelPrimaryKey(

@@ -38,6 +38,7 @@
                     data-image-uploaded-label="{{ $entry['uploaded_at_label'] ?? 'recently' }}"
                     data-image-uploaded-iso="{{ $entry['uploaded_at_iso'] ?? '' }}"
                     data-image-thumb-url="{{ $entry['thumb_url'] ?? route('library.images.thumb', $image) }}"
+                    data-image-download-url="{{ $entry['download_url'] ?? route('library.images.download', $image) }}"
                     data-image-manage-url="{{ $entry['manage_url'] ?? route('library.images.galleries.edit', $image) }}"
                     data-image-delete-url="{{ $entry['delete_url'] ?? route('library.images.destroy', $image) }}"
                     data-image-archive-ids='@json($entry['gallery_ids'] ?? [])'
@@ -69,6 +70,19 @@
                         </button>
                         <div class="managed-image-card-glyphs" aria-label="Image actions">
                             <a
+                                class="managed-image-card-glyph managed-image-card-glyph--download"
+                                href="{{ $entry['download_url'] ?? route('library.images.download', $image) }}"
+                                title="Download image"
+                                aria-label="Download {{ $image->original_filename }}"
+                            >
+                                <svg class="managed-image-card-glyph-icon" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M12 4.5v9.7"></path>
+                                    <path d="m8.8 11.2 3.2 3.2 3.2-3.2"></path>
+                                    <path d="M5.5 17.5h13"></path>
+                                    <path d="M7.5 17.5v2h9v-2"></path>
+                                </svg>
+                            </a>
+                            <a
                                 class="managed-image-card-glyph managed-image-card-glyph--copy"
                                 href="{{ $entry['manage_url'] ?? route('library.images.galleries.edit', $image) }}"
                                 title="Copy to other archives"
@@ -92,9 +106,10 @@
                                     aria-label="Rename {{ $image->original_filename }}"
                                 >
                                     <svg class="managed-image-card-glyph-icon" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path d="M5 16.5V19h2.5l8.7-8.7-2.5-2.5-8.7 8.7Z"></path>
-                                        <path d="m12.9 6.9 2.5 2.5"></path>
-                                        <path d="M14.6 5.2a1.75 1.75 0 0 1 2.5 0l1.7 1.7a1.75 1.75 0 0 1 0 2.5l-.9.9-4.2-4.2.9-.9Z"></path>
+                                        <path d="M6 18.5 16.7 7.8l3.5 3.5L9.5 22H6v-3.5Z"></path>
+                                        <path d="M14.6 5.9 18.1 2.4 21.6 5.9 18.1 9.4"></path>
+                                        <path d="M8.2 15.8 11.7 19.3"></path>
+                                        <path d="M4.5 22h7.8"></path>
                                     </svg>
                                 </button>
                                 <button

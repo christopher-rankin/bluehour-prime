@@ -878,9 +878,34 @@ class ExampleTest extends TestCase
         $this->assertStringContainsString('data-grid-has-more="false"', $html);
         $this->assertStringContainsString('managed-image-card-glyphs', $html);
         $this->assertStringContainsString('Copy to other archives', $html);
+        $this->assertStringContainsString('Download image', $html);
         $this->assertStringContainsString('data-image-rename', $html);
         $this->assertStringContainsString('Rename image', $html);
         $this->assertStringNotContainsString('Manage Archive Entries', $html);
+    }
+
+    public function test_owner_can_download_library_image(): void
+    {
+        $user = User::factory()->create();
+        $image = Image::create([
+            'owner_user_id' => $user->id,
+            'original_filename' => 'download-me.jpg',
+            'stored_filename' => 'download-me.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 1600,
+            'height' => 1200,
+            'filesize_bytes' => 123456,
+            'checksum' => str_pad(dechex(411), 64, 'f'),
+            'original_blob' => 'download-image-binary',
+            'metadata_json' => [],
+        ]);
+
+        $response = $this->actingAs($user)->get(route('library.images.download', $image));
+
+        $response->assertOk();
+        $response->assertHeader('Content-Type', 'image/jpeg');
+        $response->assertHeader('Content-Disposition');
+        $this->assertSame('download-image-binary', $response->streamedContent());
     }
 
     public function test_owner_can_rename_library_image_via_json(): void
