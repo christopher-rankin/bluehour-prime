@@ -43,7 +43,13 @@
                 <h3 class="dash-widget-title">Sign in to Bluehour Atlas</h3>
             </header>
             <div class="dash-widget-body">
-                <form method="post" action="{{ route('login.submit') }}" class="stack-form guest-signin-form">
+                <form
+                    method="post"
+                    action="{{ route('login.submit') }}"
+                    class="stack-form guest-signin-form"
+                    data-refresh-csrf-on-submit="true"
+                    data-csrf-refresh-url="{{ route('csrf.token') }}"
+                >
                     @csrf
                     <label>Email
                         <input type="email" name="email" value="{{ old('email') }}" required autocomplete="username">
@@ -62,5 +68,7 @@
 @section('scripts')
     @auth
         <script src="{{ asset('js/home-dashboard.js') }}?v={{ config('app.asset_version') }}"></script>
+    @else
+        <script src="{{ asset('js/guest-auth.js') }}?v={{ config('app.asset_version') }}"></script>
     @endauth
 @endsection

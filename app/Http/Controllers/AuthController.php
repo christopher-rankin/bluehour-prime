@@ -13,6 +13,15 @@ class AuthController extends Controller
         return view('auth.login');
     }
 
+    public function csrfToken(Request $request)
+    {
+        $request->session()->regenerateToken();
+
+        return response()->json([
+            'csrf_token' => $request->session()->token(),
+        ])->header('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    }
+
     public function login(Request $request)
     {
         $credentials = $request->validate([

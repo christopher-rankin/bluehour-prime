@@ -41,6 +41,28 @@ class ExampleTest extends TestCase
         $response->assertSee('<title>Home | Bluehour Atlas</title>', false);
     }
 
+    public function test_guest_login_page_includes_csrf_refresh_login_form(): void
+    {
+        $response = $this->get(route('login'));
+
+        $response->assertOk();
+        $response->assertSee('data-refresh-csrf-on-submit="true"', false);
+        $response->assertSee('data-csrf-refresh-url="'.route('csrf.token').'"', false);
+        $response->assertSee(asset('js/guest-auth.js'), false);
+    }
+
+    public function test_guest_can_request_fresh_csrf_token(): void
+    {
+        $response = $this->getJson(route('csrf.token'));
+
+        $response->assertOk();
+        $response->assertJsonStructure(['csrf_token']);
+        $this->assertSame(session()->token(), $response->json('csrf_token'));
+        $cacheControl = (string) $response->headers->get('Cache-Control');
+        $this->assertStringContainsString('no-store', $cacheControl);
+        $this->assertStringContainsString('private', $cacheControl);
+    }
+
     public function test_authenticated_home_page_renders_dashboard_widgets(): void
     {
         $user = User::factory()->create();
