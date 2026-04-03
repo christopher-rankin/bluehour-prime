@@ -2849,6 +2849,8 @@
     let managedImageRenameState = null;
     let managedImageConvertModal = null;
     let managedImageConvertForm = null;
+    let managedImageConvertNameInput = null;
+    let managedImageConvertCurrentFormatInput = null;
     let managedImageConvertSelect = null;
     let managedImageConvertCancelButton = null;
     let managedImageConvertCloseButton = null;
@@ -3554,7 +3556,15 @@
             '  </div>',
             '  <div class="widget-modal-body managed-image-convert-modal-body">',
             '      <label class="widget-modal-field managed-image-convert-modal-field">',
-            '          <span class="widget-modal-field-label managed-image-convert-modal-label">Convert To</span>',
+            '          <span class="widget-modal-field-label managed-image-convert-modal-label">Image Name</span>',
+            '          <input class="widget-modal-field-control managed-image-convert-modal-input" type="text" readonly data-managed-image-convert-name>',
+            '      </label>',
+            '      <label class="widget-modal-field managed-image-convert-modal-field">',
+            '          <span class="widget-modal-field-label managed-image-convert-modal-label">Current Format</span>',
+            '          <input class="widget-modal-field-control managed-image-convert-modal-input" type="text" readonly data-managed-image-convert-current-format>',
+            '      </label>',
+            '      <label class="widget-modal-field managed-image-convert-modal-field">',
+            '          <span class="widget-modal-field-label managed-image-convert-modal-label">New Image Format</span>',
             '          <select class="widget-modal-field-control managed-image-convert-modal-select" data-managed-image-convert-select>',
             '              <option value="jpg">JPG</option>',
             '              <option value="png">PNG</option>',
@@ -3576,6 +3586,8 @@
 
         managedImageConvertModal = modal;
         managedImageConvertForm = modal.querySelector('[data-managed-image-convert-form]');
+        managedImageConvertNameInput = modal.querySelector('[data-managed-image-convert-name]');
+        managedImageConvertCurrentFormatInput = modal.querySelector('[data-managed-image-convert-current-format]');
         managedImageConvertSelect = modal.querySelector('[data-managed-image-convert-select]');
         managedImageConvertCancelButton = modal.querySelector('[data-managed-image-convert-cancel]');
         managedImageConvertCloseButton = modal.querySelector('[data-managed-image-convert-close]');
@@ -3616,18 +3628,27 @@
         }
 
         const convertUrl = button.dataset.convertUrl || card.dataset.imageConvertUrl || '';
-        if (!convertUrl) {
+        const filename = card.dataset.imageTitle || button.dataset.filename || '';
+        if (!convertUrl || !filename) {
             return;
         }
 
         ensureManagedImageConvertModal();
+        const filenameParts = splitManagedImageFilename(filename);
+        const currentFormat = managedImageDownloadFormatForFilename(filename).toUpperCase();
         managedImageConvertState = {
             trigger: button,
             convertUrl: convertUrl,
         };
 
+        if (managedImageConvertNameInput) {
+            managedImageConvertNameInput.value = filenameParts.basename;
+        }
+        if (managedImageConvertCurrentFormatInput) {
+            managedImageConvertCurrentFormatInput.value = currentFormat;
+        }
         if (managedImageConvertSelect) {
-            managedImageConvertSelect.value = 'jpg';
+            managedImageConvertSelect.value = managedImageDownloadFormatForFilename(filename);
         }
 
         managedImageConvertModal.hidden = false;
@@ -3647,6 +3668,15 @@
 
         managedImageConvertModal.hidden = true;
         managedImageConvertModal.setAttribute('aria-hidden', 'true');
+        if (managedImageConvertNameInput) {
+            managedImageConvertNameInput.value = '';
+        }
+        if (managedImageConvertCurrentFormatInput) {
+            managedImageConvertCurrentFormatInput.value = '';
+        }
+        if (managedImageConvertSelect) {
+            managedImageConvertSelect.value = 'jpg';
+        }
         managedImageConvertState = null;
 
         if (restoreFocus && focusTarget && typeof focusTarget.focus === 'function') {

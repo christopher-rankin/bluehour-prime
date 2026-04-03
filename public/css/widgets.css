@@ -1460,6 +1460,12 @@
     min-width: 0;
 }
 
+.widget-modal-field-control[readonly] {
+    background: color-mix(in srgb, var(--card) 84%, white 16%);
+    color: var(--muted);
+    cursor: default;
+}
+
 .widget-modal-actions {
     display: flex;
     justify-content: flex-end;
@@ -1919,6 +1925,7 @@
     font-weight: 600;
 }
 
+.managed-image-convert-modal-input,
 .managed-image-convert-modal-select {
     width: 100%;
 }
