@@ -11,6 +11,7 @@ use App\Services\RecycleBinService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Symfony\Component\Process\Process;
 
 class LibraryController extends Controller
 {
@@ -503,23 +504,9 @@ class LibraryController extends Controller
             abort(404);
         }
 
-        $source = @imagecreatefromstring($image->original_blob);
-        if (! $source) {
-            return response()->json([
-                'message' => 'This image format cannot be converted on the server yet.',
-            ], 422);
-        }
-
         $target = $targets[(string) $data['format']];
-        $canvas = $this->conversionCanvasFor($source, (bool) $target['alpha']);
-
-        ob_start();
-        $encoded = ($target['writer'])($canvas);
-        $binary = $encoded ? (string) ob_get_clean() : '';
-        imagedestroy($canvas);
-        imagedestroy($source);
-
-        if (! $encoded || $binary === '') {
+        $binary = $this->convertImageBinary($image, $target);
+        if ($binary === null || $binary === '') {
             return response()->json([
                 'message' => 'Could not convert the image to '.$target['label'].'.',
             ], 422);
@@ -773,7 +760,136 @@ class LibraryController extends Controller
                 'alpha' => true,
                 'writer' => fn (\GdImage $canvas): bool => function_exists('imagewebp') && imagewebp($canvas, null, 90),
             ],
+            'gif' => [
+                'label' => 'GIF',
+                'extension' => 'gif',
+                'mime_type' => 'image/gif',
+                'alpha' => true,
+                'writer' => fn (\GdImage $canvas): bool => function_exists('imagegif') && imagegif($canvas),
+            ],
+            'bmp' => [
+                'label' => 'BMP',
+                'extension' => 'bmp',
+                'mime_type' => 'image/bmp',
+                'encoder' => 'gd',
+                'alpha' => false,
+                'writer' => fn (\GdImage $canvas): bool => function_exists('imagebmp') && imagebmp($canvas),
+            ],
+            'tiff' => [
+                'label' => 'TIFF',
+                'extension' => 'tiff',
+                'mime_type' => 'image/tiff',
+                'encoder' => 'imagemagick',
+                'format' => 'TIFF',
+            ],
         ];
+    }
+
+    private function convertImageBinary(Image $image, array $target): ?string
+    {
+        if (($target['encoder'] ?? 'gd') === 'imagemagick') {
+            return $this->convertImageBinaryWithImageMagick($image, $target);
+        }
+
+        return $this->convertImageBinaryWithGd($image->original_blob, $target);
+    }
+
+    private function convertImageBinaryWithGd(string $sourceBinary, array $target): ?string
+    {
+        $source = @imagecreatefromstring($sourceBinary);
+        if (! $source) {
+            return null;
+        }
+
+        $canvas = $this->conversionCanvasFor($source, (bool) ($target['alpha'] ?? false));
+
+        ob_start();
+        $encoded = ($target['writer'])($canvas);
+        $binary = $encoded ? (string) ob_get_clean() : '';
+        imagedestroy($canvas);
+        imagedestroy($source);
+
+        if (! $encoded || $binary === '') {
+            return null;
+        }
+
+        return $binary;
+    }
+
+    private function convertImageBinaryWithImageMagick(Image $image, array $target): ?string
+    {
+        if (class_exists(\Imagick::class)) {
+            try {
+                $imagick = new \Imagick();
+                $imagick->readImageBlob($image->original_blob);
+                $imagick->setImageFormat((string) ($target['format'] ?? $target['extension']));
+                $binary = (string) $imagick->getImageBlob();
+                $imagick->clear();
+                $imagick->destroy();
+
+                return $binary !== '' ? $binary : null;
+            } catch (\Throwable) {
+                // Fall back to the CLI binary when the extension cannot decode/encode this image.
+            }
+        }
+
+        $binaryPath = $this->imageMagickBinaryPath();
+        if (! $binaryPath) {
+            return null;
+        }
+
+        $sourceExtension = strtolower((string) pathinfo($image->original_filename, PATHINFO_EXTENSION));
+        if (! preg_match('/^[a-z0-9]{1,10}$/', $sourceExtension)) {
+            $sourceExtension = 'img';
+        }
+
+        $temporaryDirectory = sys_get_temp_dir().'/bluehour-image-convert-'.bin2hex(random_bytes(12));
+        if (! mkdir($temporaryDirectory, 0700, true) && ! is_dir($temporaryDirectory)) {
+            return null;
+        }
+
+        $inputPath = $temporaryDirectory.'/source.'.$sourceExtension;
+        $outputPath = $temporaryDirectory.'/converted.'.$target['extension'];
+
+        try {
+            if (file_put_contents($inputPath, $image->original_blob) === false) {
+                return null;
+            }
+
+            $process = new Process([$binaryPath, $inputPath, $outputPath]);
+            $process->setTimeout(30);
+            $process->run();
+
+            if (! $process->isSuccessful() || ! is_file($outputPath)) {
+                return null;
+            }
+
+            $binary = file_get_contents($outputPath);
+
+            return is_string($binary) && $binary !== '' ? $binary : null;
+        } finally {
+            @unlink($inputPath);
+            @unlink($outputPath);
+            @rmdir($temporaryDirectory);
+        }
+    }
+
+    private function imageMagickBinaryPath(): ?string
+    {
+        foreach ([
+            '/opt/homebrew/bin/magick',
+            '/usr/local/bin/magick',
+            '/usr/bin/magick',
+            '/opt/homebrew/bin/convert',
+            '/usr/local/bin/convert',
+            '/usr/bin/convert',
+        ] as $candidate) {
+            if (is_executable($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return null;
     }
 
     private function conversionCanvasFor(\GdImage $source, bool $preserveAlpha): \GdImage

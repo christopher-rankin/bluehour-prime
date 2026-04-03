@@ -939,6 +939,105 @@ class ExampleTest extends TestCase
         $this->assertSame("\x89PNG\r\n\x1a\n", substr($binary, 0, 8));
     }
 
+    public function test_owner_can_convert_library_image_to_gif(): void
+    {
+        $user = User::factory()->create();
+        $image = Image::create([
+            'owner_user_id' => $user->id,
+            'original_filename' => 'convert-me.jpg',
+            'stored_filename' => 'convert-me.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 4,
+            'height' => 4,
+            'filesize_bytes' => 123,
+            'checksum' => str_repeat('b', 64),
+            'original_blob' => $this->testJpegBinary(),
+            'metadata_json' => [],
+        ]);
+
+        $response = $this->actingAs($user)->get(route('library.images.convert', [
+            'image' => $image,
+            'format' => 'gif',
+        ]));
+
+        $response->assertOk();
+        $response->assertHeader('Content-Type', 'image/gif');
+        $response->assertHeader('Content-Disposition', 'attachment; filename=convert-me.gif');
+
+        $binary = $response->streamedContent();
+        $this->assertNotSame('', $binary);
+        $this->assertTrue(str_starts_with($binary, 'GIF87a') || str_starts_with($binary, 'GIF89a'));
+    }
+
+    public function test_owner_can_convert_library_image_to_bmp(): void
+    {
+        $user = User::factory()->create();
+        $image = Image::create([
+            'owner_user_id' => $user->id,
+            'original_filename' => 'convert-me.jpg',
+            'stored_filename' => 'convert-me.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 4,
+            'height' => 4,
+            'filesize_bytes' => 123,
+            'checksum' => str_repeat('c', 64),
+            'original_blob' => $this->testJpegBinary(),
+            'metadata_json' => [],
+        ]);
+
+        $response = $this->actingAs($user)->get(route('library.images.convert', [
+            'image' => $image,
+            'format' => 'bmp',
+        ]));
+
+        $response->assertOk();
+        $response->assertHeader('Content-Type', 'image/bmp');
+        $response->assertHeader('Content-Disposition', 'attachment; filename=convert-me.bmp');
+
+        $binary = $response->streamedContent();
+        $this->assertNotSame('', $binary);
+        $this->assertSame('BM', substr($binary, 0, 2));
+    }
+
+    public function test_owner_can_convert_library_image_to_tiff(): void
+    {
+        if (! class_exists(\Imagick::class) && ! is_executable('/opt/homebrew/bin/magick') && ! is_executable('/usr/local/bin/magick') && ! is_executable('/usr/bin/magick') && ! is_executable('/opt/homebrew/bin/convert') && ! is_executable('/usr/local/bin/convert') && ! is_executable('/usr/bin/convert')) {
+            $this->markTestSkipped('ImageMagick is not available in this environment.');
+        }
+
+        $user = User::factory()->create();
+        $image = Image::create([
+            'owner_user_id' => $user->id,
+            'original_filename' => 'convert-me.jpg',
+            'stored_filename' => 'convert-me.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 4,
+            'height' => 4,
+            'filesize_bytes' => 123,
+            'checksum' => str_repeat('d', 64),
+            'original_blob' => $this->testJpegBinary(),
+            'metadata_json' => [],
+        ]);
+
+        $response = $this->actingAs($user)->get(route('library.images.convert', [
+            'image' => $image,
+            'format' => 'tiff',
+        ]));
+
+        $response->assertOk();
+        $response->assertHeader('Content-Type', 'image/tiff');
+        $response->assertHeader('Content-Disposition', 'attachment; filename=convert-me.tiff');
+
+        $binary = $response->streamedContent();
+        $this->assertNotSame('', $binary);
+        $this->assertTrue(
+            str_starts_with($binary, "II*\x00")
+                || str_starts_with($binary, "MM\x00*")
+                || str_starts_with($binary, "II+\x00")
+                || str_starts_with($binary, "MM\x00+")
+        );
+    }
+
     public function test_owner_can_rename_library_image_via_json(): void
     {
         $user = User::factory()->create();
