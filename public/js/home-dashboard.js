@@ -355,6 +355,9 @@
                     if (widget.type === 'my_images_grid') {
                         tools.appendChild(createImageGridMaximizeButton());
                     }
+                    if (widget.type === 'image_inspector') {
+                        tools.appendChild(createImageInspectorMaximizeButton());
+                    }
                     tools.appendChild(createWidgetSettingsButton(widgetTitleForModel(widget)));
                     headerAside.appendChild(tools);
                 }
@@ -4551,6 +4554,18 @@
         button.type = 'button';
         button.className = 'dash-widget-gear';
         button.dataset.imageGridMaximizeToggle = '';
+        button.setAttribute('aria-label', 'Maximize widget');
+        button.setAttribute('aria-pressed', 'false');
+        button.title = 'Maximize widget';
+        button.appendChild(createArchiveSelectorMaximizeIcon(false));
+        return button;
+    }
+
+    function createImageInspectorMaximizeButton() {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'dash-widget-gear';
+        button.dataset.imageInspectorMaximizeToggle = '';
         button.setAttribute('aria-label', 'Maximize widget');
         button.setAttribute('aria-pressed', 'false');
         button.title = 'Maximize widget';

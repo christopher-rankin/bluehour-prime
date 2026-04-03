@@ -1674,6 +1674,59 @@
         }
 
         bindEvents() {
+            this.widgetFrame = this.element.closest('.dash-widget');
+            this.maximizeToggleButton = this.widgetFrame?.querySelector('[data-image-inspector-maximize-toggle]') || null;
+            this.contentShell = document.querySelector('.content-shell');
+            this.boundMaximizedWidgetSync = this.positionMaximizedWidget.bind(this);
+            this.boundMaximizedWidgetEscape = this.handleMaximizedWidgetEscape.bind(this);
+            this.boundClearSelectionClick = this.handleClearSelectionClick.bind(this);
+            this.maximizeShell = null;
+            this.originalWidgetParent = null;
+            this.originalWidgetNextSibling = null;
+            this.originalWidgetPlaceholder = null;
+
+            this.syncElementRefs();
+
+            window.addEventListener('resize', this.boundMaximizedWidgetSync);
+            window.addEventListener('scroll', this.boundMaximizedWidgetSync, { passive: true });
+            window.addEventListener('keydown', this.boundMaximizedWidgetEscape);
+            this.contentShell?.addEventListener('scroll', this.boundMaximizedWidgetSync, { passive: true });
+
+            this.maximizeToggleButton?.addEventListener('click', () => {
+                this.toggleMaximizedWidget();
+            });
+
+            this.syncMaximizeToggleState();
+        }
+
+        onRuntimeSync() {
+            this.widgetFrame = this.element.closest('.dash-widget');
+            this.maximizeToggleButton = this.widgetFrame?.querySelector('[data-image-inspector-maximize-toggle]') || this.maximizeToggleButton;
+            this.syncElementRefs();
+            const nextContentShell = document.querySelector('.content-shell');
+
+            if (this.contentShell !== nextContentShell) {
+                this.contentShell?.removeEventListener('scroll', this.boundMaximizedWidgetSync);
+                this.contentShell = nextContentShell;
+                this.contentShell?.addEventListener('scroll', this.boundMaximizedWidgetSync, { passive: true });
+            }
+
+            this.syncMaximizeToggleState();
+            this.positionMaximizedWidget();
+        }
+
+        onUnmount() {
+            this.clearButton?.removeEventListener('click', this.boundClearSelectionClick);
+            window.removeEventListener('resize', this.boundMaximizedWidgetSync);
+            window.removeEventListener('scroll', this.boundMaximizedWidgetSync);
+            window.removeEventListener('keydown', this.boundMaximizedWidgetEscape);
+            this.contentShell?.removeEventListener('scroll', this.boundMaximizedWidgetSync);
+            if (this.localState.isMaximized) {
+                this.restoreWidget(false);
+            }
+        }
+
+        syncElementRefs() {
             this.emptyState = this.element.querySelector('[data-image-inspector-empty]');
             this.card = this.element.querySelector('[data-image-inspector-card]');
             this.thumbShell = this.element.querySelector('[data-image-inspector-thumb-shell]');
@@ -1686,22 +1739,187 @@
             this.owner = this.element.querySelector('[data-image-inspector-owner]');
             this.archives = this.element.querySelector('[data-image-inspector-archives]');
             this.manage = this.element.querySelector('[data-image-inspector-manage]');
-            this.clearButton = this.element.querySelector('[data-image-inspector-clear]');
 
-            this.clearButton?.addEventListener('click', () => {
-                const imageId = this.readContext('selection.imageId');
-                this.patchContext({
-                    selection: {
-                        imageId: null,
-                        imageIds: [],
-                    },
-                });
-                this.emitEvent('image.cleared', {
-                    imageId: imageId,
-                }, {
-                    userInitiated: true,
-                });
+            const nextClearButton = this.element.querySelector('[data-image-inspector-clear]');
+            if (this.clearButton !== nextClearButton) {
+                this.clearButton?.removeEventListener('click', this.boundClearSelectionClick);
+                this.clearButton = nextClearButton;
+                this.clearButton?.addEventListener('click', this.boundClearSelectionClick);
+            }
+        }
+
+        handleClearSelectionClick() {
+            const imageId = this.readContext('selection.imageId');
+            this.patchContext({
+                selection: {
+                    imageId: null,
+                    imageIds: [],
+                },
             });
+            this.emitEvent('image.cleared', {
+                imageId: imageId,
+            }, {
+                userInitiated: true,
+            });
+        }
+
+        syncMaximizeToggleState() {
+            if (!this.maximizeToggleButton) {
+                return;
+            }
+
+            const isMaximized = Boolean(this.localState.isMaximized);
+            this.maximizeToggleButton.setAttribute('aria-label', isMaximized ? 'Restore widget' : 'Maximize widget');
+            this.maximizeToggleButton.setAttribute('aria-pressed', isMaximized ? 'true' : 'false');
+            this.maximizeToggleButton.title = isMaximized ? 'Restore widget' : 'Maximize widget';
+            this.maximizeToggleButton.replaceChildren(createWidgetResizeIcon(isMaximized));
+        }
+
+        ensureMaximizeShell() {
+            if (this.maximizeShell && document.body.contains(this.maximizeShell)) {
+                return this.maximizeShell;
+            }
+
+            const shell = document.createElement('div');
+            shell.className = 'dashboard-widget-maximize-shell';
+            shell.dataset.dashboardWidgetMaximizeShell = '';
+            shell.hidden = true;
+            document.body.appendChild(shell);
+            this.maximizeShell = shell;
+
+            return shell;
+        }
+
+        toggleMaximizedWidget() {
+            if (this.localState.isMaximized) {
+                this.restoreWidget(true);
+                return;
+            }
+
+            this.maximizeWidget();
+        }
+
+        maximizeWidget() {
+            if (!this.widgetFrame || this.localState.isMaximized) {
+                return;
+            }
+
+            const previousRect = this.widgetFrame.getBoundingClientRect();
+            this.originalWidgetParent = this.widgetFrame.parentNode;
+            this.originalWidgetNextSibling = this.widgetFrame.nextSibling;
+            this.originalWidgetPlaceholder = document.createComment('image-inspector-maximize-placeholder');
+            this.originalWidgetParent?.insertBefore(this.originalWidgetPlaceholder, this.widgetFrame);
+
+            const shell = this.ensureMaximizeShell();
+            shell.hidden = false;
+            shell.appendChild(this.widgetFrame);
+            this.widgetFrame.classList.add('is-maximized');
+            this.localState.isMaximized = true;
+            this.syncMaximizeToggleState();
+            this.positionMaximizedWidget();
+            this.animateWidgetFrameTransition(previousRect, this.widgetFrame.getBoundingClientRect());
+        }
+
+        restoreWidget(restoreFocus) {
+            if (!this.widgetFrame || !this.localState.isMaximized) {
+                return;
+            }
+
+            const previousRect = this.widgetFrame.getBoundingClientRect();
+            if (this.originalWidgetPlaceholder?.parentNode) {
+                this.originalWidgetPlaceholder.parentNode.replaceChild(this.widgetFrame, this.originalWidgetPlaceholder);
+                this.originalWidgetPlaceholder = null;
+            } else if (this.originalWidgetParent) {
+                this.originalWidgetParent.insertBefore(this.widgetFrame, this.originalWidgetNextSibling);
+            }
+
+            this.widgetFrame.classList.remove('is-maximized');
+            if (this.maximizeShell) {
+                this.maximizeShell.hidden = true;
+            }
+            this.localState.isMaximized = false;
+            this.syncMaximizeToggleState();
+            this.animateWidgetFrameTransition(previousRect, this.widgetFrame.getBoundingClientRect());
+            if (restoreFocus) {
+                this.maximizeToggleButton?.focus();
+            }
+        }
+
+        positionMaximizedWidget() {
+            if (!this.localState.isMaximized || !this.maximizeShell) {
+                return;
+            }
+
+            const rect = this.contentShell?.getBoundingClientRect();
+
+            if (!rect) {
+                this.maximizeShell.style.left = '0px';
+                this.maximizeShell.style.top = '0px';
+                this.maximizeShell.style.width = '100vw';
+                this.maximizeShell.style.height = '100vh';
+                return;
+            }
+
+            this.maximizeShell.style.left = rect.left + 'px';
+            this.maximizeShell.style.top = rect.top + 'px';
+            this.maximizeShell.style.width = rect.width + 'px';
+            this.maximizeShell.style.height = rect.height + 'px';
+        }
+
+        animateWidgetFrameTransition(previousRect, nextRect) {
+            if (!this.widgetFrame || !previousRect || !nextRect) {
+                return;
+            }
+
+            const deltaX = previousRect.left - nextRect.left;
+            const deltaY = previousRect.top - nextRect.top;
+            const safeWidth = nextRect.width || 1;
+            const safeHeight = nextRect.height || 1;
+            const scaleX = previousRect.width / safeWidth;
+            const scaleY = previousRect.height / safeHeight;
+            const shouldAnimate = Math.abs(deltaX) > 0.5
+                || Math.abs(deltaY) > 0.5
+                || Math.abs(scaleX - 1) > 0.01
+                || Math.abs(scaleY - 1) > 0.01;
+
+            if (!shouldAnimate || typeof this.widgetFrame.animate !== 'function') {
+                return;
+            }
+
+            if (this.widgetFrameTransitionAnimation) {
+                this.widgetFrameTransitionAnimation.cancel();
+            }
+
+            this.widgetFrameTransitionAnimation = this.widgetFrame.animate([
+                {
+                    transformOrigin: 'top left',
+                    transform: 'translate(' + deltaX + 'px, ' + deltaY + 'px) scale(' + scaleX + ', ' + scaleY + ')',
+                },
+                {
+                    transformOrigin: 'top left',
+                    transform: 'translate(0, 0) scale(1, 1)',
+                },
+            ], {
+                duration: 240,
+                easing: 'cubic-bezier(0.2, 0.82, 0.24, 1)',
+            });
+
+            this.widgetFrameTransitionAnimation.addEventListener('finish', () => {
+                this.widgetFrameTransitionAnimation = null;
+            }, { once: true });
+        }
+
+        getActiveInteractionArea() {
+            return this.localState.isMaximized ? 'maximized-widget' : null;
+        }
+
+        handleMaximizedWidgetEscape(event) {
+            if (event.key !== 'Escape' || this.getActiveInteractionArea() !== 'maximized-widget') {
+                return;
+            }
+
+            event.preventDefault();
+            this.restoreWidget(true);
         }
 
         clearDisplay(message) {
