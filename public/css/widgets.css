@@ -1664,13 +1664,14 @@
 }
 
 .dash-widget[data-widget-type="my_images_grid"] .managed-image-card-glyph {
-    display: inline-grid;
-    place-items: center;
-    inline-size: auto;
+    display: inline-flex;
+    align-items: flex-end;
+    justify-content: center;
+    inline-size: 1.5rem;
     block-size: 1.5rem;
-    min-width: 0;
+    min-width: 1.5rem;
     min-height: 1.5rem;
-    padding: 0 2px;
+    padding: 0 2px 0.19rem;
     border: 1px solid transparent;
     border-radius: calc(var(--box-radius-sm) - 2px);
     background: transparent;
@@ -1701,6 +1702,8 @@
 .dash-widget[data-widget-type="my_images_grid"] .managed-image-card-glyph-icon {
     inline-size: 1rem;
     block-size: 1rem;
+    display: block;
+    flex: 0 0 auto;
     fill: none;
     stroke: currentColor;
     stroke-width: 1.8;
@@ -1709,18 +1712,20 @@
 }
 
 .dash-widget[data-widget-type="my_images_grid"] .managed-image-card-glyph--copy .managed-image-card-glyph-icon {
-    inline-size: 1.24rem;
+    inline-size: 1rem;
     block-size: 1rem;
 }
 
 .dash-widget[data-widget-type="my_images_grid"] .managed-image-card-glyph--rename .managed-image-card-glyph-icon {
-    inline-size: 0.98rem;
-    block-size: 0.98rem;
+    inline-size: 1rem;
+    block-size: 1rem;
 }
 
 .dash-widget[data-widget-type="my_images_grid"] .managed-image-card-glyph-trash-icon {
-    width: 0.92rem;
-    height: 0.92rem;
+    width: 1rem;
+    height: 1rem;
+    display: block;
+    flex: 0 0 auto;
 }
 
 .dash-widget[data-widget-type="my_images_grid"] .managed-image-card-title,
