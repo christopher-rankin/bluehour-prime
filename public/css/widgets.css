@@ -1927,7 +1927,6 @@
 }
 
 .managed-image-convert-modal-field {
-    display: grid;
 }
 
 .managed-image-convert-modal-label {
@@ -1946,7 +1945,7 @@
 }
 
 .managed-image-download-modal-card {
-    width: min(420px, calc(100vw - 2rem));
+    width: min(380px, calc(100vw - 2rem));
 }
 
 .managed-image-download-modal-body {
@@ -1954,7 +1953,6 @@
 }
 
 .managed-image-download-modal-field {
-    display: grid;
 }
 
 .managed-image-download-modal-label {
