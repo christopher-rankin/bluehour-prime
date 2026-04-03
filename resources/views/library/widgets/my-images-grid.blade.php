@@ -111,9 +111,9 @@
                                 aria-label="Copy {{ $image->original_filename }} to other archives"
                             >
                                 <svg class="managed-image-card-glyph-icon" viewBox="0 0 24 24" aria-hidden="true">
-                                    <rect x="2.75" y="3.25" width="8.85" height="11.5" rx="1.5"></rect>
-                                    <rect x="6.45" y="7.3" width="8.85" height="11.5" rx="1.5"></rect>
-                                    <path d="M11.25 13.05h10.55"></path>
+                                    <rect x="2.75" y="3.25" width="7.85" height="11.5" rx="1.5"></rect>
+                                    <rect x="6.45" y="7.3" width="7.85" height="11.5" rx="1.5"></rect>
+                                    <path d="M10.25 13.05h11.55"></path>
                                     <path d="M18.8 10.3 21.8 13.05 18.8 15.8"></path>
                                 </svg>
                             </a>
