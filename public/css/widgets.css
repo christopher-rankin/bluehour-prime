@@ -1747,8 +1747,13 @@
 }
 
 .dash-widget[data-widget-type="my_images_grid"] .managed-image-card-glyph--copy .managed-image-card-glyph-icon {
-    inline-size: 1rem;
-    block-size: 1rem;
+    inline-size: calc(1.5rem - 6px);
+    block-size: calc(1.5rem - 6px);
+}
+
+.dash-widget[data-widget-type="my_images_grid"] .managed-image-card-glyph--copy {
+    align-items: center;
+    padding: 2px;
 }
 
 .dash-widget[data-widget-type="my_images_grid"] .managed-image-card-glyph--rename .managed-image-card-glyph-icon {
