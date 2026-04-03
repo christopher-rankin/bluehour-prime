@@ -2853,6 +2853,14 @@
     let managedImageConvertCancelButton = null;
     let managedImageConvertCloseButton = null;
     let managedImageConvertState = null;
+    let managedImageDownloadModal = null;
+    let managedImageDownloadForm = null;
+    let managedImageDownloadInput = null;
+    let managedImageDownloadSelect = null;
+    let managedImageDownloadSaveButton = null;
+    let managedImageDownloadCancelButton = null;
+    let managedImageDownloadCloseButton = null;
+    let managedImageDownloadState = null;
 
     function splitManagedImageFilename(filename) {
         const normalizedFilename = String(filename || '');
@@ -2869,6 +2877,34 @@
             basename: normalizedFilename.slice(0, extensionIndex),
             extension: normalizedFilename.slice(extensionIndex),
         };
+    }
+
+    function managedImageDownloadFormatForFilename(filename) {
+        const extension = String(splitManagedImageFilename(filename).extension || '')
+            .replace(/^\./, '')
+            .toLowerCase();
+
+        if (extension === 'jpeg') {
+            return 'jpg';
+        }
+
+        if (extension === 'tif') {
+            return 'tiff';
+        }
+
+        if (['jpg', 'png', 'webp', 'gif', 'bmp', 'tiff'].includes(extension)) {
+            return extension;
+        }
+
+        return 'jpg';
+    }
+
+    function managedImageDownloadUrlWithOptions(baseUrl, basename, format) {
+        const url = new URL(baseUrl, window.location.origin);
+        url.searchParams.set('name', String(basename || '').trim());
+        url.searchParams.set('format', String(format || 'jpg').trim() || 'jpg');
+
+        return url.toString();
     }
 
     function managedImageMetadataStateSignature(basename, entries) {
@@ -3234,6 +3270,7 @@
 
         const downloadButton = card.querySelector('.managed-image-card-glyph--download');
         if (downloadButton) {
+            downloadButton.dataset.filename = nextTitle;
             downloadButton.setAttribute('aria-label', 'Download ' + nextTitle);
         }
 
@@ -3330,6 +3367,174 @@
                 setManagedImageRenameBusy(false);
                 setToolbarStatus(error.message || 'Could not rename the image.');
             });
+    }
+
+    function ensureManagedImageDownloadModal() {
+        if (managedImageDownloadModal && document.body.contains(managedImageDownloadModal)) {
+            return managedImageDownloadModal;
+        }
+
+        const modal = document.createElement('div');
+        modal.className = 'widget-modal managed-image-download-modal';
+        modal.hidden = true;
+        modal.setAttribute('data-managed-image-download-modal', '');
+        modal.innerHTML = [
+            '<form class="widget-modal-card managed-image-download-modal-card" data-managed-image-download-form role="dialog" aria-modal="true" aria-labelledby="managed-image-download-title">',
+            '  <div class="widget-modal-header managed-image-download-modal-header">',
+            '      <h2 class="widget-modal-title managed-image-download-modal-title" id="managed-image-download-title">Download Image</h2>',
+            '      <button type="button" class="widget-modal-close managed-image-download-modal-close" data-managed-image-download-close aria-label="Close download image dialog" title="Close download image dialog">&times;</button>',
+            '  </div>',
+            '  <div class="widget-modal-body managed-image-download-modal-body">',
+            '      <label class="managed-image-download-modal-field">',
+            '          <span class="managed-image-download-modal-label">File Name</span>',
+            '          <input class="managed-image-download-modal-input" type="text" name="download_name" maxlength="255" required data-managed-image-download-input>',
+            '      </label>',
+            '      <label class="managed-image-download-modal-field">',
+            '          <span class="managed-image-download-modal-label">File Format</span>',
+            '          <select class="managed-image-download-modal-select" data-managed-image-download-select>',
+            '              <option value="jpg">JPG</option>',
+            '              <option value="png">PNG</option>',
+            '              <option value="webp">WebP</option>',
+            '              <option value="gif">GIF</option>',
+            '              <option value="bmp">BMP</option>',
+            '              <option value="tiff">TIFF</option>',
+            '          </select>',
+            '      </label>',
+            '  </div>',
+            '  <div class="widget-modal-actions managed-image-download-modal-actions">',
+            '      <button type="submit" class="widget-modal-action btn-link" data-managed-image-download-save>Save</button>',
+            '      <button type="button" class="widget-modal-cancel btn-link" data-managed-image-download-cancel>Cancel</button>',
+            '  </div>',
+            '</form>',
+        ].join('');
+
+        document.body.appendChild(modal);
+
+        managedImageDownloadModal = modal;
+        managedImageDownloadForm = modal.querySelector('[data-managed-image-download-form]');
+        managedImageDownloadInput = modal.querySelector('[data-managed-image-download-input]');
+        managedImageDownloadSelect = modal.querySelector('[data-managed-image-download-select]');
+        managedImageDownloadSaveButton = modal.querySelector('[data-managed-image-download-save]');
+        managedImageDownloadCancelButton = modal.querySelector('[data-managed-image-download-cancel]');
+        managedImageDownloadCloseButton = modal.querySelector('[data-managed-image-download-close]');
+
+        managedImageDownloadCancelButton?.addEventListener('click', function () {
+            closeManagedImageDownloadModal(true);
+        });
+
+        managedImageDownloadCloseButton?.addEventListener('click', function () {
+            closeManagedImageDownloadModal(true);
+        });
+
+        managedImageDownloadForm?.addEventListener('submit', function (event) {
+            event.preventDefault();
+            submitManagedImageDownload();
+        });
+
+        modal.addEventListener('click', function (event) {
+            if (event.target === modal) {
+                closeManagedImageDownloadModal(true);
+            }
+        });
+
+        modal.addEventListener('keydown', function (event) {
+            event.stopPropagation();
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closeManagedImageDownloadModal(true);
+            }
+        });
+
+        return modal;
+    }
+
+    function openManagedImageDownloadModal(card, button) {
+        if (!(card instanceof HTMLElement) || !(button instanceof HTMLElement)) {
+            return;
+        }
+
+        const downloadUrl = button.dataset.downloadUrl || card.dataset.imageDownloadUrl || '';
+        const filename = card.dataset.imageTitle || button.dataset.filename || '';
+        if (!downloadUrl || !filename) {
+            return;
+        }
+
+        ensureManagedImageDownloadModal();
+        const filenameParts = splitManagedImageFilename(filename);
+
+        managedImageDownloadState = {
+            trigger: button,
+            downloadUrl: downloadUrl,
+        };
+
+        if (managedImageDownloadInput) {
+            managedImageDownloadInput.value = filenameParts.basename;
+        }
+        if (managedImageDownloadSelect) {
+            managedImageDownloadSelect.value = managedImageDownloadFormatForFilename(filename);
+        }
+
+        if (managedImageDownloadSaveButton) {
+            managedImageDownloadSaveButton.disabled = false;
+        }
+
+        managedImageDownloadModal.hidden = false;
+        managedImageDownloadModal.setAttribute('aria-hidden', 'false');
+
+        window.requestAnimationFrame(function () {
+            managedImageDownloadInput?.focus();
+            managedImageDownloadInput?.select();
+        });
+    }
+
+    function closeManagedImageDownloadModal(restoreFocus) {
+        if (!managedImageDownloadModal) {
+            return;
+        }
+
+        const focusTarget = managedImageDownloadState?.trigger || null;
+
+        managedImageDownloadModal.hidden = true;
+        managedImageDownloadModal.setAttribute('aria-hidden', 'true');
+        if (managedImageDownloadInput) {
+            managedImageDownloadInput.value = '';
+        }
+        if (managedImageDownloadSelect) {
+            managedImageDownloadSelect.value = 'jpg';
+        }
+        if (managedImageDownloadSaveButton) {
+            managedImageDownloadSaveButton.disabled = false;
+        }
+        managedImageDownloadState = null;
+
+        if (restoreFocus && focusTarget && typeof focusTarget.focus === 'function') {
+            focusTarget.focus();
+        }
+    }
+
+    function submitManagedImageDownload() {
+        if (!managedImageDownloadState || !managedImageDownloadInput || !managedImageDownloadSelect) {
+            return;
+        }
+
+        const basename = managedImageDownloadInput.value.trim();
+        if (!basename) {
+            managedImageDownloadInput.reportValidity();
+            return;
+        }
+
+        const downloadUrl = managedImageDownloadUrlWithOptions(
+            managedImageDownloadState.downloadUrl,
+            basename,
+            managedImageDownloadSelect.value || 'jpg'
+        );
+
+        if (managedImageDownloadSaveButton) {
+            managedImageDownloadSaveButton.disabled = true;
+        }
+
+        closeManagedImageDownloadModal(true);
+        window.location.assign(downloadUrl);
     }
 
     function ensureManagedImageConvertModal() {
@@ -3492,6 +3697,13 @@
                 if (convertButton) {
                     event.preventDefault();
                     openManagedImageConvertModal(convertButton.closest('[data-managed-image-card]'), convertButton);
+                    return;
+                }
+
+                const downloadButton = event.target.closest('[data-image-download]');
+                if (downloadButton) {
+                    event.preventDefault();
+                    openManagedImageDownloadModal(downloadButton.closest('[data-managed-image-card]'), downloadButton);
                     return;
                 }
 

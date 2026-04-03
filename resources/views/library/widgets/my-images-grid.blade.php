@@ -88,9 +88,12 @@
                                     <path d="M7.1 19.1V16h3.1"></path>
                                 </svg>
                             </button>
-                            <a
+                            <button
+                                type="button"
                                 class="managed-image-card-glyph managed-image-card-glyph--download"
-                                href="{{ $entry['download_url'] ?? route('library.images.download', $image) }}"
+                                data-image-download
+                                data-download-url="{{ $entry['download_url'] ?? route('library.images.download', $image) }}"
+                                data-filename="{{ $image->original_filename }}"
                                 title="Download image"
                                 aria-label="Download {{ $image->original_filename }}"
                             >
@@ -100,7 +103,7 @@
                                     <path d="M5.5 17.5h13"></path>
                                     <path d="M7.5 17.5v2h9v-2"></path>
                                 </svg>
-                            </a>
+                            </button>
                             <a
                                 class="managed-image-card-glyph managed-image-card-glyph--copy"
                                 href="{{ $entry['manage_url'] ?? route('library.images.galleries.edit', $image) }}"

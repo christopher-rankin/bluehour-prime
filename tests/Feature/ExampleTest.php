@@ -909,6 +909,72 @@ class ExampleTest extends TestCase
         $this->assertSame('download-image-binary', $response->streamedContent());
     }
 
+    public function test_owner_can_download_library_image_with_temporary_custom_filename(): void
+    {
+        $user = User::factory()->create();
+        $image = Image::create([
+            'owner_user_id' => $user->id,
+            'original_filename' => 'stored-name.jpg',
+            'stored_filename' => 'stored-name.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 1600,
+            'height' => 1200,
+            'filesize_bytes' => 123456,
+            'checksum' => str_pad(dechex(412), 64, 'f'),
+            'original_blob' => 'download-image-binary',
+            'metadata_json' => [],
+        ]);
+
+        $response = $this->actingAs($user)->get(route('library.images.download', [
+            'image' => $image,
+            'name' => 'temporary-download-name',
+            'format' => 'jpg',
+        ]));
+
+        $response->assertOk();
+        $response->assertHeader('Content-Type', 'image/jpeg');
+        $response->assertHeader('Content-Disposition', 'attachment; filename=temporary-download-name.jpg');
+        $this->assertSame('download-image-binary', $response->streamedContent());
+
+        $image->refresh();
+        $this->assertSame('stored-name.jpg', $image->original_filename);
+    }
+
+    public function test_owner_can_download_library_image_with_temporary_format_conversion(): void
+    {
+        $user = User::factory()->create();
+        $image = Image::create([
+            'owner_user_id' => $user->id,
+            'original_filename' => 'stored-name.jpg',
+            'stored_filename' => 'stored-name.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 4,
+            'height' => 4,
+            'filesize_bytes' => 123,
+            'checksum' => str_repeat('1', 64),
+            'original_blob' => $this->testJpegBinary(),
+            'metadata_json' => [],
+        ]);
+
+        $response = $this->actingAs($user)->get(route('library.images.download', [
+            'image' => $image,
+            'name' => 'temporary-download-name',
+            'format' => 'png',
+        ]));
+
+        $response->assertOk();
+        $response->assertHeader('Content-Type', 'image/png');
+        $response->assertHeader('Content-Disposition', 'attachment; filename=temporary-download-name.png');
+
+        $binary = $response->streamedContent();
+        $this->assertNotSame('', $binary);
+        $this->assertSame("\x89PNG\r\n\x1a\n", substr($binary, 0, 8));
+
+        $image->refresh();
+        $this->assertSame('stored-name.jpg', $image->original_filename);
+        $this->assertSame('image/jpeg', $image->mime_type);
+    }
+
     public function test_owner_can_convert_library_image_to_png(): void
     {
         $user = User::factory()->create();

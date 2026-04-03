@@ -474,13 +474,51 @@ class LibraryController extends Controller
             abort(403);
         }
 
+        $targets = $this->imageConversionTargets();
+        $data = $request->validate([
+            'name' => ['nullable', 'string', 'max:255'],
+            'format' => ['nullable', 'string', Rule::in(array_keys($targets))],
+        ]);
+
         if (empty($image->original_blob)) {
             abort(404);
         }
 
+        $currentFormat = $this->imageDownloadFormatForFilename($image->original_filename);
+        $requestedFormat = (string) ($data['format'] ?? '');
+        $requestedBasename = trim((string) ($data['name'] ?? ''));
+        $downloadBasename = $requestedBasename !== ''
+            ? $requestedBasename
+            : pathinfo($image->original_filename, PATHINFO_FILENAME);
+
+        if ($requestedFormat !== '' && ($currentFormat === '' || $requestedFormat !== $currentFormat)) {
+            $target = $targets[$requestedFormat];
+            $binary = $this->convertImageBinary($image, $target);
+            if ($binary === null || $binary === '') {
+                return response()->json([
+                    'message' => 'Could not convert the image to '.$target['label'].'.',
+                ], 422);
+            }
+
+            return response()->streamDownload(
+                fn () => print($binary),
+                $downloadBasename.'.'.$target['extension'],
+                [
+                    'Content-Type' => $target['mime_type'],
+                    'Content-Length' => (string) strlen($binary),
+                    'Cache-Control' => 'private, no-store, max-age=0',
+                ]
+            );
+        }
+
+        $downloadExtension = pathinfo($image->original_filename, PATHINFO_EXTENSION);
+        $downloadName = $downloadExtension !== ''
+            ? $downloadBasename.'.'.$downloadExtension
+            : $downloadBasename;
+
         return response()->streamDownload(
             fn () => print($image->original_blob),
-            $image->original_filename,
+            $downloadName,
             [
                 'Content-Type' => $image->mime_type ?: 'application/octet-stream',
                 'Content-Length' => (string) strlen($image->original_blob),
@@ -946,6 +984,16 @@ class LibraryController extends Controller
         }
 
         return null;
+    }
+
+    private function imageDownloadFormatForFilename(string $filename): string
+    {
+        return match (strtolower((string) pathinfo($filename, PATHINFO_EXTENSION))) {
+            'jpeg' => 'jpg',
+            'tif' => 'tiff',
+            'jpg', 'png', 'webp', 'gif', 'bmp', 'tiff' => strtolower((string) pathinfo($filename, PATHINFO_EXTENSION)),
+            default => '',
+        };
     }
 
     private function imageMetadataPayload(Image $image): array
