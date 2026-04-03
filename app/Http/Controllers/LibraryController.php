@@ -488,6 +488,56 @@ class LibraryController extends Controller
         );
     }
 
+    public function convert(Request $request, Image $image)
+    {
+        if (! $image->isManageableBy($request->user())) {
+            abort(403);
+        }
+
+        $targets = $this->imageConversionTargets();
+        $data = $request->validate([
+            'format' => ['required', 'string', Rule::in(array_keys($targets))],
+        ]);
+
+        if (empty($image->original_blob)) {
+            abort(404);
+        }
+
+        $source = @imagecreatefromstring($image->original_blob);
+        if (! $source) {
+            return response()->json([
+                'message' => 'This image format cannot be converted on the server yet.',
+            ], 422);
+        }
+
+        $target = $targets[(string) $data['format']];
+        $canvas = $this->conversionCanvasFor($source, (bool) $target['alpha']);
+
+        ob_start();
+        $encoded = ($target['writer'])($canvas);
+        $binary = $encoded ? (string) ob_get_clean() : '';
+        imagedestroy($canvas);
+        imagedestroy($source);
+
+        if (! $encoded || $binary === '') {
+            return response()->json([
+                'message' => 'Could not convert the image to '.$target['label'].'.',
+            ], 422);
+        }
+
+        $downloadName = pathinfo($image->original_filename, PATHINFO_FILENAME).'.'.$target['extension'];
+
+        return response()->streamDownload(
+            fn () => print($binary),
+            $downloadName,
+            [
+                'Content-Type' => $target['mime_type'],
+                'Content-Length' => (string) strlen($binary),
+                'Cache-Control' => 'private, no-store, max-age=0',
+            ]
+        );
+    }
+
     public function recycleBinThumb(Request $request, string $image)
     {
         $resolvedId = $this->resolveModelPrimaryKey(
@@ -697,6 +747,53 @@ class LibraryController extends Controller
             'accessible_image_count' => $stats['accessible_image_count'],
             'accessible_image_count_text' => number_format($stats['accessible_image_count']),
         ];
+    }
+
+    private function imageConversionTargets(): array
+    {
+        return [
+            'jpg' => [
+                'label' => 'JPG',
+                'extension' => 'jpg',
+                'mime_type' => 'image/jpeg',
+                'alpha' => false,
+                'writer' => fn (\GdImage $canvas): bool => imagejpeg($canvas, null, 92),
+            ],
+            'png' => [
+                'label' => 'PNG',
+                'extension' => 'png',
+                'mime_type' => 'image/png',
+                'alpha' => true,
+                'writer' => fn (\GdImage $canvas): bool => imagepng($canvas, null, 6),
+            ],
+            'webp' => [
+                'label' => 'WebP',
+                'extension' => 'webp',
+                'mime_type' => 'image/webp',
+                'alpha' => true,
+                'writer' => fn (\GdImage $canvas): bool => function_exists('imagewebp') && imagewebp($canvas, null, 90),
+            ],
+        ];
+    }
+
+    private function conversionCanvasFor(\GdImage $source, bool $preserveAlpha): \GdImage
+    {
+        $width = max(1, imagesx($source));
+        $height = max(1, imagesy($source));
+        $canvas = imagecreatetruecolor($width, $height);
+
+        if ($preserveAlpha) {
+            imagealphablending($canvas, false);
+            imagesavealpha($canvas, true);
+            $fill = imagecolorallocatealpha($canvas, 0, 0, 0, 127);
+        } else {
+            $fill = imagecolorallocate($canvas, 255, 255, 255);
+        }
+
+        imagefilledrectangle($canvas, 0, 0, $width, $height, $fill);
+        imagecopy($canvas, $source, 0, 0, 0, 0, $width, $height);
+
+        return $canvas;
     }
 
     private function manageableGalleries(Request $request)

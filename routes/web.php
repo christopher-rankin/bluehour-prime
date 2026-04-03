@@ -93,6 +93,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/library/recycle-bin/images/{image}/thumb', [LibraryController::class, 'recycleBinThumb'])->name('library.recycle-bin.images.thumb');
     Route::get('/library/images/{image}/thumb', [LibraryController::class, 'thumb'])->name('library.images.thumb');
     Route::get('/library/images/{image}/download', [LibraryController::class, 'download'])->name('library.images.download');
+    Route::get('/library/images/{image}/convert', [LibraryController::class, 'convert'])->name('library.images.convert');
     Route::get('/library/images/{image}/galleries', [LibraryController::class, 'editGalleries'])->name('library.images.galleries.edit');
     Route::post('/library/images/{image}/galleries', [LibraryController::class, 'updateGalleries'])->name('library.images.galleries.update');
     Route::put('/library/images/{image}/name', [LibraryController::class, 'rename'])->name('library.images.rename');

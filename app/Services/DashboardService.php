@@ -2649,6 +2649,7 @@ class DashboardService
                         ? route('library.images.thumb', $image)
                         : $this->themeService->themeImageUrlFor($this->themeService->defaultThemeKey(), \App\Models\ThemeImage::VARIANT_ICON_128),
                     'download_url' => route('library.images.download', $image),
+                    'convert_url' => route('library.images.convert', $image),
                     'manage_url' => route('library.images.galleries.edit', $image),
                     'delete_url' => route('library.images.destroy', $image),
                     'gallery_titles' => $galleries->pluck('title')->filter()->values(),

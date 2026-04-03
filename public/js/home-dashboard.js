@@ -2845,6 +2845,12 @@
     let managedImageRenameCloseButton = null;
     let managedImageRenameExtension = null;
     let managedImageRenameState = null;
+    let managedImageConvertModal = null;
+    let managedImageConvertForm = null;
+    let managedImageConvertSelect = null;
+    let managedImageConvertCancelButton = null;
+    let managedImageConvertCloseButton = null;
+    let managedImageConvertState = null;
 
     function splitManagedImageFilename(filename) {
         const normalizedFilename = String(filename || '');
@@ -3044,6 +3050,16 @@
             copyButton.setAttribute('aria-label', 'Copy ' + nextTitle + ' to other archives');
         }
 
+        const downloadButton = card.querySelector('.managed-image-card-glyph--download');
+        if (downloadButton) {
+            downloadButton.setAttribute('aria-label', 'Download ' + nextTitle);
+        }
+
+        card.querySelectorAll('[data-image-convert]').forEach(function (convertButton) {
+            convertButton.dataset.filename = nextTitle;
+            convertButton.setAttribute('aria-label', 'Convert ' + nextTitle);
+        });
+
         card.querySelectorAll('[data-image-rename]').forEach(function (renameButton) {
             renameButton.dataset.filename = nextTitle;
             renameButton.setAttribute('aria-label', 'Rename ' + nextTitle);
@@ -3125,6 +3141,136 @@
             });
     }
 
+    function ensureManagedImageConvertModal() {
+        if (managedImageConvertModal && document.body.contains(managedImageConvertModal)) {
+            return managedImageConvertModal;
+        }
+
+        const modal = document.createElement('div');
+        modal.className = 'widget-modal managed-image-convert-modal';
+        modal.hidden = true;
+        modal.setAttribute('data-managed-image-convert-modal', '');
+        modal.innerHTML = [
+            '<form class="widget-modal-card managed-image-convert-modal-card" data-managed-image-convert-form role="dialog" aria-modal="true" aria-labelledby="managed-image-convert-title">',
+            '  <div class="widget-modal-header managed-image-convert-modal-header">',
+            '      <h2 class="widget-modal-title managed-image-convert-modal-title" id="managed-image-convert-title">Convert Image</h2>',
+            '      <button type="button" class="widget-modal-close managed-image-convert-modal-close" data-managed-image-convert-close aria-label="Close convert image dialog" title="Close convert image dialog">&times;</button>',
+            '  </div>',
+            '  <div class="widget-modal-body managed-image-convert-modal-body">',
+            '      <label class="managed-image-convert-modal-field">',
+            '          <span class="managed-image-convert-modal-label">Convert To</span>',
+            '          <select class="managed-image-convert-modal-select" data-managed-image-convert-select>',
+            '              <option value="jpg">JPG</option>',
+            '              <option value="png">PNG</option>',
+            '              <option value="webp">WebP</option>',
+            '          </select>',
+            '      </label>',
+            '  </div>',
+            '  <div class="widget-modal-actions managed-image-convert-modal-actions">',
+            '      <button type="submit" class="widget-modal-action btn-link" data-managed-image-convert-submit>Convert</button>',
+            '      <button type="button" class="widget-modal-cancel btn-link" data-managed-image-convert-cancel>Cancel</button>',
+            '  </div>',
+            '</form>',
+        ].join('');
+
+        document.body.appendChild(modal);
+
+        managedImageConvertModal = modal;
+        managedImageConvertForm = modal.querySelector('[data-managed-image-convert-form]');
+        managedImageConvertSelect = modal.querySelector('[data-managed-image-convert-select]');
+        managedImageConvertCancelButton = modal.querySelector('[data-managed-image-convert-cancel]');
+        managedImageConvertCloseButton = modal.querySelector('[data-managed-image-convert-close]');
+
+        managedImageConvertCancelButton?.addEventListener('click', function () {
+            closeManagedImageConvertModal(true);
+        });
+
+        managedImageConvertCloseButton?.addEventListener('click', function () {
+            closeManagedImageConvertModal(true);
+        });
+
+        managedImageConvertForm?.addEventListener('submit', function (event) {
+            event.preventDefault();
+            submitManagedImageConvert();
+        });
+
+        modal.addEventListener('click', function (event) {
+            if (event.target === modal) {
+                closeManagedImageConvertModal(true);
+            }
+        });
+
+        modal.addEventListener('keydown', function (event) {
+            event.stopPropagation();
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closeManagedImageConvertModal(true);
+            }
+        });
+
+        return modal;
+    }
+
+    function openManagedImageConvertModal(card, button) {
+        if (!(card instanceof HTMLElement) || !(button instanceof HTMLElement)) {
+            return;
+        }
+
+        const convertUrl = button.dataset.convertUrl || card.dataset.imageConvertUrl || '';
+        if (!convertUrl) {
+            return;
+        }
+
+        ensureManagedImageConvertModal();
+        managedImageConvertState = {
+            trigger: button,
+            convertUrl: convertUrl,
+        };
+
+        if (managedImageConvertSelect) {
+            managedImageConvertSelect.value = 'jpg';
+        }
+
+        managedImageConvertModal.hidden = false;
+        managedImageConvertModal.setAttribute('aria-hidden', 'false');
+
+        window.requestAnimationFrame(function () {
+            managedImageConvertSelect?.focus();
+        });
+    }
+
+    function closeManagedImageConvertModal(restoreFocus) {
+        if (!managedImageConvertModal) {
+            return;
+        }
+
+        const focusTarget = managedImageConvertState?.trigger || null;
+
+        managedImageConvertModal.hidden = true;
+        managedImageConvertModal.setAttribute('aria-hidden', 'true');
+        managedImageConvertState = null;
+
+        if (restoreFocus && focusTarget && typeof focusTarget.focus === 'function') {
+            focusTarget.focus();
+        }
+    }
+
+    function submitManagedImageConvert() {
+        if (!managedImageConvertState || !managedImageConvertSelect) {
+            return;
+        }
+
+        const selectedFormat = managedImageConvertSelect.value || 'jpg';
+        const separator = managedImageConvertState.convertUrl.indexOf('?') === -1 ? '?' : '&';
+        const downloadUrl = managedImageConvertState.convertUrl
+            + separator
+            + 'format='
+            + encodeURIComponent(selectedFormat);
+
+        closeManagedImageConvertModal(true);
+        window.location.assign(downloadUrl);
+    }
+
     function bindManagedImageDeleteWidgets() {
         document.querySelectorAll('[data-managed-image-grid]').forEach(function (gridElement) {
             if (gridElement.dataset.managedImageDeleteBound === 'true') {
@@ -3145,6 +3291,13 @@
                 if (renameButton) {
                     event.preventDefault();
                     openManagedImageRenameModal(renameButton.closest('[data-managed-image-card]'), renameButton);
+                    return;
+                }
+
+                const convertButton = event.target.closest('[data-image-convert]');
+                if (convertButton) {
+                    event.preventDefault();
+                    openManagedImageConvertModal(convertButton.closest('[data-managed-image-card]'), convertButton);
                     return;
                 }
 

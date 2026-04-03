@@ -877,6 +877,7 @@ class ExampleTest extends TestCase
         $this->assertStringNotContainsString('other-image.jpg', $html);
         $this->assertStringContainsString('data-grid-has-more="false"', $html);
         $this->assertStringContainsString('managed-image-card-glyphs', $html);
+        $this->assertStringContainsString('Convert image', $html);
         $this->assertStringContainsString('Copy to other archives', $html);
         $this->assertStringContainsString('Download image', $html);
         $this->assertStringContainsString('data-image-rename', $html);
@@ -906,6 +907,36 @@ class ExampleTest extends TestCase
         $response->assertHeader('Content-Type', 'image/jpeg');
         $response->assertHeader('Content-Disposition');
         $this->assertSame('download-image-binary', $response->streamedContent());
+    }
+
+    public function test_owner_can_convert_library_image_to_png(): void
+    {
+        $user = User::factory()->create();
+        $image = Image::create([
+            'owner_user_id' => $user->id,
+            'original_filename' => 'convert-me.jpg',
+            'stored_filename' => 'convert-me.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 4,
+            'height' => 4,
+            'filesize_bytes' => 123,
+            'checksum' => str_repeat('a', 64),
+            'original_blob' => $this->testJpegBinary(),
+            'metadata_json' => [],
+        ]);
+
+        $response = $this->actingAs($user)->get(route('library.images.convert', [
+            'image' => $image,
+            'format' => 'png',
+        ]));
+
+        $response->assertOk();
+        $response->assertHeader('Content-Type', 'image/png');
+        $response->assertHeader('Content-Disposition', 'attachment; filename=convert-me.png');
+
+        $binary = $response->streamedContent();
+        $this->assertNotSame('', $binary);
+        $this->assertSame("\x89PNG\r\n\x1a\n", substr($binary, 0, 8));
     }
 
     public function test_owner_can_rename_library_image_via_json(): void
@@ -2359,5 +2390,19 @@ class ExampleTest extends TestCase
         $response->assertJsonPath('preference.settings.image_scope', 'owned');
         $this->assertStringContainsString('owned-image.jpg', (string) $response->json('html'));
         $this->assertStringNotContainsString('other-image.jpg', (string) $response->json('html'));
+    }
+
+    private function testJpegBinary(): string
+    {
+        $image = imagecreatetruecolor(4, 4);
+        $fill = imagecolorallocate($image, 44, 180, 150);
+        imagefilledrectangle($image, 0, 0, 3, 3, $fill);
+
+        ob_start();
+        imagejpeg($image, null, 85);
+        $binary = (string) ob_get_clean();
+        imagedestroy($image);
+
+        return $binary;
     }
 }

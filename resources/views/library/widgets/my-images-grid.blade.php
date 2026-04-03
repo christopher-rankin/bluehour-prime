@@ -39,6 +39,7 @@
                     data-image-uploaded-iso="{{ $entry['uploaded_at_iso'] ?? '' }}"
                     data-image-thumb-url="{{ $entry['thumb_url'] ?? route('library.images.thumb', $image) }}"
                     data-image-download-url="{{ $entry['download_url'] ?? route('library.images.download', $image) }}"
+                    data-image-convert-url="{{ $entry['convert_url'] ?? route('library.images.convert', $image) }}"
                     data-image-manage-url="{{ $entry['manage_url'] ?? route('library.images.galleries.edit', $image) }}"
                     data-image-delete-url="{{ $entry['delete_url'] ?? route('library.images.destroy', $image) }}"
                     data-image-archive-ids='@json($entry['gallery_ids'] ?? [])'
@@ -69,6 +70,22 @@
                             >
                         </button>
                         <div class="managed-image-card-glyphs" aria-label="Image actions">
+                            <button
+                                type="button"
+                                class="managed-image-card-glyph managed-image-card-glyph--convert"
+                                data-image-convert
+                                data-convert-url="{{ $entry['convert_url'] ?? route('library.images.convert', $image) }}"
+                                data-filename="{{ $image->original_filename }}"
+                                title="Convert image"
+                                aria-label="Convert {{ $image->original_filename }}"
+                            >
+                                <svg class="managed-image-card-glyph-icon" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M7.2 8.6A5.7 5.7 0 0 1 17 7.7"></path>
+                                    <path d="M16.9 4.9v3.1h-3.1"></path>
+                                    <path d="M16.8 15.4A5.7 5.7 0 0 1 7 16.3"></path>
+                                    <path d="M7.1 19.1V16h3.1"></path>
+                                </svg>
+                            </button>
                             <a
                                 class="managed-image-card-glyph managed-image-card-glyph--download"
                                 href="{{ $entry['download_url'] ?? route('library.images.download', $image) }}"

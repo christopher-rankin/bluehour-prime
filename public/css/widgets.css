@@ -1787,6 +1787,29 @@
     gap: 0.95rem;
 }
 
+.managed-image-convert-modal {
+    inset: 0;
+    z-index: 90;
+}
+
+.managed-image-convert-modal-card {
+    width: min(380px, calc(100vw - 2rem));
+}
+
+.managed-image-convert-modal-field {
+    display: grid;
+    gap: 0.3rem;
+}
+
+.managed-image-convert-modal-label {
+    font-size: 0.92rem;
+    font-weight: 600;
+}
+
+.managed-image-convert-modal-select {
+    width: 100%;
+}
+
 .dash-widget[data-widget-type="my_images_grid"][data-card-style="landscape-4x3"] .thumb-grid,
 .dash-widget[data-widget-type="my_images_grid"][data-card-style="landscape-9x16"] .thumb-grid,
 .dash-widget[data-widget-type="my_images_grid"][data-card-style="portrait-3x4"] .thumb-grid {
