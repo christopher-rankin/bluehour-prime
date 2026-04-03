@@ -3557,11 +3557,11 @@
             '  <div class="widget-modal-body managed-image-convert-modal-body">',
             '      <label class="widget-modal-field managed-image-convert-modal-field">',
             '          <span class="widget-modal-field-label managed-image-convert-modal-label">Image Name</span>',
-            '          <input class="widget-modal-field-control managed-image-convert-modal-input" type="text" readonly data-managed-image-convert-name>',
+            '          <span class="widget-modal-field-value managed-image-convert-modal-value" data-managed-image-convert-name></span>',
             '      </label>',
             '      <label class="widget-modal-field managed-image-convert-modal-field">',
             '          <span class="widget-modal-field-label managed-image-convert-modal-label">Current Format</span>',
-            '          <input class="widget-modal-field-control managed-image-convert-modal-input" type="text" readonly data-managed-image-convert-current-format>',
+            '          <span class="widget-modal-field-value managed-image-convert-modal-value" data-managed-image-convert-current-format></span>',
             '      </label>',
             '      <label class="widget-modal-field managed-image-convert-modal-field">',
             '          <span class="widget-modal-field-label managed-image-convert-modal-label">New Image Format</span>',
@@ -3642,10 +3642,11 @@
         };
 
         if (managedImageConvertNameInput) {
-            managedImageConvertNameInput.value = filenameParts.basename;
+            managedImageConvertNameInput.textContent = filenameParts.basename;
+            managedImageConvertNameInput.title = filenameParts.basename;
         }
         if (managedImageConvertCurrentFormatInput) {
-            managedImageConvertCurrentFormatInput.value = currentFormat;
+            managedImageConvertCurrentFormatInput.textContent = currentFormat;
         }
         if (managedImageConvertSelect) {
             managedImageConvertSelect.value = managedImageDownloadFormatForFilename(filename);
@@ -3669,10 +3670,11 @@
         managedImageConvertModal.hidden = true;
         managedImageConvertModal.setAttribute('aria-hidden', 'true');
         if (managedImageConvertNameInput) {
-            managedImageConvertNameInput.value = '';
+            managedImageConvertNameInput.textContent = '';
+            managedImageConvertNameInput.title = '';
         }
         if (managedImageConvertCurrentFormatInput) {
-            managedImageConvertCurrentFormatInput.value = '';
+            managedImageConvertCurrentFormatInput.textContent = '';
         }
         if (managedImageConvertSelect) {
             managedImageConvertSelect.value = 'jpg';
