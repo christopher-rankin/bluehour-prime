@@ -677,6 +677,62 @@ class LibraryController extends Controller
         ]);
     }
 
+    public function metadata(Request $request, Image $image)
+    {
+        $user = $request->user();
+        if (! $user || $image->owner_user_uuid_v7 !== $user->uuid_v7) {
+            abort(403);
+        }
+
+        return response()->json($this->imageMetadataPayload($image));
+    }
+
+    public function updateMetadata(Request $request, Image $image)
+    {
+        $user = $request->user();
+        if (! $user || $image->owner_user_uuid_v7 !== $user->uuid_v7) {
+            abort(403);
+        }
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'metadata' => ['nullable', 'array', 'max:300'],
+            'metadata.*.key' => ['nullable', 'string', 'max:120'],
+            'metadata.*.value' => ['nullable', 'string', 'max:4000'],
+        ]);
+
+        $currentName = (string) $image->original_filename;
+        $extension = (string) pathinfo($currentName, PATHINFO_EXTENSION);
+        $nextBasename = trim((string) ($data['name'] ?? ''));
+        if ($nextBasename === '') {
+            return response()->json([
+                'message' => 'Image name is required.',
+            ], 422);
+        }
+
+        $nextName = $extension !== '' ? $nextBasename.'.'.$extension : $nextBasename;
+        $existingMetadata = is_array($image->metadata_json) ? $image->metadata_json : [];
+        $nextMetadata = $this->mergeImageMetadataPayload(
+            $existingMetadata,
+            $this->normalizeImageMetadataEntries((array) ($data['metadata'] ?? []))
+        );
+
+        $wasDirty = $currentName !== $nextName || $existingMetadata != $nextMetadata;
+
+        if ($wasDirty) {
+            $image->forceFill([
+                'original_filename' => $nextName,
+                'metadata_json' => $nextMetadata,
+            ])->save();
+        }
+
+        return response()->json([
+            'saved' => $wasDirty,
+            'dirty' => $wasDirty,
+            ...$this->imageMetadataPayload($image->fresh() ?: $image),
+        ]);
+    }
+
     public function destroy(Request $request, Image $image)
     {
         $user = $request->user();
@@ -890,6 +946,115 @@ class LibraryController extends Controller
         }
 
         return null;
+    }
+
+    private function imageMetadataPayload(Image $image): array
+    {
+        $editableMetadata = [];
+        foreach ((array) ($image->metadata_json ?? []) as $key => $value) {
+            if ($key === '_bluehour') {
+                continue;
+            }
+
+            $editableMetadata[] = [
+                'key' => (string) $key,
+                'value' => $this->metadataFieldValue($value),
+            ];
+        }
+
+        $extension = (string) pathinfo($image->original_filename, PATHINFO_EXTENSION);
+
+        return [
+            'image_id' => $image->id,
+            'filename' => $image->original_filename,
+            'basename' => pathinfo($image->original_filename, PATHINFO_FILENAME),
+            'extension' => $extension !== '' ? '.'.$extension : '',
+            'metadata' => $editableMetadata,
+        ];
+    }
+
+    private function metadataFieldValue(mixed $value): string
+    {
+        if ($value === null) {
+            return '';
+        }
+
+        if (is_bool($value)) {
+            return $value ? 'true' : 'false';
+        }
+
+        if (is_scalar($value)) {
+            return (string) $value;
+        }
+
+        return json_encode($value, JSON_UNESCAPED_SLASHES) ?: '';
+    }
+
+    private function normalizeImageMetadataEntries(array $entries): array
+    {
+        $metadata = [];
+
+        foreach ($entries as $entry) {
+            if (! is_array($entry)) {
+                continue;
+            }
+
+            $key = trim((string) ($entry['key'] ?? ''));
+            $value = trim((string) ($entry['value'] ?? ''));
+
+            if ($key === '' && $value === '') {
+                continue;
+            }
+
+            if ($key === '' || $key === '_bluehour' || str_starts_with($key, '_bluehour.')) {
+                continue;
+            }
+
+            $metadata[$key] = $this->coerceImageMetadataValue($value);
+        }
+
+        return $metadata;
+    }
+
+    private function coerceImageMetadataValue(string $value): mixed
+    {
+        if ($value === '') {
+            return '';
+        }
+
+        if ($value === 'true') {
+            return true;
+        }
+
+        if ($value === 'false') {
+            return false;
+        }
+
+        if ($value === 'null') {
+            return null;
+        }
+
+        if (preg_match('/^-?(?:0|[1-9]\d*)$/', $value)) {
+            return (int) $value;
+        }
+
+        if (preg_match('/^-?(?:0|[1-9]\d*)\.\d+$/', $value)) {
+            return (float) $value;
+        }
+
+        return $value;
+    }
+
+    private function mergeImageMetadataPayload(array $existingMetadata, array $editableMetadata): array
+    {
+        if (! array_key_exists('_bluehour', $existingMetadata)) {
+            return $editableMetadata;
+        }
+
+        return [
+            ...$editableMetadata,
+            '_bluehour' => $existingMetadata['_bluehour'],
+        ];
     }
 
     private function conversionCanvasFor(\GdImage $source, bool $preserveAlpha): \GdImage

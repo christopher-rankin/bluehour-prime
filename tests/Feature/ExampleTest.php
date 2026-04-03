@@ -881,7 +881,7 @@ class ExampleTest extends TestCase
         $this->assertStringContainsString('Copy to other archives', $html);
         $this->assertStringContainsString('Download image', $html);
         $this->assertStringContainsString('data-image-rename', $html);
-        $this->assertStringContainsString('Rename image', $html);
+        $this->assertStringContainsString('Edit image metadata', $html);
         $this->assertStringNotContainsString('Manage Archive Entries', $html);
     }
 
@@ -1070,6 +1070,97 @@ class ExampleTest extends TestCase
             'id' => $image->id,
             'original_filename' => 'after-rename.jpg',
         ]);
+    }
+
+    public function test_owner_can_fetch_library_image_metadata_as_json(): void
+    {
+        $user = User::factory()->create();
+        $image = Image::create([
+            'owner_user_id' => $user->id,
+            'original_filename' => 'metadata-source.jpg',
+            'stored_filename' => 'metadata-source.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 1600,
+            'height' => 1200,
+            'filesize_bytes' => 123456,
+            'checksum' => str_repeat('d', 64),
+            'original_blob' => 'metadata-binary',
+            'metadata_json' => [
+                'CameraModel' => 'SLR-X',
+                'ISO' => 200,
+                '_bluehour' => [
+                    'view_count' => 3,
+                ],
+            ],
+        ]);
+
+        $response = $this->actingAs($user)->getJson(route('library.images.metadata.show', $image));
+
+        $response->assertOk();
+        $response->assertJsonPath('filename', 'metadata-source.jpg');
+        $response->assertJsonPath('basename', 'metadata-source');
+        $response->assertJsonPath('extension', '.jpg');
+        $response->assertJsonFragment([
+            'key' => 'CameraModel',
+            'value' => 'SLR-X',
+        ]);
+        $response->assertJsonFragment([
+            'key' => 'ISO',
+            'value' => '200',
+        ]);
+        $this->assertStringNotContainsString('_bluehour', (string) $response->getContent());
+    }
+
+    public function test_owner_can_update_library_image_metadata_and_preserve_internal_tracking_fields(): void
+    {
+        $user = User::factory()->create();
+        $image = Image::create([
+            'owner_user_id' => $user->id,
+            'original_filename' => 'before-edit.jpg',
+            'stored_filename' => 'before-edit.jpg',
+            'mime_type' => 'image/jpeg',
+            'width' => 1600,
+            'height' => 1200,
+            'filesize_bytes' => 123456,
+            'checksum' => str_repeat('e', 64),
+            'original_blob' => 'metadata-binary',
+            'metadata_json' => [
+                'CameraModel' => 'Old Camera',
+                '_bluehour' => [
+                    'view_count' => 7,
+                    'last_viewed_at' => '2026-04-03T12:00:00Z',
+                ],
+            ],
+        ]);
+
+        $response = $this->actingAs($user)->putJson(route('library.images.metadata.update', $image), [
+            'name' => 'after-edit',
+            'metadata' => [
+                ['key' => 'CameraModel', 'value' => 'New Camera'],
+                ['key' => 'ISO', 'value' => '400'],
+                ['key' => '_bluehour', 'value' => 'do-not-save'],
+            ],
+        ]);
+
+        $response->assertOk();
+        $response->assertJsonPath('saved', true);
+        $response->assertJsonPath('dirty', true);
+        $response->assertJsonPath('filename', 'after-edit.jpg');
+        $response->assertJsonFragment([
+            'key' => 'CameraModel',
+            'value' => 'New Camera',
+        ]);
+        $response->assertJsonFragment([
+            'key' => 'ISO',
+            'value' => '400',
+        ]);
+
+        $image->refresh();
+        $this->assertSame('after-edit.jpg', $image->original_filename);
+        $this->assertSame('New Camera', $image->metadata_json['CameraModel'] ?? null);
+        $this->assertSame(400, $image->metadata_json['ISO'] ?? null);
+        $this->assertSame(7, data_get($image->metadata_json, '_bluehour.view_count'));
+        $this->assertSame('2026-04-03T12:00:00Z', data_get($image->metadata_json, '_bluehour.last_viewed_at'));
     }
 
     public function test_my_images_page_restores_temporary_context_from_session_cache(): void

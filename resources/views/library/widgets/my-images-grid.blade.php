@@ -33,6 +33,8 @@
                     data-image-uuid-v7="{{ $entry['image_uuid_v7'] ?? $image->uuid_v7_text }}"
                     data-image-title="{{ $image->original_filename }}"
                     data-image-rename-url="{{ route('library.images.rename', $image) }}"
+                    data-image-metadata-url="{{ route('library.images.metadata.show', $image) }}"
+                    data-image-metadata-update-url="{{ route('library.images.metadata.update', $image) }}"
                     data-image-dimensions="{{ $dimensions }}"
                     data-image-owner="{{ $entry['owner_name'] ?? 'Unknown owner' }}"
                     data-image-uploaded-label="{{ $entry['uploaded_at_label'] ?? 'recently' }}"
@@ -117,10 +119,12 @@
                                     class="managed-image-card-glyph managed-image-card-glyph--rename"
                                     data-image-rename
                                     data-rename-url="{{ route('library.images.rename', $image) }}"
+                                    data-metadata-url="{{ route('library.images.metadata.show', $image) }}"
+                                    data-metadata-update-url="{{ route('library.images.metadata.update', $image) }}"
                                     data-image-id="{{ $entry['image_id'] ?? $image->id }}"
                                     data-filename="{{ $image->original_filename }}"
-                                    title="Rename image"
-                                    aria-label="Rename {{ $image->original_filename }}"
+                                    title="Edit image metadata"
+                                    aria-label="Edit metadata for {{ $image->original_filename }}"
                                 >
                                     <svg class="managed-image-card-glyph-icon" viewBox="0 0 24 24" aria-hidden="true">
                                         <path d="M6 18.5 16.7 7.8l3.5 3.5L9.5 22H6v-3.5Z"></path>
