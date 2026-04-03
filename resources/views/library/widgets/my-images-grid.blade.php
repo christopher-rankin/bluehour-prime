@@ -111,9 +111,10 @@
                                 aria-label="Copy {{ $image->original_filename }} to other archives"
                             >
                                 <svg class="managed-image-card-glyph-icon" viewBox="0 0 24 24" aria-hidden="true">
-                                    <rect x="5" y="4" width="8" height="14" rx="1.4"></rect>
-                                    <path d="M9 11h10.2"></path>
-                                    <path d="M16.2 8.2 19.2 11l-3 2.8"></path>
+                                    <rect x="4.3" y="4.3" width="8.2" height="8.2" rx="1.4"></rect>
+                                    <rect x="7.4" y="7.4" width="8.2" height="8.2" rx="1.4"></rect>
+                                    <path d="M11.5 11.5h8"></path>
+                                    <path d="M17 8.8 19.7 11.5 17 14.2"></path>
                                 </svg>
                             </a>
                             @if (auth()->id() === (int) $image->owner_user_id)
