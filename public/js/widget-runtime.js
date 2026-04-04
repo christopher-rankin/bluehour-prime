@@ -2242,6 +2242,7 @@
 
                 if (existing && existing.element === element) {
                     existing.onRuntimeSync();
+                    existing.render();
                     return;
                 }
 
