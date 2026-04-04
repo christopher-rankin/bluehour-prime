@@ -2035,19 +2035,19 @@
                 this.title.textContent = image.title;
             }
             if (this.dimensions) {
-                this.dimensions.textContent = 'Dimensions: ' + image.dimensions;
+                this.dimensions.textContent = image.dimensions;
             }
             if (this.uploaded) {
-                this.uploaded.textContent = 'Uploaded: ' + image.uploadedLabel;
+                this.uploaded.textContent = image.uploadedLabel;
             }
             if (this.owner) {
-                this.owner.textContent = 'Owner: ' + image.ownerName;
+                this.owner.textContent = image.ownerName;
             }
             if (this.archives) {
                 const archiveNames = Array.isArray(image.archiveTitles) && image.archiveTitles.length > 0
                     ? image.archiveTitles.join(', ')
                     : 'No archive assignments';
-                this.archives.textContent = 'Archives: ' + archiveNames;
+                this.archives.textContent = archiveNames;
             }
             if (this.manage) {
                 this.manage.href = image.manageUrl;
