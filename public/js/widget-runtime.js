@@ -1740,6 +1740,7 @@
         }
 
         syncElementRefs() {
+            this.widgetBody = this.widgetFrame?.querySelector('[data-widget-body]') || null;
             this.emptyState = this.element.querySelector('[data-image-inspector-empty]');
             this.card = this.element.querySelector('[data-image-inspector-card]');
             this.thumbShell = this.element.querySelector('[data-image-inspector-thumb-shell]');
@@ -2125,16 +2126,29 @@
                 return;
             }
 
-            const cardRect = this.card?.getBoundingClientRect();
-            if (!cardRect || cardRect.width <= 0 || cardRect.height <= 0) {
+            const widgetBodyRect = this.widgetBody?.getBoundingClientRect();
+            if (!widgetBodyRect || widgetBodyRect.width <= 0 || widgetBodyRect.height <= 0) {
                 return;
             }
 
+            const widgetBodyStyles = window.getComputedStyle(this.widgetBody);
             const cardStyles = window.getComputedStyle(this.card);
+            const bodyHorizontalInset = [
+                widgetBodyStyles.paddingLeft,
+                widgetBodyStyles.paddingRight,
+            ].reduce(function (sum, value) {
+                return sum + (Number.parseFloat(value || '0') || 0);
+            }, 0);
+            const bodyVerticalInset = [
+                widgetBodyStyles.paddingTop,
+                widgetBodyStyles.paddingBottom,
+            ].reduce(function (sum, value) {
+                return sum + (Number.parseFloat(value || '0') || 0);
+            }, 0);
             const columnGap = Number.parseFloat(cardStyles.columnGap || '0') || 0;
             const detailsWidth = this.copy?.getBoundingClientRect().width || 0;
-            const maxShellWidth = Math.max(1, cardRect.width - detailsWidth - columnGap);
-            const maxShellHeight = Math.max(1, cardRect.height);
+            const maxShellWidth = Math.max(1, widgetBodyRect.width - bodyHorizontalInset - detailsWidth - columnGap);
+            const maxShellHeight = Math.max(1, widgetBodyRect.height - bodyVerticalInset);
             const shellStyles = window.getComputedStyle(this.thumbShell);
             const horizontalInset = [
                 shellStyles.paddingLeft,
