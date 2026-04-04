@@ -1942,6 +1942,8 @@
             if (this.thumb) {
                 this.thumb.src = '';
                 this.thumb.alt = '';
+                this.thumb.style.removeProperty('max-width');
+                this.thumb.style.removeProperty('max-height');
                 this.thumb.hidden = true;
             }
             if (this.title) {
@@ -2046,7 +2048,6 @@
                 this.actions.hidden = false;
             }
 
-            this.renderPreviewImage(image);
             if (this.title) {
                 this.title.textContent = image.title;
             }
@@ -2068,6 +2069,7 @@
             if (this.manage) {
                 this.manage.href = image.manageUrl;
             }
+            this.renderPreviewImage(image);
         }
 
         renderPreviewImage(image) {
@@ -2091,6 +2093,16 @@
             }
 
             this.thumb.alt = image.title;
+            if (image.width) {
+                this.thumb.style.maxWidth = image.width + 'px';
+            } else {
+                this.thumb.style.removeProperty('max-width');
+            }
+            if (image.height) {
+                this.thumb.style.maxHeight = image.height + 'px';
+            } else {
+                this.thumb.style.removeProperty('max-height');
+            }
 
             if (this.thumbShell) {
                 this.thumbShell.classList.toggle(
@@ -2121,7 +2133,7 @@
 
             const imageWidth = Number.parseInt(String(image?.width ?? ''), 10) || 0;
             const imageHeight = Number.parseInt(String(image?.height ?? ''), 10) || 0;
-            if (!this.localState.isMaximized || imageWidth <= 0 || imageHeight <= 0) {
+            if (imageWidth <= 0 || imageHeight <= 0) {
                 this.resetPreviewShellSizing();
                 return;
             }
@@ -2133,6 +2145,7 @@
 
             const widgetBodyStyles = window.getComputedStyle(this.widgetBody);
             const cardStyles = window.getComputedStyle(this.card);
+            const isMaximized = Boolean(this.localState.isMaximized);
             const bodyHorizontalInset = [
                 widgetBodyStyles.paddingLeft,
                 widgetBodyStyles.paddingRight,
@@ -2145,10 +2158,28 @@
             ].reduce(function (sum, value) {
                 return sum + (Number.parseFloat(value || '0') || 0);
             }, 0);
-            const columnGap = Number.parseFloat(cardStyles.columnGap || '0') || 0;
-            const detailsWidth = this.copy?.getBoundingClientRect().width || 0;
-            const maxShellWidth = Math.max(1, widgetBodyRect.width - bodyHorizontalInset - detailsWidth - columnGap);
-            const maxShellHeight = Math.max(1, widgetBodyRect.height - bodyVerticalInset);
+            const columnGap = Number.parseFloat(cardStyles.columnGap || cardStyles.gap || '0') || 0;
+            const rowGap = Number.parseFloat(cardStyles.rowGap || cardStyles.gap || '0') || 0;
+            const detailsRect = this.copy?.getBoundingClientRect();
+            const actionsRect = this.actions?.getBoundingClientRect();
+            const detailsWidth = detailsRect?.width || 0;
+            const detailsHeight = detailsRect?.height || 0;
+            const actionsHeight = actionsRect?.height || 0;
+            const normalModeRows = [this.copy, this.actions].filter(function (element) {
+                return element && !element.hidden;
+            }).length;
+            const maxShellWidth = Math.max(
+                1,
+                widgetBodyRect.width
+                    - bodyHorizontalInset
+                    - (isMaximized ? (detailsWidth + columnGap) : 0)
+            );
+            const maxShellHeight = Math.max(
+                1,
+                widgetBodyRect.height
+                    - bodyVerticalInset
+                    - (isMaximized ? 0 : (detailsHeight + actionsHeight + (rowGap * normalModeRows)))
+            );
             const shellStyles = window.getComputedStyle(this.thumbShell);
             const horizontalInset = [
                 shellStyles.paddingLeft,
@@ -2166,8 +2197,8 @@
             ].reduce(function (sum, value) {
                 return sum + (Number.parseFloat(value || '0') || 0);
             }, 0);
-            const maxImageWidth = Math.max(1, maxShellWidth - horizontalInset);
-            const maxImageHeight = Math.max(1, maxShellHeight - verticalInset);
+            const maxImageWidth = Math.max(1, Math.min(imageWidth, maxShellWidth - horizontalInset));
+            const maxImageHeight = Math.max(1, Math.min(imageHeight, maxShellHeight - verticalInset));
             const imageRatio = imageWidth / imageHeight;
             const heightBoundWidth = maxImageHeight * imageRatio;
             const widthBoundHeight = maxImageWidth / imageRatio;
