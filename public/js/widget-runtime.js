@@ -1327,6 +1327,8 @@
             this.emptyMessage = this.element.querySelector('[data-page-image-grid-empty]');
             this.emptyMessageNoSelection = this.element.dataset.emptyMessageNoSelection || 'Select an archive in the Archive Selector to view images.';
             this.emptyMessageNoResults = this.element.dataset.emptyMessageNoResults || 'There are no images to display from the selected archive.';
+            this.pendingAutoSelectArchiveId = null;
+            this.isAwaitingArchiveImageRefresh = false;
             this.contentShell = document.querySelector('.content-shell');
             this.boundMaximizedWidgetSync = this.positionMaximizedWidget.bind(this);
             this.boundMaximizedWidgetEscape = this.handleMaximizedWidgetEscape.bind(this);
@@ -1603,6 +1605,31 @@
             this.restoreWidget(true);
         }
 
+        onEvent(event) {
+            if (event?.event === 'archive.selected') {
+                const archiveId = Number.parseInt(String(
+                    event?.payload?.archiveId ?? this.readContext('selection.archiveId') ?? ''
+                ), 10) || null;
+                this.pendingAutoSelectArchiveId = archiveId;
+                this.isAwaitingArchiveImageRefresh = archiveId !== null;
+                this.render();
+                return;
+            }
+
+            if (event?.event === 'archive.cleared') {
+                this.pendingAutoSelectArchiveId = null;
+                this.isAwaitingArchiveImageRefresh = false;
+                this.render();
+                return;
+            }
+
+            if (event?.event === 'images.refreshed') {
+                this.isAwaitingArchiveImageRefresh = false;
+            }
+
+            this.render();
+        }
+
         render() {
             const selectedArchiveId = this.readContext('selection.archiveId');
             const selectedImageId = this.readContext('selection.imageId');
@@ -1612,6 +1639,7 @@
             const searchText = String(this.readContext('search.text') || '').trim().toLowerCase();
             let visibleCount = 0;
             let selectedImageStillVisible = false;
+            let firstVisibleImageId = null;
 
             this.element.querySelectorAll('[data-managed-image-card]').forEach((card) => {
                 const cardArchiveIds = parseJsonAttribute(card.dataset.imageArchiveIds, []);
@@ -1632,6 +1660,9 @@
 
                 if (isVisible) {
                     visibleCount += 1;
+                    if (firstVisibleImageId === null && cardImageId !== null) {
+                        firstVisibleImageId = cardImageId;
+                    }
                 }
 
                 if (isVisible && selectedImageId !== null && cardImageId === selectedImageId) {
@@ -1650,6 +1681,47 @@
                     this.emptyMessage.textContent = selectedArchiveId === null
                         ? this.emptyMessageNoSelection
                         : this.emptyMessageNoResults;
+                }
+            }
+
+            if (
+                selectedArchiveId !== null
+                && this.pendingAutoSelectArchiveId === selectedArchiveId
+                && !this.isAwaitingArchiveImageRefresh
+            ) {
+                this.pendingAutoSelectArchiveId = null;
+
+                if (visibleCount > 0 && firstVisibleImageId !== null) {
+                    if (selectedImageId !== firstVisibleImageId || !selectedImageStillVisible) {
+                        this.patchContext({
+                            selection: {
+                                imageId: firstVisibleImageId,
+                                imageIds: [firstVisibleImageId],
+                            },
+                        });
+                    }
+
+                    this.emitEvent('image.selected', {
+                        imageId: firstVisibleImageId,
+                    });
+                    return;
+                }
+
+                if (visibleCount === 0) {
+                    if (selectedImageId !== null) {
+                        this.patchContext({
+                            selection: {
+                                imageId: null,
+                                imageIds: [],
+                            },
+                        });
+                    }
+
+                    this.emitEvent('image.cleared', {
+                        imageId: selectedImageId,
+                        emptyMessage: this.emptyMessageNoResults,
+                    });
+                    return;
                 }
             }
 
@@ -2006,6 +2078,15 @@
                     });
                 }
 
+                return;
+            }
+
+            if (
+                event?.event === 'image.cleared'
+                && typeof event?.payload?.emptyMessage === 'string'
+                && event.payload.emptyMessage.trim() !== ''
+            ) {
+                this.clearDisplay(event.payload.emptyMessage);
                 return;
             }
 
