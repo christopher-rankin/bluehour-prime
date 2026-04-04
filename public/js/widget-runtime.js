@@ -865,6 +865,7 @@
 
             this.widgetFrameTransitionAnimation.addEventListener('finish', () => {
                 this.widgetFrameTransitionAnimation = null;
+                this.positionMaximizedWidget();
             }, { once: true });
         }
 
@@ -2154,12 +2155,19 @@
             const maxImageWidth = Math.max(1, maxShellWidth - horizontalInset);
             const maxImageHeight = Math.max(1, maxShellHeight - verticalInset);
             const imageRatio = imageWidth / imageHeight;
+            const heightBoundWidth = maxImageHeight * imageRatio;
+            const widthBoundHeight = maxImageWidth / imageRatio;
+            const canFitByHeight = heightBoundWidth <= maxImageWidth;
+            const canFitByWidth = widthBoundHeight <= maxImageHeight;
             let nextImageWidth = maxImageWidth;
-            let nextImageHeight = nextImageWidth / imageRatio;
+            let nextImageHeight = widthBoundHeight;
 
-            if (nextImageHeight > maxImageHeight) {
+            if (
+                canFitByHeight
+                && (!canFitByWidth || (heightBoundWidth * maxImageHeight) >= (maxImageWidth * widthBoundHeight))
+            ) {
+                nextImageWidth = heightBoundWidth;
                 nextImageHeight = maxImageHeight;
-                nextImageWidth = nextImageHeight * imageRatio;
             }
 
             this.thumbShell.style.width = (nextImageWidth + horizontalInset) + 'px';
