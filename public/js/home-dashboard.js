@@ -1189,13 +1189,90 @@
         });
     }
 
+    function syncImageInspectorSelectionForCurrentArchive() {
+        const context = currentPageContextSnapshot();
+        const selectedArchiveId = Number.parseInt(context?.selection?.archiveId || '', 10) || null;
+
+        if (!selectedArchiveId) {
+            return;
+        }
+
+        const imageGridRoot = document.querySelector('[data-managed-image-grid]');
+        if (!imageGridRoot) {
+            return;
+        }
+
+        const firstVisibleCard = Array.from(imageGridRoot.querySelectorAll('[data-managed-image-card]'))
+            .find(function (card) {
+                return !card.hidden;
+            }) || null;
+
+        if (firstVisibleCard) {
+            const currentImageId = Number.parseInt(context?.selection?.imageId || '', 10) || null;
+            const firstImageId = Number.parseInt(firstVisibleCard.dataset.imageId || '', 10) || null;
+
+            if (!firstImageId) {
+                return;
+            }
+
+            if (currentImageId !== firstImageId) {
+                widgetRuntimePatchContext({
+                    selection: {
+                        imageId: firstImageId,
+                        imageIds: [firstImageId],
+                    },
+                }, {
+                    sourceWidgetId: 'my-images-grid.system',
+                });
+            }
+
+            widgetRuntimeEmit('image.selected', {
+                imageId: firstImageId,
+            }, {
+                sourceWidgetId: 'my-images-grid.system',
+            });
+
+            return;
+        }
+
+        const currentImageId = Number.parseInt(context?.selection?.imageId || '', 10) || null;
+        const noResultsMessage = imageGridRoot.dataset.emptyMessageNoResults
+            || 'There are no images to display from the selected archive.';
+
+        if (currentImageId !== null) {
+            widgetRuntimePatchContext({
+                selection: {
+                    imageId: null,
+                    imageIds: [],
+                },
+            }, {
+                sourceWidgetId: 'my-images-grid.system',
+            });
+        }
+
+        widgetRuntimeEmit('image.cleared', {
+            imageId: currentImageId,
+            emptyMessage: noResultsMessage,
+        }, {
+            sourceWidgetId: 'my-images-grid.system',
+        });
+    }
+
     function bindMyImagesGridContextRefresh() {
         if (!pageWidgetRuntime || !pageWidgetRuntime.contextStore || typeof pageWidgetRuntime.contextStore.subscribe !== 'function') {
             return;
         }
 
         pageWidgetRuntime.contextStore.subscribe(['selection.archiveId'], function () {
-            refreshMyImagesGridForCurrentContext();
+            refreshMyImagesGridForCurrentContext().then(function () {
+                pageWidgetRuntime?.sync();
+                widgetRuntimeEmit('images.refreshed', {
+                    reason: 'archive-selection',
+                }, {
+                    sourceWidgetId: 'runtime.system',
+                });
+                syncImageInspectorSelectionForCurrentArchive();
+            });
         }, {
             widgetId: 'my-images-grid.system',
         });
