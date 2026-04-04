@@ -36,6 +36,8 @@
                     data-image-metadata-url="{{ route('library.images.metadata.show', $image) }}"
                     data-image-metadata-update-url="{{ route('library.images.metadata.update', $image) }}"
                     data-image-dimensions="{{ $dimensions }}"
+                    data-image-width="{{ $entry['width'] ?? ($image->width ?? '') }}"
+                    data-image-height="{{ $entry['height'] ?? ($image->height ?? '') }}"
                     data-image-owner="{{ $entry['owner_name'] ?? 'Unknown owner' }}"
                     data-image-uploaded-label="{{ $entry['uploaded_at_label'] ?? 'recently' }}"
                     data-image-uploaded-iso="{{ $entry['uploaded_at_iso'] ?? '' }}"

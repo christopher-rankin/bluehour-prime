@@ -975,6 +975,9 @@
             this.maximizeShell.style.top = rect.top + 'px';
             this.maximizeShell.style.width = rect.width + 'px';
             this.maximizeShell.style.height = rect.height + 'px';
+            if (this.currentPreviewImage) {
+                this.syncPreviewShellSizing(this.currentPreviewImage);
+            }
         }
 
         getActiveInteractionArea() {
@@ -1692,6 +1695,7 @@
             this.displayPreviewReadyUrl = '';
             this.displayPreviewRequestToken = 0;
             this.displayPreviewLoader = null;
+            this.currentPreviewImage = null;
 
             this.syncElementRefs();
 
@@ -1963,7 +1967,9 @@
             if (this.thumbShell) {
                 this.thumbShell.hidden = true;
                 this.thumbShell.classList.remove('is-loading-display');
+                this.resetPreviewShellSizing();
             }
+            this.currentPreviewImage = null;
             if (this.copy) {
                 this.copy.hidden = true;
             }
@@ -2091,7 +2097,74 @@
                 );
             }
 
+            this.currentPreviewImage = image;
+            this.syncPreviewShellSizing(image);
             this.preloadDisplayPreview(displayUrl);
+        }
+
+        resetPreviewShellSizing() {
+            if (!this.thumbShell) {
+                return;
+            }
+
+            this.thumbShell.style.removeProperty('width');
+            this.thumbShell.style.removeProperty('height');
+            this.thumbShell.style.removeProperty('aspect-ratio');
+        }
+
+        syncPreviewShellSizing(image) {
+            if (!this.thumbShell) {
+                return;
+            }
+
+            const imageWidth = Number.parseInt(String(image?.width ?? ''), 10) || 0;
+            const imageHeight = Number.parseInt(String(image?.height ?? ''), 10) || 0;
+            if (!this.localState.isMaximized || imageWidth <= 0 || imageHeight <= 0) {
+                this.resetPreviewShellSizing();
+                return;
+            }
+
+            const cardRect = this.card?.getBoundingClientRect();
+            if (!cardRect || cardRect.width <= 0 || cardRect.height <= 0) {
+                return;
+            }
+
+            const cardStyles = window.getComputedStyle(this.card);
+            const columnGap = Number.parseFloat(cardStyles.columnGap || '0') || 0;
+            const detailsWidth = this.copy?.getBoundingClientRect().width || 0;
+            const maxShellWidth = Math.max(1, cardRect.width - detailsWidth - columnGap);
+            const maxShellHeight = Math.max(1, cardRect.height);
+            const shellStyles = window.getComputedStyle(this.thumbShell);
+            const horizontalInset = [
+                shellStyles.paddingLeft,
+                shellStyles.paddingRight,
+                shellStyles.borderLeftWidth,
+                shellStyles.borderRightWidth,
+            ].reduce(function (sum, value) {
+                return sum + (Number.parseFloat(value || '0') || 0);
+            }, 0);
+            const verticalInset = [
+                shellStyles.paddingTop,
+                shellStyles.paddingBottom,
+                shellStyles.borderTopWidth,
+                shellStyles.borderBottomWidth,
+            ].reduce(function (sum, value) {
+                return sum + (Number.parseFloat(value || '0') || 0);
+            }, 0);
+            const maxImageWidth = Math.max(1, maxShellWidth - horizontalInset);
+            const maxImageHeight = Math.max(1, maxShellHeight - verticalInset);
+            const imageRatio = imageWidth / imageHeight;
+            let nextImageWidth = maxImageWidth;
+            let nextImageHeight = nextImageWidth / imageRatio;
+
+            if (nextImageHeight > maxImageHeight) {
+                nextImageHeight = maxImageHeight;
+                nextImageWidth = nextImageHeight * imageRatio;
+            }
+
+            this.thumbShell.style.width = (nextImageWidth + horizontalInset) + 'px';
+            this.thumbShell.style.height = (nextImageHeight + verticalInset) + 'px';
+            this.thumbShell.style.aspectRatio = String(imageWidth) + ' / ' + String(imageHeight);
         }
 
         preloadDisplayPreview(displayUrl) {
@@ -2298,6 +2371,8 @@
                         id: imageId,
                         title: card.dataset.imageTitle || '',
                         dimensions: card.dataset.imageDimensions || 'Unknown size',
+                        width: Number.parseInt(card.dataset.imageWidth || '', 10) || 0,
+                        height: Number.parseInt(card.dataset.imageHeight || '', 10) || 0,
                         ownerName: card.dataset.imageOwner || 'Unknown owner',
                         uploadedLabel: card.dataset.imageUploadedLabel || 'recently',
                         uploadedIso: card.dataset.imageUploadedIso || '',

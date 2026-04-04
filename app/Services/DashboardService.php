@@ -2643,6 +2643,8 @@ class DashboardService
                     'image' => $image,
                     'tooltip' => $this->imageTooltip($image, $galleries->first(), $ratingSummary),
                     'dimensions' => $this->formattedImageDimensions($image),
+                    'width' => (int) ($image->width ?? 0),
+                    'height' => (int) ($image->height ?? 0),
                     'image_id' => (int) $image->id,
                     'image_uuid_v7' => $image->uuid_v7_text,
                     'thumb_url' => $image->variant('thumb')

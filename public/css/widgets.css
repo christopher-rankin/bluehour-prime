@@ -2229,10 +2229,13 @@
 .dash-widget[data-widget-type="image_inspector"].is-maximized .image-inspector-thumb-shell {
     grid-column: 1;
     grid-row: 1 / span 2;
-    align-self: stretch;
+    align-self: center;
+    justify-self: center;
     min-height: 0;
     aspect-ratio: auto;
     padding: 0.4rem;
+    max-width: 100%;
+    max-height: 100%;
 }
 
 .dash-widget[data-widget-type="image_inspector"].is-maximized .image-inspector-thumb {
