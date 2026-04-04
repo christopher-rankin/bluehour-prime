@@ -2140,6 +2140,7 @@
 }
 
 .image-inspector-thumb-shell {
+    position: relative;
     display: grid;
     place-items: center;
     border: 1px solid var(--border);
@@ -2152,6 +2153,20 @@
 .image-inspector-thumb-shell[hidden],
 .image-inspector-empty-panel[hidden] {
     display: none !important;
+}
+
+.image-inspector-thumb-shell.is-loading-display::after {
+    content: 'Loading full-size preview...';
+    position: absolute;
+    inset: auto 0.75rem 0.75rem auto;
+    padding: 0.45rem 0.7rem;
+    border: 1px solid color-mix(in srgb, var(--link) 35%, var(--border) 65%);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--card) 82%, black 18%);
+    color: var(--ink);
+    font-size: 0.8rem;
+    line-height: 1;
+    box-shadow: 0 10px 20px rgb(var(--shadow-rgb, 5 4 16) / 0.35);
 }
 
 .image-inspector-thumb {

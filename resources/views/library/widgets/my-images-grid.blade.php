@@ -40,6 +40,7 @@
                     data-image-uploaded-label="{{ $entry['uploaded_at_label'] ?? 'recently' }}"
                     data-image-uploaded-iso="{{ $entry['uploaded_at_iso'] ?? '' }}"
                     data-image-thumb-url="{{ $entry['thumb_url'] ?? route('library.images.thumb', $image) }}"
+                    data-image-display-url="{{ $entry['display_url'] ?? ($entry['thumb_url'] ?? route('library.images.thumb', $image)) }}"
                     data-image-download-url="{{ $entry['download_url'] ?? route('library.images.download', $image) }}"
                     data-image-convert-url="{{ $entry['convert_url'] ?? route('library.images.convert', $image) }}"
                     data-image-manage-url="{{ $entry['manage_url'] ?? route('library.images.galleries.edit', $image) }}"

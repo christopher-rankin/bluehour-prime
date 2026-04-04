@@ -925,6 +925,7 @@
             this.widgetFrame.classList.add('is-maximized');
             this.localState.isMaximized = true;
             this.syncMaximizeToggleState();
+            this.render();
             this.positionMaximizedWidget();
             this.animateWidgetFrameTransition(previousRect, this.widgetFrame.getBoundingClientRect());
         }
@@ -948,6 +949,7 @@
             }
             this.localState.isMaximized = false;
             this.syncMaximizeToggleState();
+            this.render();
             this.animateWidgetFrameTransition(previousRect, this.widgetFrame.getBoundingClientRect());
             if (restoreFocus) {
                 this.maximizeToggleButton?.focus();
@@ -1489,6 +1491,7 @@
             this.widgetFrame.classList.add('is-maximized');
             this.localState.isMaximized = true;
             this.syncMaximizeToggleState();
+            this.render();
             this.positionMaximizedWidget();
             this.animateWidgetFrameTransition(previousRect, this.widgetFrame.getBoundingClientRect());
         }
@@ -1512,6 +1515,7 @@
             }
             this.localState.isMaximized = false;
             this.syncMaximizeToggleState();
+            this.render();
             this.animateWidgetFrameTransition(previousRect, this.widgetFrame.getBoundingClientRect());
             if (restoreFocus) {
                 this.maximizeToggleButton?.focus();
@@ -1684,6 +1688,10 @@
             this.originalWidgetParent = null;
             this.originalWidgetNextSibling = null;
             this.originalWidgetPlaceholder = null;
+            this.displayPreviewRequestedUrl = '';
+            this.displayPreviewReadyUrl = '';
+            this.displayPreviewRequestToken = 0;
+            this.displayPreviewLoader = null;
 
             this.syncElementRefs();
 
@@ -1816,6 +1824,7 @@
             this.widgetFrame.classList.add('is-maximized');
             this.localState.isMaximized = true;
             this.syncMaximizeToggleState();
+            this.render();
             this.positionMaximizedWidget();
             this.animateWidgetFrameTransition(previousRect, this.widgetFrame.getBoundingClientRect());
         }
@@ -1839,6 +1848,7 @@
             }
             this.localState.isMaximized = false;
             this.syncMaximizeToggleState();
+            this.render();
             this.animateWidgetFrameTransition(previousRect, this.widgetFrame.getBoundingClientRect());
             if (restoreFocus) {
                 this.maximizeToggleButton?.focus();
@@ -1952,6 +1962,7 @@
             }
             if (this.thumbShell) {
                 this.thumbShell.hidden = true;
+                this.thumbShell.classList.remove('is-loading-display');
             }
             if (this.copy) {
                 this.copy.hidden = true;
@@ -2027,10 +2038,7 @@
                 this.actions.hidden = false;
             }
 
-            if (this.thumb) {
-                this.thumb.src = image.thumbUrl;
-                this.thumb.alt = image.title;
-            }
+            this.renderPreviewImage(image);
             if (this.title) {
                 this.title.textContent = image.title;
             }
@@ -2052,6 +2060,94 @@
             if (this.manage) {
                 this.manage.href = image.manageUrl;
             }
+        }
+
+        renderPreviewImage(image) {
+            if (!this.thumb) {
+                return;
+            }
+
+            const thumbUrl = image.thumbUrl || '';
+            const displayUrl = image.displayUrl || thumbUrl;
+            const wantsDisplayImage = Boolean(
+                this.localState.isMaximized
+                || this.widgetFrame?.classList.contains('is-maximized')
+            ) && displayUrl !== '';
+            const hasDisplayImageReady = displayUrl !== '' && this.displayPreviewReadyUrl === displayUrl;
+            const nextSrc = wantsDisplayImage && hasDisplayImageReady
+                ? displayUrl
+                : thumbUrl;
+
+            if (nextSrc !== '' && this.thumb.getAttribute('src') !== nextSrc) {
+                this.thumb.src = nextSrc;
+            }
+
+            this.thumb.alt = image.title;
+
+            if (this.thumbShell) {
+                this.thumbShell.classList.toggle(
+                    'is-loading-display',
+                    wantsDisplayImage && displayUrl !== thumbUrl && !hasDisplayImageReady
+                );
+            }
+
+            this.preloadDisplayPreview(displayUrl);
+        }
+
+        preloadDisplayPreview(displayUrl) {
+            if (displayUrl === '') {
+                this.displayPreviewRequestedUrl = '';
+                this.displayPreviewReadyUrl = '';
+                this.displayPreviewRequestToken += 1;
+                this.displayPreviewLoader = null;
+                return;
+            }
+
+            if (this.displayPreviewReadyUrl === displayUrl || this.displayPreviewRequestedUrl === displayUrl) {
+                return;
+            }
+
+            const requestToken = this.displayPreviewRequestToken + 1;
+            const loader = new window.Image();
+            this.displayPreviewRequestToken = requestToken;
+            this.displayPreviewRequestedUrl = displayUrl;
+            this.displayPreviewLoader = loader;
+            loader.decoding = 'async';
+            loader.src = displayUrl;
+
+            const decodePromise = typeof loader.decode === 'function'
+                ? loader.decode()
+                : new Promise(function (resolve, reject) {
+                    loader.addEventListener('load', resolve, { once: true });
+                    loader.addEventListener('error', reject, { once: true });
+                });
+
+            Promise.resolve(decodePromise)
+                .catch(function () {
+                    if (!loader.complete || loader.naturalWidth <= 0) {
+                        throw new Error('Image preview decode failed.');
+                    }
+                })
+                .then(() => {
+                    if (this.displayPreviewRequestToken !== requestToken) {
+                        return;
+                    }
+
+                    this.displayPreviewReadyUrl = displayUrl;
+                    this.displayPreviewLoader = null;
+                    this.render();
+                })
+                .catch(() => {
+                    if (this.displayPreviewRequestToken !== requestToken) {
+                        return;
+                    }
+
+                    this.displayPreviewReadyUrl = '';
+                    this.displayPreviewLoader = null;
+                    if (this.thumbShell) {
+                        this.thumbShell.classList.remove('is-loading-display');
+                    }
+                });
         }
     }
 
@@ -2206,6 +2302,7 @@
                         uploadedLabel: card.dataset.imageUploadedLabel || 'recently',
                         uploadedIso: card.dataset.imageUploadedIso || '',
                         thumbUrl: card.dataset.imageThumbUrl || '',
+                        displayUrl: card.dataset.imageDisplayUrl || card.dataset.imageThumbUrl || '',
                         manageUrl: card.dataset.imageManageUrl || '#',
                         deleteUrl: card.dataset.imageDeleteUrl || '',
                         archiveIds: parseJsonAttribute(card.dataset.imageArchiveIds, []),

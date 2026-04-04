@@ -2648,6 +2648,13 @@ class DashboardService
                     'thumb_url' => $image->variant('thumb')
                         ? route('library.images.thumb', $image)
                         : $this->themeService->themeImageUrlFor($this->themeService->defaultThemeKey(), \App\Models\ThemeImage::VARIANT_ICON_128),
+                    'display_url' => $image->variant('display')
+                        ? route('library.images.display', $image)
+                        : (
+                            $image->variant('thumb')
+                                ? route('library.images.thumb', $image)
+                                : $this->themeService->themeImageUrlFor($this->themeService->defaultThemeKey(), \App\Models\ThemeImage::VARIANT_ICON_128)
+                        ),
                     'download_url' => route('library.images.download', $image),
                     'convert_url' => route('library.images.convert', $image),
                     'manage_url' => route('library.images.galleries.edit', $image),

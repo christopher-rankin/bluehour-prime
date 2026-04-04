@@ -468,6 +468,28 @@ class LibraryController extends Controller
         ]);
     }
 
+    public function display(Request $request, Image $image)
+    {
+        if (! $image->isManageableBy($request->user())) {
+            abort(403);
+        }
+
+        $variant = $image->variant('display') ?: $image->variant('thumb');
+        if (! $variant) {
+            abort(404);
+        }
+
+        if (empty($variant->binary_blob)) {
+            abort(404);
+        }
+
+        return response($variant->binary_blob, 200, [
+            'Content-Type' => $variant->mime_type ?: 'image/jpeg',
+            'Content-Length' => (string) strlen($variant->binary_blob),
+            'Cache-Control' => 'public, max-age=3600',
+        ]);
+    }
+
     public function download(Request $request, Image $image)
     {
         if (! $image->isManageableBy($request->user())) {
