@@ -1458,7 +1458,10 @@
                 return;
             }
 
-            const isMaximized = Boolean(this.localState.isMaximized);
+            const isMaximized = Boolean(
+                this.localState.isMaximized
+                || this.widgetFrame?.classList.contains('is-maximized')
+            );
             this.maximizeToggleButton.setAttribute('aria-label', isMaximized ? 'Restore widget' : 'Maximize widget');
             this.maximizeToggleButton.setAttribute('aria-pressed', isMaximized ? 'true' : 'false');
             this.maximizeToggleButton.title = isMaximized ? 'Restore widget' : 'Maximize widget';
