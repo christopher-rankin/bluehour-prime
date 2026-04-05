@@ -1865,11 +1865,6 @@ body.is-dashboard-edit-mode .content-shell {
 }
 
 .dash-widget-gear[data-widget-settings-button] {
-    font-size: calc(1.16rem * 1.1);
-    transform: translateY(-1px);
-}
-
-.dash-widget-gear[data-archive-selector-search-open] {
     font-size: 1.16rem;
 }
 
@@ -1881,6 +1876,18 @@ body.is-dashboard-edit-mode .content-shell {
     fill: none;
     stroke: currentColor;
     stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.dash-widget-settings-icon {
+    display: block;
+    inline-size: calc(1.16rem * 1.14);
+    block-size: calc(1.16rem * 1.14);
+    margin: auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.05;
     stroke-linecap: round;
     stroke-linejoin: round;
 }
