@@ -2229,6 +2229,12 @@
     height: 100%;
 }
 
+.dash-widget[data-widget-type="image_inspector"].is-maximized .image-inspector-widget {
+    display: block;
+    height: 100%;
+    min-height: 0;
+}
+
 .dash-widget[data-widget-type="image_inspector"].is-maximized .image-inspector-thumb-shell {
     grid-column: 1;
     grid-row: 1 / span 2;

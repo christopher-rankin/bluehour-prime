@@ -878,7 +878,10 @@
                 return;
             }
 
-            const isMaximized = Boolean(this.localState.isMaximized);
+            const isMaximized = Boolean(
+                this.localState.isMaximized
+                || this.widgetFrame?.classList.contains('is-maximized')
+            );
             this.maximizeToggleButton.setAttribute('aria-label', isMaximized ? 'Restore widget' : 'Maximize widget');
             this.maximizeToggleButton.setAttribute('aria-pressed', isMaximized ? 'true' : 'false');
             this.maximizeToggleButton.title = isMaximized ? 'Restore widget' : 'Maximize widget';
@@ -926,8 +929,16 @@
             this.widgetFrame.classList.add('is-maximized');
             this.localState.isMaximized = true;
             this.syncMaximizeToggleState();
-            this.render();
             this.positionMaximizedWidget();
+            this.render();
+            window.requestAnimationFrame(() => {
+                if (!this.localState.isMaximized) {
+                    return;
+                }
+
+                this.positionMaximizedWidget();
+                this.render();
+            });
             this.animateWidgetFrameTransition(previousRect, this.widgetFrame.getBoundingClientRect());
         }
 
@@ -1697,6 +1708,11 @@
             this.displayPreviewRequestToken = 0;
             this.displayPreviewLoader = null;
             this.currentPreviewImage = null;
+            this.previewLayoutObserver = typeof window.ResizeObserver === 'function'
+                ? new window.ResizeObserver(() => {
+                    this.syncCurrentPreviewShellSizing();
+                })
+                : null;
 
             this.syncElementRefs();
 
@@ -1734,6 +1750,7 @@
             window.removeEventListener('scroll', this.boundMaximizedWidgetSync);
             window.removeEventListener('keydown', this.boundMaximizedWidgetEscape);
             this.contentShell?.removeEventListener('scroll', this.boundMaximizedWidgetSync);
+            this.previewLayoutObserver?.disconnect();
             if (this.localState.isMaximized) {
                 this.restoreWidget(false);
             }
@@ -1759,6 +1776,21 @@
                 this.clearButton?.removeEventListener('click', this.boundClearSelectionClick);
                 this.clearButton = nextClearButton;
                 this.clearButton?.addEventListener('click', this.boundClearSelectionClick);
+            }
+
+            if (this.previewLayoutObserver) {
+                this.previewLayoutObserver.disconnect();
+                [
+                    this.widgetBody,
+                    this.element,
+                    this.card,
+                    this.copy,
+                    this.actions,
+                ].forEach((node) => {
+                    if (node instanceof window.Element) {
+                        this.previewLayoutObserver.observe(node);
+                    }
+                });
             }
         }
 
@@ -2123,6 +2155,14 @@
             this.currentPreviewImage = image;
             this.syncPreviewShellSizing(image);
             this.preloadDisplayPreview(displayUrl);
+        }
+
+        syncCurrentPreviewShellSizing() {
+            if (!this.currentPreviewImage || !this.thumbShell || this.thumbShell.hidden) {
+                return;
+            }
+
+            this.syncPreviewShellSizing(this.currentPreviewImage);
         }
 
         resetPreviewShellSizing() {
