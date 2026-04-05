@@ -1711,6 +1711,8 @@
             this.displayPreviewRequestToken = 0;
             this.displayPreviewLoader = null;
             this.currentPreviewImage = null;
+            this.previewLayoutSyncFrame = null;
+            this.previewLayoutSyncTimeout = null;
             this.previewLayoutObserver = typeof window.ResizeObserver === 'function'
                 ? new window.ResizeObserver(() => {
                     this.syncCurrentPreviewShellSizing();
@@ -1745,6 +1747,9 @@
 
             this.syncMaximizeToggleState();
             this.positionMaximizedWidget();
+            if (this.currentPreviewImage) {
+                this.schedulePreviewLayoutSync();
+            }
         }
 
         onUnmount() {
@@ -1756,6 +1761,14 @@
             this.previewLayoutObserver?.disconnect();
             if (this.localState.isMaximized) {
                 this.restoreWidget(false);
+            }
+            if (this.previewLayoutSyncFrame) {
+                window.cancelAnimationFrame(this.previewLayoutSyncFrame);
+                this.previewLayoutSyncFrame = null;
+            }
+            if (this.previewLayoutSyncTimeout) {
+                window.clearTimeout(this.previewLayoutSyncTimeout);
+                this.previewLayoutSyncTimeout = null;
             }
         }
 
@@ -1817,7 +1830,10 @@
                 return;
             }
 
-            const isMaximized = Boolean(this.localState.isMaximized);
+            const isMaximized = Boolean(
+                this.localState.isMaximized
+                || this.widgetFrame?.classList.contains('is-maximized')
+            );
             this.maximizeToggleButton.setAttribute('aria-label', isMaximized ? 'Restore widget' : 'Maximize widget');
             this.maximizeToggleButton.setAttribute('aria-pressed', isMaximized ? 'true' : 'false');
             this.maximizeToggleButton.title = isMaximized ? 'Restore widget' : 'Maximize widget';
@@ -1868,6 +1884,7 @@
             this.render();
             this.positionMaximizedWidget();
             this.animateWidgetFrameTransition(previousRect, this.widgetFrame.getBoundingClientRect());
+            this.schedulePreviewLayoutSync();
         }
 
         restoreWidget(restoreFocus) {
@@ -1891,6 +1908,7 @@
             this.syncMaximizeToggleState();
             this.render();
             this.animateWidgetFrameTransition(previousRect, this.widgetFrame.getBoundingClientRect());
+            this.schedulePreviewLayoutSync();
             if (restoreFocus) {
                 this.maximizeToggleButton?.focus();
             }
@@ -2168,6 +2186,42 @@
             this.syncPreviewShellSizing(this.currentPreviewImage);
         }
 
+        schedulePreviewLayoutSync() {
+            if (!this.currentPreviewImage) {
+                return;
+            }
+
+            if (this.previewLayoutSyncFrame) {
+                window.cancelAnimationFrame(this.previewLayoutSyncFrame);
+                this.previewLayoutSyncFrame = null;
+            }
+
+            if (this.previewLayoutSyncTimeout) {
+                window.clearTimeout(this.previewLayoutSyncTimeout);
+                this.previewLayoutSyncTimeout = null;
+            }
+
+            let remainingPasses = 2;
+            const runPass = () => {
+                this.previewLayoutSyncFrame = null;
+                this.positionMaximizedWidget();
+                this.render();
+                this.syncCurrentPreviewShellSizing();
+                remainingPasses -= 1;
+                if (remainingPasses > 0) {
+                    this.previewLayoutSyncFrame = window.requestAnimationFrame(runPass);
+                }
+            };
+
+            this.previewLayoutSyncFrame = window.requestAnimationFrame(runPass);
+            this.previewLayoutSyncTimeout = window.setTimeout(() => {
+                this.previewLayoutSyncTimeout = null;
+                this.positionMaximizedWidget();
+                this.render();
+                this.syncCurrentPreviewShellSizing();
+            }, 180);
+        }
+
         resetPreviewShellSizing() {
             if (!this.thumbShell) {
                 return;
@@ -2197,7 +2251,10 @@
 
             const widgetBodyStyles = window.getComputedStyle(this.widgetBody);
             const cardStyles = window.getComputedStyle(this.card);
-            const isMaximized = Boolean(this.localState.isMaximized);
+            const isMaximized = Boolean(
+                this.localState.isMaximized
+                || this.widgetFrame?.classList.contains('is-maximized')
+            );
             const bodyHorizontalInset = [
                 widgetBodyStyles.paddingLeft,
                 widgetBodyStyles.paddingRight,
