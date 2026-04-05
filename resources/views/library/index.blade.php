@@ -50,7 +50,7 @@
 
 @section('header_actions')
     <form method="get" action="{{ route('library.recycle-bin') }}" class="inline-form">
-        <button type="submit" class="button-with-glyph">
+        <button type="submit" class="button-with-glyph library-recycle-bin-button">
             <span class="button-with-glyph-icon library-thumb-delete-icon library-thumb-delete-icon--classic" aria-hidden="true"></span>
             <span>Recycle Bin</span>
         </button>

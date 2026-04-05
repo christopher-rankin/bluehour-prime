@@ -4554,18 +4554,12 @@
         svg.setAttribute('aria-hidden', 'true');
         svg.setAttribute('focusable', 'false');
 
-        const outerPath = document.createElementNS(svgNamespace, 'path');
-        outerPath.setAttribute(
+        const filledPath = document.createElementNS(svgNamespace, 'path');
+        filledPath.setAttribute(
             'd',
-            'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.09a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.09a2 2 0 0 1 1 1.73v.5a2 2 0 0 1-1 1.73l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.09a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.09a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.73v-.5a2 2 0 0 1 1-1.73l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.09a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2Z'
+            'M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.39-.3-.61-.22l-2.39.96c-.5-.38-1.05-.69-1.66-.94l-.37-2.54c-.03-.24-.24-.41-.49-.41h-3.94c-.25 0-.46.17-.49.41l-.37 2.54c-.61.25-1.17.56-1.66.94l-2.39-.96c-.23-.08-.49 0-.61.22L2.71 8.87c-.11.2-.06.47.12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58c-.18.14-.23.4-.12.61l1.92 3.32c.12.22.38.3.61.22l2.39-.96c.49.38 1.05.69 1.66.94l.37 2.54c.03.24.24.41.49.41h3.94c.25 0 .46-.17.49-.41l.37-2.54c.61-.25 1.16-.56 1.66-.94l2.39.96c.22.08.49 0 .61-.22l1.92-3.32c.11-.21.06-.47-.12-.61l-2.03-1.58ZM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7Z'
         );
-
-        const centerCircle = document.createElementNS(svgNamespace, 'circle');
-        centerCircle.setAttribute('cx', '12');
-        centerCircle.setAttribute('cy', '12');
-        centerCircle.setAttribute('r', '3');
-
-        svg.append(outerPath, centerCircle);
+        svg.appendChild(filledPath);
         return svg;
     }
 
