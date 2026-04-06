@@ -382,6 +382,21 @@
 
 <script src="{{ asset('js/lightbox.js') }}?v={{ config('app.asset_version') }}"></script>
 <script src="{{ asset('js/header-menu.js') }}?v={{ config('app.asset_version') }}"></script>
+@auth
+@php
+    $bluehourSessionConfig = [
+        'timeoutMinutes' => auth()->user()->inactivityTimeoutMinutes(),
+        'activityUrl' => route('session.activity'),
+        'expiredUrl' => route('session.expired'),
+        'loginUrl' => route('login'),
+        'csrfToken' => csrf_token(),
+    ];
+@endphp
+<script>
+    window.BluehourSessionConfig = {!! json_encode($bluehourSessionConfig, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES) !!};
+</script>
+<script src="{{ asset('js/auth-session.js') }}?v={{ config('app.asset_version') }}"></script>
+@endauth
 <script>
     (function () {
         if (document.querySelector('.flash.flash-success:not([data-session-flash-success])')) {

@@ -86,6 +86,54 @@ class ExampleTest extends TestCase
         $response->assertSee('<title>Home | Bluehour Atlas</title>', false);
     }
 
+    public function test_authenticated_pages_include_session_timeout_configuration(): void
+    {
+        $user = User::factory()->create([
+            'inactivity_timeout_minutes' => 33,
+        ]);
+
+        $response = $this->actingAs($user)->get(route('library.index'));
+
+        $response->assertOk();
+        $response->assertSee(asset('js/auth-session.js'), false);
+        $response->assertSee('"timeoutMinutes":33', false);
+        $response->assertSee(route('session.activity'), false);
+        $response->assertSee(route('session.expired'), false);
+    }
+
+    public function test_authenticated_user_can_refresh_session_activity_timestamp(): void
+    {
+        $user = User::factory()->create([
+            'inactivity_timeout_minutes' => 27,
+        ]);
+
+        $response = $this->actingAs($user)->postJson(route('session.activity'));
+
+        $response->assertOk();
+        $response->assertJson([
+            'ok' => true,
+            'timeout_minutes' => 27,
+        ]);
+        $this->assertIsInt(session('auth.last_activity_at'));
+        $this->assertSame(27, session('auth.inactivity_timeout_minutes'));
+    }
+
+    public function test_expired_authenticated_session_redirects_to_login(): void
+    {
+        $user = User::factory()->create([
+            'inactivity_timeout_minutes' => 1,
+        ]);
+
+        $response = $this->actingAs($user)
+            ->withSession([
+                'auth.last_activity_at' => now()->subMinutes(2)->timestamp,
+            ])
+            ->get(route('library.index'));
+
+        $response->assertRedirect(route('login'));
+        $this->assertGuest();
+    }
+
     public function test_admin_navigation_includes_dashboard_widgets_link_for_admins_only(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);

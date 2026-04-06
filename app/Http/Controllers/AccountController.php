@@ -63,6 +63,7 @@ class AccountController extends Controller
             'firstName' => old('first_name', (string) ($user->first_name ?: $nameParts['first_name'])),
             'lastName' => old('last_name', (string) ($user->last_name ?: $nameParts['last_name'])),
             'currentEmail' => (string) $user->email,
+            'selectedInactivityTimeoutMinutes' => (int) old('inactivity_timeout_minutes', $user->inactivityTimeoutMinutes()),
             'selectedThemePreference' => old('theme_preference', $user->preferredThemeIdentifier()),
         ]);
     }
@@ -83,6 +84,7 @@ class AccountController extends Controller
             'first_name' => ['required', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'inactivity_timeout_minutes' => ['required', 'integer', 'min:1', 'max:1440'],
             'theme_preference' => ['required', Rule::in($this->themePreferenceIdentifiers())],
             'avatar_source' => ['required', Rule::in(['none', 'upload', 'gravatar'])],
             'avatar_upload' => ['nullable', 'file', 'image', 'max:8192'],
@@ -114,6 +116,7 @@ class AccountController extends Controller
             'last_name' => $lastName,
             'display_name' => $displayName,
             'email' => $normalizedEmail,
+            'inactivity_timeout_minutes' => (int) $data['inactivity_timeout_minutes'],
             'theme_preference' => $resolvedThemeKey,
             'theme_preference_uuid_v7' => $resolvedThemeUuid,
         ];
@@ -216,6 +219,8 @@ class AccountController extends Controller
         }
 
         $user->update($update);
+        $request->session()->put('auth.inactivity_timeout_minutes', $user->fresh()->inactivityTimeoutMinutes());
+        $request->session()->put('auth.last_activity_at', now()->timestamp);
 
         if ($emailChanged) {
             Auth::logout();

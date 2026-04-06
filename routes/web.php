@@ -23,6 +23,7 @@ Route::middleware('guest')->group(function (): void {
     Route::post('/register', [AuthController::class, 'register'])->name('register.submit');
 });
 
+Route::get('/session/expired', [AuthController::class, 'sessionExpired'])->name('session.expired');
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
 Route::get('/g/{gallery:slug}', [GalleryController::class, 'show'])->name('galleries.show');
@@ -37,6 +38,7 @@ Route::get('/g/{gallery:slug}/image/{image}', [ImageController::class, 'show'])-
 Route::post('/g/{gallery:slug}/image/{image}/vote', [ImageController::class, 'vote'])->name('images.vote');
 
 Route::middleware('auth')->group(function (): void {
+    Route::post('/session/activity', [AuthController::class, 'sessionActivity'])->name('session.activity');
     Route::get('/home/stats', [HomeController::class, 'stats'])->name('home.stats');
     Route::get('/home/widgets/{type}', [HomeController::class, 'widget'])->name('home.widget');
     Route::get('/home/widget-instances/{widgetId}', [HomeController::class, 'widgetInstance'])->name('home.widget.instance');

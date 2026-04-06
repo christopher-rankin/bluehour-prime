@@ -48,6 +48,19 @@
                     <label>Email Address
                         <input type="email" name="email" value="{{ old('email', $currentEmail) }}" required>
                     </label>
+
+                    <label>Automatic Logout After Inactivity (Minutes)
+                        <input
+                            type="number"
+                            name="inactivity_timeout_minutes"
+                            min="1"
+                            max="1440"
+                            step="1"
+                            value="{{ $selectedInactivityTimeoutMinutes }}"
+                            required
+                        >
+                    </label>
+                    <p class="meta">Choose how many minutes the site can sit idle before your account is signed out automatically.</p>
                 </section>
 
                 <section class="panel">

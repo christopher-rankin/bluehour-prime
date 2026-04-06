@@ -241,6 +241,48 @@ class AccountSettingsTest extends TestCase
         $response->assertSee('Logout');
     }
 
+    public function test_account_settings_page_shows_inactivity_timeout_field(): void
+    {
+        $user = User::factory()->create([
+            'inactivity_timeout_minutes' => 45,
+        ]);
+
+        $response = $this->actingAs($user)->get(route('account.edit'));
+
+        $response->assertOk();
+        $response->assertSee('Automatic Logout After Inactivity (Minutes)');
+        $response->assertSee('name="inactivity_timeout_minutes"', false);
+        $response->assertSee('value="45"', false);
+    }
+
+    public function test_user_can_update_inactivity_timeout_minutes(): void
+    {
+        $user = User::factory()->create([
+            'first_name' => 'User',
+            'last_name' => 'Example',
+            'display_name' => 'User Example',
+            'inactivity_timeout_minutes' => 120,
+        ]);
+
+        $response = $this->actingAs($user)->put(route('account.update'), [
+            'title' => null,
+            'first_name' => 'User',
+            'last_name' => 'Example',
+            'email' => $user->email,
+            'inactivity_timeout_minutes' => 25,
+            'theme_preference' => 'light',
+            'avatar_source' => 'none',
+            'background_source' => 'none',
+        ]);
+
+        $response->assertRedirect(route('account.edit'));
+        $this->assertDatabaseHas('users', [
+            'id' => $user->id,
+            'inactivity_timeout_minutes' => 25,
+        ]);
+        $this->assertSame(25, session('auth.inactivity_timeout_minutes'));
+    }
+
     public function test_account_settings_page_lists_database_backed_themes_including_qonos_and_romulus(): void
     {
         $user = User::factory()->create([

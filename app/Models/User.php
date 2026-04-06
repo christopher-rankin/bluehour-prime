@@ -37,6 +37,7 @@ class User extends Authenticatable
         'avatar_path',
         'gravatar_email',
         'gravatar_url',
+        'inactivity_timeout_minutes',
         'theme_preference',
         'theme_preference_uuid_v7',
         'homepage_widget_layout',
@@ -59,8 +60,17 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_active' => 'boolean',
             'last_login_at' => 'datetime',
+            'inactivity_timeout_minutes' => 'integer',
             'homepage_widget_layout' => 'array',
         ];
+    }
+
+    public function inactivityTimeoutMinutes(): int
+    {
+        $configured = (int) config('session.lifetime', 120);
+        $value = (int) ($this->inactivity_timeout_minutes ?: $configured);
+
+        return max(1, min(1440, $value));
     }
 
     public function getAuthIdentifierName(): string

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -40,6 +41,8 @@ class AuthController extends Controller
         }
 
         $request->session()->regenerate();
+        $request->session()->put('auth.last_activity_at', now()->timestamp);
+        $request->session()->put('auth.inactivity_timeout_minutes', $user->inactivityTimeoutMinutes());
         $user->last_login_at = now();
         $user->save();
 
@@ -77,8 +80,45 @@ class AuthController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
+        $request->session()->put('auth.last_activity_at', now()->timestamp);
+        $request->session()->put('auth.inactivity_timeout_minutes', $user->inactivityTimeoutMinutes());
 
         return redirect()->route('home')->with('status', 'Account created.');
+    }
+
+    public function sessionActivity(Request $request): JsonResponse
+    {
+        $timeoutMinutes = $request->user()?->inactivityTimeoutMinutes() ?? (int) config('session.lifetime', 120);
+        $timestamp = now()->timestamp;
+
+        $request->session()->put('auth.last_activity_at', $timestamp);
+        $request->session()->put('auth.inactivity_timeout_minutes', $timeoutMinutes);
+
+        return response()->json([
+            'ok' => true,
+            'timeout_minutes' => $timeoutMinutes,
+            'last_activity_at' => $timestamp,
+        ]);
+    }
+
+    public function sessionExpired(Request $request)
+    {
+        if (Auth::check()) {
+            Auth::logout();
+        }
+
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'expired' => true,
+                'message' => 'Signed out after inactivity.',
+                'redirect_url' => route('login'),
+            ]);
+        }
+
+        return redirect()->route('login')->with('status', 'Signed out after inactivity.');
     }
 
     public function logout(Request $request)
