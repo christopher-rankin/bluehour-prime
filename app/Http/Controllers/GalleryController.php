@@ -60,6 +60,7 @@ class GalleryController extends Controller
 
         $validated = $request->validate([
             'layout' => ['required', 'array', 'min:1', 'max:24'],
+            'authored_width_px' => ['nullable', 'integer', 'min:320', 'max:10000'],
             'layout.*.id' => ['required', 'string', 'max:120'],
             'layout.*.type' => ['required', 'string', Rule::in($this->dashboardService->availableWidgetTypes(DashboardService::PAGE_MY_ARCHIVES))],
             'layout.*.x' => ['required', 'integer', 'min:0', 'max:47'],
@@ -77,10 +78,16 @@ class GalleryController extends Controller
             ], 422);
         }
 
-        $this->dashboardService->saveLayout($user, DashboardService::PAGE_MY_ARCHIVES, $layout);
+        $this->dashboardService->saveLayout(
+            $user,
+            DashboardService::PAGE_MY_ARCHIVES,
+            $layout,
+            isset($validated['authored_width_px']) ? (int) $validated['authored_width_px'] : null
+        );
 
         return response()->json([
             'saved' => true,
+            'authored_width_px' => isset($validated['authored_width_px']) ? (int) $validated['authored_width_px'] : null,
             'updated_at' => now()->toIso8601String(),
         ]);
     }

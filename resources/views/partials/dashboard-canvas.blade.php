@@ -26,6 +26,7 @@
         data-grid-version="3"
         data-page-id="{{ $dashboardPageId ?? '' }}"
         data-layout-id="{{ $dashboardLayoutId ?? '' }}"
+        data-authored-width-px="{{ $dashboardAuthoredWidthPx ?? '' }}"
         data-page-context='@json($dashboardPageContext ?? [])'
         data-event-catalog='@json($dashboardEventCatalog ?? [])'
         data-workspaces='@json($dashboardWorkspaces ?? [])'

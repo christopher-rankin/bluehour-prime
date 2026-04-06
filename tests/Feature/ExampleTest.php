@@ -363,8 +363,8 @@ class ExampleTest extends TestCase
         $response->assertSee('data-archive-selector-maximize-toggle', false);
         $response->assertSee('data-image-grid-maximize-toggle', false);
         $response->assertSee('title="Maximize widget"', false);
-        $response->assertSee('aria-label="Search archives"', false);
-        $response->assertSee('title="Search archives"', false);
+        $response->assertSee('aria-label="Filter listed archives"', false);
+        $response->assertSee('title="Filter listed archives"', false);
         $response->assertSee('title="Adjust widget settings"', false);
         $response->assertDontSee('>Search Archives<', false);
         $response->assertSee('Open Archive Selector widget settings', false);
@@ -396,6 +396,7 @@ class ExampleTest extends TestCase
 
         $response = $this->actingAs($user)->postJson(route('library.workspaces.store'), [
             'name' => 'Curation Workspace',
+            'authored_width_px' => 1728,
             'layout' => [
                 [
                     'id' => 'archive_selector-1',
@@ -455,6 +456,8 @@ class ExampleTest extends TestCase
         $response->assertOk();
         $response->assertJsonPath('workspace.name', 'Curation Workspace');
         $response->assertJsonPath('workspace.is_active', true);
+        $response->assertJsonPath('workspace.authored_width_px', 1728);
+        $response->assertJsonPath('authored_width_px', 1728);
         $response->assertJsonPath('context.selection.archiveId', 42);
         $response->assertJsonPath('context.selection.imageId', 84);
         $response->assertJsonPath('context.search.text', 'winter');
@@ -464,6 +467,7 @@ class ExampleTest extends TestCase
             'page_key' => 'my_images',
             'name' => 'Curation Workspace',
             'is_active' => true,
+            'authored_width_px' => 1728,
         ]);
     }
 
@@ -494,6 +498,7 @@ class ExampleTest extends TestCase
         $response = $this->actingAs($user)->postJson(route('library.workspaces.store'), [
             'workspace_id' => $workspace->id,
             'name' => 'Ignored Name',
+            'authored_width_px' => 1540,
             'layout' => [
                 [
                     'id' => 'archive_selector-1',
@@ -534,12 +539,15 @@ class ExampleTest extends TestCase
         $response->assertOk();
         $response->assertJsonPath('workspace.id', $workspace->id);
         $response->assertJsonPath('workspace.name', 'Review Desk');
+        $response->assertJsonPath('workspace.authored_width_px', 1540);
+        $response->assertJsonPath('authored_width_px', 1540);
         $response->assertJsonPath('context.selection.archiveId', 7);
 
         $this->assertDatabaseHas('dashboard_workspaces', [
             'id' => $workspace->id,
             'name' => 'Review Desk',
             'is_active' => true,
+            'authored_width_px' => 1540,
         ]);
     }
 
@@ -552,6 +560,7 @@ class ExampleTest extends TestCase
             'page_key' => 'my_images',
             'name' => 'Review Desk',
             'is_active' => false,
+            'authored_width_px' => 1664,
             'layout_json' => [
                 [
                     'id' => 'archive_selector-1',
@@ -604,6 +613,8 @@ class ExampleTest extends TestCase
 
         $response->assertOk();
         $response->assertJsonPath('workspace.id', $workspace->id);
+        $response->assertJsonPath('workspace.authored_width_px', 1664);
+        $response->assertJsonPath('authored_width_px', 1664);
         $response->assertJsonPath('context.selection.archiveId', 7);
         $response->assertJsonPath('context.selection.imageId', 9);
 
@@ -614,6 +625,7 @@ class ExampleTest extends TestCase
         $this->assertDatabaseHas('dashboard_layouts', [
             'user_uuid_v7' => $user->uuid_v7,
             'page_key' => 'my_images',
+            'authored_width_px' => 1664,
         ]);
         $this->assertDatabaseHas('home_widget_preferences', [
             'user_id' => $user->id,
@@ -1577,6 +1589,7 @@ class ExampleTest extends TestCase
         $user = User::factory()->create();
 
         $payload = [
+            'authored_width_px' => 1440,
             'layout' => [
                 ['id' => 'archive_stats-1', 'type' => 'archive_stats', 'x' => 0, 'y' => 0, 'w' => 4, 'h' => 3],
                 ['id' => 'archive_updates-1', 'type' => 'archive_updates', 'x' => 4, 'y' => 0, 'w' => 8, 'h' => 6],
@@ -1589,9 +1602,15 @@ class ExampleTest extends TestCase
 
         $response->assertOk();
         $response->assertJson(['saved' => true]);
+        $response->assertJsonPath('authored_width_px', 1440);
 
-        $user->refresh();
-        $this->assertSame($payload['layout'], $user->homepage_widget_layout);
+        $layout = DashboardLayout::query()
+            ->where('user_uuid_v7', $user->uuid_v7)
+            ->where('page_key', 'home')
+            ->firstOrFail();
+
+        $this->assertSame($payload['layout'], $layout->layout_json);
+        $this->assertSame(1440, $layout->authored_width_px);
     }
 
     public function test_authenticated_user_can_save_my_images_widget_layout(): void
@@ -1599,6 +1618,7 @@ class ExampleTest extends TestCase
         $user = User::factory()->create();
 
         $payload = [
+            'authored_width_px' => 1680,
             'layout' => [
                 ['id' => 'my_images_grid-1', 'type' => 'my_images_grid', 'x' => 0, 'y' => 0, 'w' => 32, 'h' => 30],
                 ['id' => 'quick_upload-1', 'type' => 'quick_upload', 'x' => 32, 'y' => 0, 'w' => 16, 'h' => 16],
@@ -1610,6 +1630,7 @@ class ExampleTest extends TestCase
 
         $response->assertOk();
         $response->assertJson(['saved' => true]);
+        $response->assertJsonPath('authored_width_px', 1680);
 
         $layout = DashboardLayout::query()
             ->where('user_uuid_v7', $user->uuid_v7)
@@ -1617,6 +1638,7 @@ class ExampleTest extends TestCase
             ->firstOrFail();
 
         $this->assertSame($payload['layout'], $layout->layout_json);
+        $this->assertSame(1680, $layout->authored_width_px);
     }
 
     public function test_authenticated_user_can_save_my_archives_widget_layout(): void
@@ -1624,6 +1646,7 @@ class ExampleTest extends TestCase
         $user = User::factory()->create();
 
         $payload = [
+            'authored_width_px' => 1536,
             'layout' => [
                 ['id' => 'archive_browser-1', 'type' => 'archive_browser', 'x' => 0, 'y' => 0, 'w' => 48, 'h' => 40],
                 ['id' => 'archive_updates-1', 'type' => 'archive_updates', 'x' => 0, 'y' => 40, 'w' => 24, 'h' => 16],
@@ -1635,6 +1658,7 @@ class ExampleTest extends TestCase
 
         $response->assertOk();
         $response->assertJson(['saved' => true]);
+        $response->assertJsonPath('authored_width_px', 1536);
 
         $layout = DashboardLayout::query()
             ->where('user_uuid_v7', $user->uuid_v7)
@@ -1642,6 +1666,7 @@ class ExampleTest extends TestCase
             ->firstOrFail();
 
         $this->assertSame($payload['layout'], $layout->layout_json);
+        $this->assertSame(1536, $layout->authored_width_px);
     }
 
     public function test_homepage_layout_rejects_duplicate_archive_updates_widgets(): void

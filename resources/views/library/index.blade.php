@@ -57,12 +57,6 @@
 @endsection
 
 @section('header_actions')
-    <form method="get" action="{{ route('library.recycle-bin') }}" class="inline-form">
-        <button type="submit" class="button-with-glyph">
-            <span class="button-with-glyph-icon library-thumb-delete-icon library-thumb-delete-icon--classic" aria-hidden="true"></span>
-            <span>Recycle Bin</span>
-        </button>
-    </form>
     <form method="get" action="{{ route('upload.create') }}" class="inline-form">
         <button type="submit" class="button-with-glyph">
             <svg class="button-with-glyph-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -73,6 +67,12 @@
                 <path d="M13.5 14h10"></path>
             </svg>
             <span>Upload Image</span>
+        </button>
+    </form>
+    <form method="get" action="{{ route('library.recycle-bin') }}" class="inline-form">
+        <button type="submit" class="button-with-glyph">
+            <span class="button-with-glyph-icon library-thumb-delete-icon library-thumb-delete-icon--classic" aria-hidden="true"></span>
+            <span>Recycle Bin</span>
         </button>
     </form>
     <form method="post" action="{{ route('library.recycle-bin.empty') }}" class="inline-form" onsubmit="return confirm('Permanently delete all images in the Recycle Bin?');">

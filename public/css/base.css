@@ -1337,19 +1337,19 @@ section {
     padding-top: var(--header-content-offset);
     padding-left: var(--content-left-offset);
     padding-right: var(--content-scrollbar-gap);
-    width: auto;
-    max-width: min(
+    width: min(
         calc(var(--content-width) + var(--content-right-bleed) + (var(--content-rail-bleed) * 2)),
-        calc(100vw - (var(--content-rail-edge) * 2))
+        calc(100vw - 20px)
     );
-    margin-left: var(--content-rail-edge);
-    margin-right: var(--content-rail-edge);
+    max-width: calc(100vw - 20px);
+    margin-left: auto;
+    margin-right: auto;
     position: relative;
     background-color: transparent;
     background-image: none;
     box-shadow: none;
     overflow-y: auto;
-    overflow-x: hidden;
+    overflow-x: auto;
     scrollbar-color: var(--content-scrollbar-thumb, var(--card)) transparent;
     scrollbar-width: thin;
 }
@@ -1363,13 +1363,13 @@ body.is-dashboard-edit-mode .content-shell {
 }
 
 .site-footer .footer-row {
-    width: auto;
-    max-width: min(
+    width: min(
         calc(var(--content-width) + var(--content-right-bleed) + (var(--content-rail-bleed) * 2)),
-        calc(100vw - (var(--content-rail-edge) * 2))
+        calc(100vw - 20px)
     );
-    margin-left: var(--content-rail-edge);
-    margin-right: var(--content-rail-edge);
+    max-width: calc(100vw - 20px);
+    margin-left: auto;
+    margin-right: auto;
 }
 
 .content-shell::-webkit-scrollbar {
@@ -1390,6 +1390,7 @@ body.is-dashboard-edit-mode .content-shell {
 .dashboard-shell {
     margin-top: 0;
     position: relative;
+    min-width: max(100%, var(--dashboard-authored-width, 0px));
 }
 
 .dashboard-workspace-status {

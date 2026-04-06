@@ -59,6 +59,7 @@
     const rowHeight = Number.parseInt(grid.dataset.rowHeight || '7', 10);
     const gap = Number.parseInt(grid.dataset.gridGap || '6', 10);
     const dashboardGridVersion = Number.parseInt(grid.dataset.gridVersion || '3', 10);
+    let authoredWidthPx = sanitizeAuthoredWidthPx(grid.dataset.authoredWidthPx || '');
     const maxGridY = 800;
     const maxWidgetHeight = 240;
     const minimumVisibleGridRows = 12;
@@ -137,6 +138,7 @@
 
     grid.dataset.pageContext = JSON.stringify(resolveInitialDashboardPageContext());
 
+    applyAuthoredWidth();
     applyEditMode();
     if (!hydrateRenderedGrid()) {
         render();
@@ -868,6 +870,31 @@
         });
     }
 
+    function sanitizeAuthoredWidthPx(value) {
+        const parsed = Number.parseInt(value, 10);
+        if (!Number.isFinite(parsed) || parsed < 320) {
+            return null;
+        }
+
+        return Math.min(parsed, 10000);
+    }
+
+    function currentAuthoredWidthPx() {
+        const width = Math.round(shell.getBoundingClientRect().width || grid.getBoundingClientRect().width || 0);
+        return sanitizeAuthoredWidthPx(width);
+    }
+
+    function applyAuthoredWidth() {
+        if (authoredWidthPx) {
+            shell.style.setProperty('--dashboard-authored-width', authoredWidthPx + 'px');
+            grid.dataset.authoredWidthPx = String(authoredWidthPx);
+            return;
+        }
+
+        shell.style.removeProperty('--dashboard-authored-width');
+        delete grid.dataset.authoredWidthPx;
+    }
+
     function saveLayoutToProfile() {
         if (!layoutSaveUrl) {
             isEditMode = false;
@@ -892,7 +919,10 @@
                 Accept: 'application/json',
                 'X-CSRF-TOKEN': csrfToken,
             },
-            body: JSON.stringify({ layout: layoutForSave() }),
+            body: JSON.stringify({
+                layout: layoutForSave(),
+                authored_width_px: currentAuthoredWidthPx(),
+            }),
         })
             .then(function (response) {
                 return response.json().catch(function () {
@@ -904,7 +934,9 @@
                     return payload;
                 });
             })
-            .then(function () {
+            .then(function (payload) {
+                authoredWidthPx = sanitizeAuthoredWidthPx(payload?.authored_width_px ?? currentAuthoredWidthPx());
+                applyAuthoredWidth();
                 editStartLayout = cloneLayout(layout);
                 isEditMode = false;
                 applyEditMode();
@@ -1464,6 +1496,7 @@
             body: JSON.stringify({
                 name: workspaceName,
                 layout: layoutForSave(),
+                authored_width_px: currentAuthoredWidthPx(),
                 widget_preferences: widgetPreferences,
                 context: currentPageContextSnapshot(),
             }),
@@ -1519,6 +1552,7 @@
                 workspace_id: activeWorkspaceId,
                 name: activeWorkspace.name,
                 layout: layoutForSave(),
+                authored_width_px: currentAuthoredWidthPx(),
                 widget_preferences: widgetPreferences,
                 context: currentPageContextSnapshot(),
             }),
@@ -1621,11 +1655,15 @@
             return;
         }
 
+        authoredWidthPx = sanitizeAuthoredWidthPx(payload.authored_width_px || payload.workspace?.authored_width_px || '');
+        applyAuthoredWidth();
         savedWorkspaces = Array.isArray(payload.workspaces) ? payload.workspaces : savedWorkspaces;
         activeWorkspaceId = Number.parseInt(payload.workspace?.id || '', 10) || null;
         widgetPreferences = normalizeWidgetPreferencesPayload(payload.widget_preferences || {});
         layout = sanitizeLayout(payload.layout);
-        activeWorkspaceSnapshot = activeWorkspaceId ? comparableWorkspaceState(payload.layout, payload.widget_preferences || {}) : null;
+        activeWorkspaceSnapshot = activeWorkspaceId
+            ? comparableWorkspaceState(payload.layout, payload.widget_preferences || {}, payload.authored_width_px || payload.workspace?.authored_width_px || '')
+            : null;
         editStartLayout = cloneLayout(layout);
         isEditMode = false;
         applyEditMode();
@@ -1789,17 +1827,20 @@
         });
     }
 
-    function comparableWorkspaceState(layoutSource, preferenceSource) {
+    function comparableWorkspaceState(layoutSource, preferenceSource, workspaceAuthoredWidthPx) {
         const comparableLayout = comparableLayoutForWorkspaceState(layoutSource);
 
         return {
+            authored_width_px: sanitizeAuthoredWidthPx(
+                workspaceAuthoredWidthPx === undefined ? currentAuthoredWidthPx() : workspaceAuthoredWidthPx
+            ),
             layout: comparableLayout,
             widget_preferences: comparableWidgetPreferencesForWorkspaceState(preferenceSource, comparableLayout),
         };
     }
 
     function currentWorkspaceComparableState() {
-        return comparableWorkspaceState(layoutForSave(), widgetPreferences);
+        return comparableWorkspaceState(layoutForSave(), widgetPreferences, currentAuthoredWidthPx());
     }
 
     function workspaceSnapshotIsDirty() {

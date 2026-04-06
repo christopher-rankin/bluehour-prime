@@ -472,6 +472,7 @@ class DashboardService
                     'id' => (int) $workspace->id,
                     'name' => $workspace->name,
                     'is_active' => (bool) $workspace->is_active,
+                    'authored_width_px' => $this->normalizedDashboardAuthoredWidth($workspace->authored_width_px),
                     'updated_at' => $workspace->updated_at?->toIso8601String(),
                 ])
                 ->values()
@@ -627,6 +628,7 @@ class DashboardService
         $widgetCardStyles = $this->widgetCardStyles();
         $activeWorkspace = $this->activeWorkspace($user, $pageKey);
         $dashboardLayout = $this->effectiveDashboardLayout($user, $pageKey);
+        $dashboardAuthoredWidthPx = $this->effectiveDashboardAuthoredWidth($user, $pageKey, $activeWorkspace);
         $dashboardDefaultLayout = $this->defaultLayoutForPage($pageKey);
         $widgetPreferences = $this->widgetPreferences($user, $pageKey, $widgetCardStyles, $dashboardLayout);
         $pageContext = $this->initialPageContext($user, $pageKey, $context, $activeWorkspace);
@@ -656,6 +658,7 @@ class DashboardService
             'dashboardEventCatalog' => self::PAGE_EVENT_CATALOGS[$pageKey] ?? [],
             'dashboardStorageKeySuffix' => $this->pageDefinition($pageKey)['storage_suffix'],
             'dashboardLayout' => $dashboardLayout,
+            'dashboardAuthoredWidthPx' => $dashboardAuthoredWidthPx,
             'dashboardDefaultLayout' => $dashboardDefaultLayout,
             'dashboardWidgetMeta' => $this->widgetMeta($pageKey),
             'dashboardWidgetTitles' => $dashboardWidgetTitles,
@@ -681,6 +684,7 @@ class DashboardService
         array $widgetPreferences,
         array $context,
         ?int $workspaceId = null,
+        ?int $authoredWidthPx = null,
     ): ?array {
         if (! $this->pageSupportsWorkspaces($pageKey)) {
             throw new \InvalidArgumentException("Workspaces are not supported on page [{$pageKey}].");
@@ -692,6 +696,7 @@ class DashboardService
         }
 
         $normalizedPreferences = $this->normalizedWorkspaceWidgetPreferences($user, $pageKey, $layout, $widgetPreferences);
+        $normalizedAuthoredWidthPx = $this->normalizedDashboardAuthoredWidth($authoredWidthPx);
         $workspace = null;
 
         if ($workspaceId) {
@@ -708,6 +713,7 @@ class DashboardService
             $workspace->forceFill([
                 'is_active' => true,
                 'layout_json' => $layout,
+                'authored_width_px' => $normalizedAuthoredWidthPx,
                 'widget_preferences_json' => $normalizedPreferences,
                 'context_json' => $this->normalizedPageContext($user, $pageKey, $context, $workspace),
             ])->save();
@@ -724,6 +730,7 @@ class DashboardService
                 [
                     'is_active' => true,
                     'layout_json' => $layout,
+                    'authored_width_px' => $normalizedAuthoredWidthPx,
                     'widget_preferences_json' => $normalizedPreferences,
                     'context_json' => $normalizedContext,
                 ]
@@ -774,7 +781,7 @@ class DashboardService
         return true;
     }
 
-    public function saveLayout(User $user, string $pageKey, array $layout): void
+    public function saveLayout(User $user, string $pageKey, array $layout, ?int $authoredWidthPx = null): void
     {
         $normalizedLayout = array_values(collect($layout)
             ->map(function ($widget): array {
@@ -805,6 +812,7 @@ class DashboardService
             ],
             [
                 'layout_json' => $normalizedLayout,
+                'authored_width_px' => $this->normalizedDashboardAuthoredWidth($authoredWidthPx),
             ]
         );
 
@@ -815,6 +823,36 @@ class DashboardService
 
         $this->syncWidgetPreferences($user, $pageKey, $normalizedLayout);
         $this->bumpUserPageDashboardRevision($user, $pageKey);
+    }
+
+    private function effectiveDashboardAuthoredWidth(User $user, string $pageKey, ?DashboardWorkspace $workspace = null): ?int
+    {
+        return $this->rememberUserPageDashboardCache(
+            $user,
+            $pageKey,
+            'effective-authored-width',
+            function () use ($user, $pageKey, $workspace): ?int {
+                if ($workspace) {
+                    return $this->normalizedDashboardAuthoredWidth($workspace->authored_width_px);
+                }
+
+                $authoredWidth = DashboardLayout::query()
+                    ->where('user_uuid_v7', $user->uuid_v7)
+                    ->where('page_key', $pageKey)
+                    ->value('authored_width_px');
+
+                return $this->normalizedDashboardAuthoredWidth($authoredWidth);
+            }
+        );
+    }
+
+    private function normalizedDashboardAuthoredWidth(null|int|string $value): ?int
+    {
+        if (! is_numeric($value)) {
+            return null;
+        }
+
+        return max(320, min(10000, (int) $value));
     }
 
     public function singleInstanceRuleMessage(string $pageKey, array $layout): ?string
@@ -1113,11 +1151,12 @@ class DashboardService
         $workspace->forceFill([
             'is_active' => true,
             'layout_json' => $layout,
+            'authored_width_px' => $this->normalizedDashboardAuthoredWidth($workspace->authored_width_px),
             'widget_preferences_json' => $normalizedPreferences,
             'context_json' => $normalizedContext,
         ])->save();
 
-        $this->saveLayout($user, $pageKey, $layout);
+        $this->saveLayout($user, $pageKey, $layout, $workspace->authored_width_px);
         $this->replaceWidgetPreferences($user, $pageKey, $layout, $normalizedPreferences);
     }
 
@@ -1177,10 +1216,12 @@ class DashboardService
                 'id' => (int) $workspace->id,
                 'name' => $workspace->name,
                 'is_active' => (bool) $workspace->is_active,
+                'authored_width_px' => $this->normalizedDashboardAuthoredWidth($workspace->authored_width_px),
                 'updated_at' => $workspace->updated_at?->toIso8601String(),
             ],
             'workspaces' => $this->workspacesForPage($user, $pageKey),
             'layout' => $this->sanitizeStoredLayout($pageKey, (array) ($workspace->layout_json ?? [])),
+            'authored_width_px' => $this->normalizedDashboardAuthoredWidth($workspace->authored_width_px),
             'widget_preferences' => $this->normalizedWorkspaceWidgetPreferences(
                 $user,
                 $pageKey,
@@ -1208,6 +1249,7 @@ class DashboardService
 
         $workspace->forceFill([
             'layout_json' => $effectiveLayout,
+            'authored_width_px' => $this->normalizedDashboardAuthoredWidth($workspace->authored_width_px),
             'widget_preferences_json' => $this->normalizedWorkspaceWidgetPreferences($user, $pageKey, $effectiveLayout, $widgetPreferences),
         ])->save();
     }

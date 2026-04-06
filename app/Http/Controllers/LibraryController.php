@@ -55,6 +55,7 @@ class LibraryController extends Controller
 
         $validated = $request->validate([
             'layout' => ['required', 'array', 'min:1', 'max:24'],
+            'authored_width_px' => ['nullable', 'integer', 'min:320', 'max:10000'],
             'layout.*.id' => ['required', 'string', 'max:120'],
             'layout.*.type' => ['required', 'string', Rule::in($this->dashboardService->availableWidgetTypes(DashboardService::PAGE_MY_IMAGES))],
             'layout.*.x' => ['required', 'integer', 'min:0', 'max:47'],
@@ -72,10 +73,16 @@ class LibraryController extends Controller
             ], 422);
         }
 
-        $this->dashboardService->saveLayout($user, DashboardService::PAGE_MY_IMAGES, $layout);
+        $this->dashboardService->saveLayout(
+            $user,
+            DashboardService::PAGE_MY_IMAGES,
+            $layout,
+            isset($validated['authored_width_px']) ? (int) $validated['authored_width_px'] : null
+        );
 
         return response()->json([
             'saved' => true,
+            'authored_width_px' => isset($validated['authored_width_px']) ? (int) $validated['authored_width_px'] : null,
             'updated_at' => now()->toIso8601String(),
         ]);
     }
@@ -203,6 +210,7 @@ class LibraryController extends Controller
             'workspace_id' => ['nullable', 'integer'],
             'name' => ['required', 'string', 'max:120'],
             'layout' => ['required', 'array', 'min:1', 'max:24'],
+            'authored_width_px' => ['nullable', 'integer', 'min:320', 'max:10000'],
             'layout.*.id' => ['required', 'string', 'max:120'],
             'layout.*.type' => ['required', 'string', Rule::in($this->dashboardService->availableWidgetTypes(DashboardService::PAGE_MY_IMAGES))],
             'layout.*.x' => ['required', 'integer', 'min:0', 'max:47'],
@@ -229,7 +237,8 @@ class LibraryController extends Controller
             $layout,
             (array) ($data['widget_preferences'] ?? []),
             (array) ($data['context'] ?? []),
-            isset($data['workspace_id']) ? (int) $data['workspace_id'] : null
+            isset($data['workspace_id']) ? (int) $data['workspace_id'] : null,
+            isset($data['authored_width_px']) ? (int) $data['authored_width_px'] : null
         );
 
         if (! $payload) {

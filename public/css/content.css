@@ -1958,6 +1958,18 @@ p {
     flex: 0 0 auto;
 }
 
+body.route-library-index .header-stats-actions .button-with-glyph-svg,
+body.route-library-index .action-nav-row-standalone .button-with-glyph-svg {
+    height: calc(0.98rem * 1.15 * 1.1);
+    align-self: center;
+}
+
+body.route-library-index .header-stats-actions .button-with-glyph-icon,
+body.route-library-index .action-nav-row-standalone .button-with-glyph-icon {
+    height: calc(0.92rem * 1.15 * 1.1);
+    align-self: center;
+}
+
 .thumb-card:hover .library-thumb-delete-form,
 .thumb-card:focus-within .library-thumb-delete-form,
 .thumb-card:hover .library-thumb-restore-form,

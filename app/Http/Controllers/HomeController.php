@@ -38,6 +38,7 @@ class HomeController extends Controller
 
         $validated = $request->validate([
             'layout' => ['required', 'array', 'min:1', 'max:24'],
+            'authored_width_px' => ['nullable', 'integer', 'min:320', 'max:10000'],
             'layout.*.id' => ['required', 'string', 'max:120'],
             'layout.*.type' => ['required', 'string', Rule::in(array_merge(
                 ['archive_stats'],
@@ -58,10 +59,16 @@ class HomeController extends Controller
             ], 422);
         }
 
-        $this->dashboardService->saveLayout($user, DashboardService::PAGE_HOME, $layout);
+        $this->dashboardService->saveLayout(
+            $user,
+            DashboardService::PAGE_HOME,
+            $layout,
+            isset($validated['authored_width_px']) ? (int) $validated['authored_width_px'] : null
+        );
 
         return response()->json([
             'saved' => true,
+            'authored_width_px' => isset($validated['authored_width_px']) ? (int) $validated['authored_width_px'] : null,
             'updated_at' => $user->fresh()->updated_at?->toIso8601String(),
         ]);
     }

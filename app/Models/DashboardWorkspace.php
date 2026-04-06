@@ -15,6 +15,7 @@ class DashboardWorkspace extends Model
         'name',
         'is_active',
         'layout_json',
+        'authored_width_px',
         'widget_preferences_json',
         'context_json',
     ];
@@ -24,6 +25,7 @@ class DashboardWorkspace extends Model
         return [
             'is_active' => 'boolean',
             'layout_json' => 'array',
+            'authored_width_px' => 'integer',
             'widget_preferences_json' => 'array',
             'context_json' => 'array',
         ];
