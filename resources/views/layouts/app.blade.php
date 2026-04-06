@@ -310,7 +310,14 @@
                     @endif
                     <form method="post" action="{{ route('logout') }}" class="inline-form nav-logout">
                         @csrf
-                        <button type="submit">Logout</button>
+                        <button type="submit" class="button-with-glyph">
+                            <svg class="button-with-glyph-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                <path d="M4.5 4.5h8.5v15H4.5z"></path>
+                                <path d="M13 12h6.5"></path>
+                                <path d="M16.5 8.5 20 12l-3.5 3.5"></path>
+                            </svg>
+                            <span>Logout</span>
+                        </button>
                     </form>
                 </div>
             @endauth
@@ -325,7 +332,14 @@
             @endif
             <form method="post" action="{{ route('logout') }}" class="inline-form nav-logout">
                 @csrf
-                <button type="submit">Logout</button>
+                <button type="submit" class="button-with-glyph">
+                    <svg class="button-with-glyph-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path d="M4.5 4.5h8.5v15H4.5z"></path>
+                        <path d="M13 12h6.5"></path>
+                        <path d="M16.5 8.5 20 12l-3.5 3.5"></path>
+                    </svg>
+                    <span>Logout</span>
+                </button>
             </form>
         </div>
     @endif

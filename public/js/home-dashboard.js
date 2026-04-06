@@ -25,6 +25,20 @@
         return Promise.resolve();
     };
 
+    function setButtonLabel(button, label) {
+        if (!button) {
+            return;
+        }
+
+        const labelTarget = button.querySelector('[data-button-label]');
+        if (labelTarget) {
+            labelTarget.textContent = label;
+            return;
+        }
+
+        button.textContent = label;
+    }
+
     if (liveStatsContainer) {
         refreshLiveStats = startLiveStatsPolling(liveStatsContainer);
     }
@@ -865,7 +879,7 @@
         saveInFlight = true;
         if (editToggleButton) {
             editToggleButton.disabled = true;
-            editToggleButton.textContent = 'Applying...';
+            setButtonLabel(editToggleButton, 'Applying...');
         }
         if (cancelButton) {
             cancelButton.disabled = true;
@@ -2485,7 +2499,7 @@
         if (editToggleButton) {
             const viewLabel = editToggleButton.dataset.labelView || 'Edit Layout';
             const editLabel = editToggleButton.dataset.labelEdit || 'Apply';
-            editToggleButton.textContent = isEditMode ? editLabel : viewLabel;
+            setButtonLabel(editToggleButton, isEditMode ? editLabel : viewLabel);
             editToggleButton.setAttribute('aria-pressed', isEditMode ? 'true' : 'false');
         }
 
@@ -4568,10 +4582,10 @@
         button.type = 'button';
         button.className = 'dash-widget-gear';
         button.dataset.archiveSelectorSearchOpen = '';
-        button.setAttribute('aria-label', 'Search archives');
+        button.setAttribute('aria-label', 'Filter listed archives');
         button.setAttribute('aria-haspopup', 'dialog');
         button.setAttribute('aria-expanded', 'false');
-        button.title = 'Search archives';
+        button.title = 'Filter listed archives';
         button.appendChild(createArchiveSelectorSearchIcon());
         return button;
     }
@@ -4584,15 +4598,11 @@
         svg.setAttribute('aria-hidden', 'true');
         svg.setAttribute('focusable', 'false');
 
-        const circle = document.createElementNS(svgNamespace, 'circle');
-        circle.setAttribute('cx', '11');
-        circle.setAttribute('cy', '11');
-        circle.setAttribute('r', '6.5');
-
-        const handle = document.createElementNS(svgNamespace, 'path');
-        handle.setAttribute('d', 'M16 16l4.5 4.5');
-
-        svg.append(circle, handle);
+        ['M4.5 6.5h15', 'M7.5 11.5h9', 'M10.5 16.5h3'].forEach(function (definition) {
+            const path = document.createElementNS(svgNamespace, 'path');
+            path.setAttribute('d', definition);
+            svg.appendChild(path);
+        });
 
         return svg;
     }

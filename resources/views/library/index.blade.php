@@ -3,7 +3,15 @@
 @section('title', 'My Images')
 
 @section('dashboard_header_actions')
-    <button type="button" id="dashboard-edit-toggle" data-label-view="Edit Layout" data-label-edit="Apply">Edit Layout</button>
+    <button type="button" id="dashboard-edit-toggle" data-label-view="Edit Layout" data-label-edit="Apply" class="button-with-glyph">
+        <svg class="button-with-glyph-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <rect x="4" y="4" width="6" height="6" rx="1.25"></rect>
+            <rect x="14" y="4" width="6" height="6" rx="1.25"></rect>
+            <rect x="4" y="14" width="6" height="6" rx="1.25"></rect>
+            <rect x="14" y="14" width="6" height="6" rx="1.25"></rect>
+        </svg>
+        <span data-button-label>Edit Layout</span>
+    </button>
     <button type="button" id="dashboard-cancel-toggle" hidden>Cancel</button>
 @endsection
 
@@ -50,17 +58,34 @@
 
 @section('header_actions')
     <form method="get" action="{{ route('library.recycle-bin') }}" class="inline-form">
-        <button type="submit" class="button-with-glyph library-recycle-bin-button">
+        <button type="submit" class="button-with-glyph">
             <span class="button-with-glyph-icon library-thumb-delete-icon library-thumb-delete-icon--classic" aria-hidden="true"></span>
             <span>Recycle Bin</span>
         </button>
     </form>
     <form method="get" action="{{ route('upload.create') }}" class="inline-form">
-        <button type="submit">Upload Image</button>
+        <button type="submit" class="button-with-glyph">
+            <svg class="button-with-glyph-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <rect x="3" y="5" width="13" height="11" rx="2"></rect>
+                <path d="M5.5 14l3.2-3.2 2.8 2.4 2.5-3 2 2.8"></path>
+                <circle cx="8" cy="8.5" r="1.2"></circle>
+                <path d="M18.5 9v10"></path>
+                <path d="M13.5 14h10"></path>
+            </svg>
+            <span>Upload Image</span>
+        </button>
     </form>
     <form method="post" action="{{ route('library.recycle-bin.empty') }}" class="inline-form" onsubmit="return confirm('Permanently delete all images in the Recycle Bin?');">
         @csrf
-        <button type="submit">Empty Recycle Bin</button>
+        <button type="submit" class="button-with-glyph">
+            <svg class="button-with-glyph-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M8 4.5h8l1 2H20"></path>
+                <path d="M6.5 8.5h11"></path>
+                <path d="M8 8.5l1 10h6l1-10"></path>
+                <path d="M6.5 18.5l11-11"></path>
+            </svg>
+            <span>Empty Recycle Bin</span>
+        </button>
     </form>
 @endsection
 

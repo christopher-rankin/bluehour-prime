@@ -115,14 +115,15 @@
                                         type="button"
                                         class="dash-widget-gear"
                                         data-archive-selector-search-open
-                                        aria-label="Search archives"
+                                        aria-label="Filter listed archives"
                                         aria-haspopup="dialog"
                                         aria-expanded="false"
-                                        title="Search archives"
+                                        title="Filter listed archives"
                                     >
                                         <svg class="dash-widget-search-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                                            <circle cx="11" cy="11" r="6.5"></circle>
-                                            <path d="M16 16l4.5 4.5"></path>
+                                            <path d="M4.5 6.5h15"></path>
+                                            <path d="M7.5 11.5h9"></path>
+                                            <path d="M10.5 16.5h3"></path>
                                         </svg>
                                     </button>
                                     <button

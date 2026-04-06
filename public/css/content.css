@@ -1935,30 +1935,22 @@ p {
     gap: 0.45rem;
 }
 
+.button-with-glyph-svg {
+    width: 0.98rem;
+    height: 0.98rem;
+    flex: 0 0 auto;
+    display: block;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
 .button-with-glyph-icon {
     width: 0.92rem;
     height: 0.92rem;
     flex: 0 0 auto;
-}
-
-.library-recycle-bin-button {
-    background: color-mix(in srgb, var(--card) 82%, black 18%);
-    color: var(--accent);
-    border: 1px solid color-mix(in srgb, var(--border) 74%, black 26%);
-    border-radius: var(--box-radius-xs);
-    box-shadow: none;
-}
-
-.library-recycle-bin-button:hover,
-.library-recycle-bin-button:focus-visible {
-    background: color-mix(in srgb, var(--card) 68%, black 32%);
-    color: var(--accent);
-    border-color: color-mix(in srgb, var(--border) 74%, black 26%);
-}
-
-.library-recycle-bin-button .button-with-glyph-icon {
-    width: calc(0.92rem * 1.1);
-    height: calc(0.92rem * 1.1);
 }
 
 .thumb-card:hover .library-thumb-delete-form,
