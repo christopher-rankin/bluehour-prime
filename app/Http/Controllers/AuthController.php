@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
@@ -46,7 +47,7 @@ class AuthController extends Controller
         $user->last_login_at = now();
         $user->save();
 
-        return redirect()->intended(route('home'));
+        return redirect()->to($this->resolvedPostLoginRedirect($request));
     }
 
     public function showRegister()
@@ -128,5 +129,35 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('home')->with('status', 'Signed out.');
+    }
+
+    private function resolvedPostLoginRedirect(Request $request): string
+    {
+        $fallback = route('home');
+        $intended = (string) $request->session()->pull('url.intended', '');
+
+        if ($intended === '' || $this->isUnsafeIntendedRedirect($request, $intended)) {
+            return $fallback;
+        }
+
+        return $intended;
+    }
+
+    private function isUnsafeIntendedRedirect(Request $request, string $url): bool
+    {
+        $host = parse_url($url, PHP_URL_HOST);
+        if (is_string($host) && $host !== '' && ! Str::is($request->getHost(), $host)) {
+            return true;
+        }
+
+        $path = '/'.ltrim((string) parse_url($url, PHP_URL_PATH), '/');
+        $blockedPaths = [
+            parse_url(route('login'), PHP_URL_PATH) ?: '/login',
+            parse_url(route('register'), PHP_URL_PATH) ?: '/register',
+            parse_url(route('session.expired'), PHP_URL_PATH) ?: '/session/expired',
+            parse_url(route('csrf.token'), PHP_URL_PATH) ?: '/csrf-token',
+        ];
+
+        return in_array($path, $blockedPaths, true);
     }
 }

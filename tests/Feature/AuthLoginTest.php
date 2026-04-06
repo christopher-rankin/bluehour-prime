@@ -28,6 +28,63 @@ class AuthLoginTest extends TestCase
         $this->assertSame($user->id, auth()->id());
     }
 
+    public function test_login_ignores_stale_login_page_intended_redirects(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'stale-intended@example.com',
+            'password' => bcrypt('secret123'),
+            'is_active' => true,
+        ]);
+
+        $response = $this->withSession([
+            'url.intended' => route('login'),
+        ])->post(route('login.submit'), [
+            'email' => 'stale-intended@example.com',
+            'password' => 'secret123',
+        ]);
+
+        $response->assertRedirect(route('home'));
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_login_ignores_stale_session_expired_intended_redirects(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'expired-intended@example.com',
+            'password' => bcrypt('secret123'),
+            'is_active' => true,
+        ]);
+
+        $response = $this->withSession([
+            'url.intended' => route('session.expired'),
+        ])->post(route('login.submit'), [
+            'email' => 'expired-intended@example.com',
+            'password' => 'secret123',
+        ]);
+
+        $response->assertRedirect(route('home'));
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_login_still_honors_safe_intended_redirects(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'safe-intended@example.com',
+            'password' => bcrypt('secret123'),
+            'is_active' => true,
+        ]);
+
+        $response = $this->withSession([
+            'url.intended' => route('library.index'),
+        ])->post(route('login.submit'), [
+            'email' => 'safe-intended@example.com',
+            'password' => 'secret123',
+        ]);
+
+        $response->assertRedirect(route('library.index'));
+        $this->assertAuthenticatedAs($user);
+    }
+
     public function test_login_page_disables_browser_caching(): void
     {
         $response = $this->get(route('login'));
