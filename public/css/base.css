@@ -6,7 +6,8 @@
     --content-width: max(80vw, min(90vw, 1500px));
     --content-right-bleed: 36px;
     --content-rail-edge: 9px;
-    --content-scrollbar-gap: max(5px, var(--content-rail-edge));
+    --content-shell-inline-gap: 15px;
+    --content-scrollbar-gap: var(--content-shell-inline-gap);
     --container-shell-width: min(
         calc(var(--content-width) + var(--content-right-bleed)),
         calc(100vw - (var(--content-rail-edge) * 2))
@@ -1335,13 +1336,13 @@ section {
     flex: 1;
     min-height: 0;
     padding-top: var(--header-content-offset);
-    padding-left: var(--content-left-offset);
+    padding-left: var(--content-shell-inline-gap);
     padding-right: var(--content-scrollbar-gap);
     width: min(
         calc(var(--content-width) + var(--content-right-bleed) + (var(--content-rail-bleed) * 2)),
-        calc(100vw - 20px)
+        calc(100vw - (var(--content-shell-inline-gap) * 2))
     );
-    max-width: calc(100vw - 20px);
+    max-width: calc(100vw - (var(--content-shell-inline-gap) * 2));
     margin-left: auto;
     margin-right: auto;
     position: relative;
@@ -1365,9 +1366,9 @@ body.is-dashboard-edit-mode .content-shell {
 .site-footer .footer-row {
     width: min(
         calc(var(--content-width) + var(--content-right-bleed) + (var(--content-rail-bleed) * 2)),
-        calc(100vw - 20px)
+        calc(100vw - (var(--content-shell-inline-gap) * 2))
     );
-    max-width: calc(100vw - 20px);
+    max-width: calc(100vw - (var(--content-shell-inline-gap) * 2));
     margin-left: auto;
     margin-right: auto;
 }
