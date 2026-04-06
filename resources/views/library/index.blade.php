@@ -4,7 +4,7 @@
 
 @section('dashboard_header_actions')
     <button type="button" id="dashboard-edit-toggle" data-label-view="Edit Layout" data-label-edit="Apply" class="button-with-glyph">
-        <svg class="button-with-glyph-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <svg class="button-with-glyph-svg button-with-glyph-svg--filled" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <rect x="4" y="4" width="6" height="6" rx="1.25"></rect>
             <rect x="14" y="4" width="6" height="6" rx="1.25"></rect>
             <rect x="4" y="14" width="6" height="6" rx="1.25"></rect>

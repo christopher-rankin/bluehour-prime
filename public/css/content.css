@@ -1936,8 +1936,8 @@ p {
 }
 
 .button-with-glyph-svg {
-    width: 0.98rem;
-    height: 0.98rem;
+    width: calc(0.98rem * 1.1);
+    height: calc(0.98rem * 1.15);
     flex: 0 0 auto;
     display: block;
     fill: none;
@@ -1947,9 +1947,14 @@ p {
     stroke-linejoin: round;
 }
 
+.button-with-glyph-svg--filled {
+    fill: currentColor;
+    stroke: none;
+}
+
 .button-with-glyph-icon {
-    width: 0.92rem;
-    height: 0.92rem;
+    width: calc(0.92rem * 1.1);
+    height: calc(0.92rem * 1.15);
     flex: 0 0 auto;
 }
 
