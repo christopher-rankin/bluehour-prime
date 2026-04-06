@@ -7,6 +7,7 @@
     --content-right-bleed: 36px;
     --content-rail-edge: 9px;
     --content-shell-inline-gap: 15px;
+    --content-shell-left-gap: calc(var(--content-shell-inline-gap) + (var(--content-right-bleed) / 2));
     --content-scrollbar-gap: var(--content-shell-inline-gap);
     --container-shell-width: min(
         calc(var(--content-width) + var(--content-right-bleed)),
@@ -1336,7 +1337,7 @@ section {
     flex: 1;
     min-height: 0;
     padding-top: var(--header-content-offset);
-    padding-left: var(--content-shell-inline-gap);
+    padding-left: var(--content-shell-left-gap);
     padding-right: var(--content-scrollbar-gap);
     width: min(
         calc(var(--content-width) + var(--content-right-bleed) + (var(--content-rail-bleed) * 2)),
