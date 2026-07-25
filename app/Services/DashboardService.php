@@ -2540,13 +2540,35 @@ class DashboardService
         $normalizedSearchText = trim($searchText);
 
         if (! $selectedArchiveId) {
+            $images = $this->manageableImageListingQuery($user)
+                ->whereDoesntHave('themeBackgroundAssets')
+                ->whereDoesntHave('galleryImages')
+                ->when($normalizedSearchText !== '', function (Builder $query) use ($normalizedSearchText): void {
+                    $query->where('original_filename', 'like', '%'.$normalizedSearchText.'%');
+                })
+                ->with([
+                    'owner:id,uuid_v7,display_name',
+                    'variants:id,image_uuid_v7,variant_type',
+                    'galleryImages.gallery:id,title,slug,uuid_v7',
+                    'galleryImages.gallery.owner:id,uuid_v7,display_name',
+                ])
+                ->latest()
+                ->skip($offset)
+                ->take($resolvedPerPage + 1)
+                ->get();
+
+            $hasMore = $images->count() > $resolvedPerPage;
+            $pageImages = $hasMore
+                ? $images->take($resolvedPerPage)->values()
+                : $images->values();
+
             return [
-                'images' => collect(),
+                'images' => $this->managedImageCardPayloads($pageImages),
                 'pagination' => [
-                    'page' => 1,
+                    'page' => $currentPage,
                     'per_page' => $resolvedPerPage,
-                    'has_more' => false,
-                    'next_page' => null,
+                    'has_more' => $hasMore,
+                    'next_page' => $hasMore ? $currentPage + 1 : null,
                 ],
                 'emptyMessage' => 'Select an archive in the Archive Selector to view images.',
             ];

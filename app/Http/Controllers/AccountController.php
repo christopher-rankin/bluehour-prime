@@ -79,6 +79,12 @@ class AccountController extends Controller
             'email' => $normalizedEmailInput,
         ]);
 
+        if (! $request->has('inactivity_timeout_minutes')) {
+            $request->merge([
+                'inactivity_timeout_minutes' => $user->inactivityTimeoutMinutes(),
+            ]);
+        }
+
         $data = $request->validate([
             'title' => ['nullable', Rule::in($this->titleOptions())],
             'first_name' => ['required', 'string', 'max:255'],

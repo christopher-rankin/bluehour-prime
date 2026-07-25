@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">ProgenyForge logo</title>
+  <desc id="desc">A minimal geometric circuit-tree inside a thin hexagon with an orange forging node at the base.</desc>
+  <defs>
+    <style>
+      .line {
+        fill: none;
+        stroke: #344454;
+        stroke-width: 8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .node {
+        fill: #344454;
+      }
+
+      .forge {
+        fill: #f26b2c;
+      }
+    </style>
+  </defs>
+
+  <polygon
+    class="line"
+    points="256 42 390 119 390 273 256 350 122 273 122 119"
+  />
+
+  <path
+    class="line"
+    d="M256 120 L256 304
+       M256 170 L218 150
+       M218 150 L185 136
+       M218 150 L172 172
+       M256 176 L300 152
+       M300 152 L330 136
+       M300 152 L346 166
+       M256 224 L228 208
+       M228 208 L194 198
+       M228 208 L184 238
+       M256 230 L292 210
+       M292 210 L324 194
+       M292 210 L338 228
+       M256 274 L222 286
+       M256 278 L304 288"
+  />
+
+  <circle class="node" cx="185" cy="136" r="7" />
+  <circle class="node" cx="172" cy="172" r="7" />
+  <circle class="node" cx="330" cy="136" r="7" />
+  <circle class="node" cx="346" cy="166" r="7" />
+  <circle class="node" cx="194" cy="198" r="7" />
+  <circle class="node" cx="184" cy="238" r="7" />
+  <circle class="node" cx="324" cy="194" r="7" />
+  <circle class="node" cx="338" cy="228" r="7" />
+  <circle class="node" cx="222" cy="286" r="7" />
+  <circle class="node" cx="304" cy="288" r="7" />
+
+  <line class="line" x1="256" y1="304" x2="256" y2="332" />
+  <circle class="line" cx="256" cy="344" r="19" />
+  <circle class="forge" cx="256" cy="344" r="10" />
+</svg>

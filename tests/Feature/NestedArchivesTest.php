@@ -42,7 +42,9 @@ class NestedArchivesTest extends TestCase
         $indexResponse->assertOk();
         $indexResponse->assertSee('Nested Archive Level 1');
         $indexResponse->assertSee('Nested Archive Level 8');
-        $indexResponse->assertSee('Nested archive');
+        $widgetResponse = $this->actingAs($user)->getJson(route('galleries.widget', ['type' => 'archive_browser']));
+        $widgetResponse->assertOk();
+        $this->assertStringContainsString('Nested archive', (string) $widgetResponse->json('html'));
 
         $showResponse = $this->actingAs($user)->get(route('galleries.show', $createdGalleries->first()));
         $showResponse->assertOk();
