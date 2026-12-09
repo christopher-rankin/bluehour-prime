@@ -1,4 +1,4 @@
-# Bluehour Atlas (Laravel)
+# Bluehour Prime (Laravel)
 
 Koken-style gallery app built for PHP 8.4 + MySQL.
 
